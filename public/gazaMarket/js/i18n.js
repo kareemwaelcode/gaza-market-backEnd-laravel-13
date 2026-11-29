@@ -224,11 +224,11 @@ const i18n = (() => {
       });
     });
 
-    document.querySelectorAll(".gm-tag[data-sub]").forEach((btn) => {
+    document.querySelectorAll(".gm-tag[data-sub]:not([data-name-ar])").forEach((btn) => {
       btn.textContent = tagLabel(btn.getAttribute("data-sub"));
     });
 
-    document.querySelectorAll(".gm-region-opt[data-val]").forEach((btn) => {
+    document.querySelectorAll(".gm-region-opt[data-val]:not([data-name-ar])").forEach((btn) => {
       btn.textContent = regionLabel(btn.getAttribute("data-val"));
     });
 

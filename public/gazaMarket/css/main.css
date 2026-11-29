@@ -2003,6 +2003,10 @@ body.dark-mode .region-selector-section {
   border-color: var(--gm-red);
   box-shadow: 0 0 0 3px var(--gm-red-s);
 }
+.gm-img-upload.invalid {
+  border-color: var(--gm-red);
+  box-shadow: 0 0 0 3px var(--gm-red-s);
+}
 .gm-region-trigger.open {
   border-color: var(--gm-accent);
   border-bottom-left-radius: 0;

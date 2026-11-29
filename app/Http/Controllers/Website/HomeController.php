@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Area;
 use App\Models\Category;
 use App\Models\Regions;
+use App\Models\StoreCategoryGroup;
 use App\Support\ApiCache;
 use App\Support\HeroData;
 use App\Support\NavigationMenu;
@@ -61,7 +62,9 @@ class HomeController extends Controller
 
     public function addStore(Request $request)
     {
-        return response()->view('gazamarket.add-store', $this->lookups());
+        return response()->view('gazamarket.add-store', $this->lookups() + [
+            'storeCategoryGroups' => $this->storeCategoryGroups(),
+        ]);
     }
 
     public function guide(Request $request)
@@ -89,6 +92,19 @@ class HomeController extends Controller
     private function areas(): Collection
     {
         return $this->cached('web:areas', fn () => Area::orderBy('created_at', 'desc')->get());
+    }
+
+    /**
+     * مجموعات أنواع المتاجر مع تصنيفاتها الفعّالة فقط (للمجموعة بدون تصنيف فعّال لا تظهر).
+     * الإبطال تلقائي لأن CacheInvalidation بيسمع على StoreCategory وStoreCategoryGroup.
+     */
+    private function storeCategoryGroups(): Collection
+    {
+        return $this->cached('web:store-category-groups', fn () => StoreCategoryGroup::ordered()
+            ->with(['storeCategories' => fn ($query) => $query->where('store_category_is_active', true)])
+            ->get()
+            ->filter(fn (StoreCategoryGroup $group) => $group->storeCategories->isNotEmpty())
+            ->values());
     }
 
     private function categories(): Collection

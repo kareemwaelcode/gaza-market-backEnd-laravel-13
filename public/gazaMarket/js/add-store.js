@@ -47,6 +47,7 @@
     sub_category: "gmErrCat",
     name: "e2Name",
     region: "e2Region",
+    image: "e2Img",
     address: "e2Address",
     phone: "e3Phone",
     whatsapp: "e3Wa",
@@ -201,6 +202,8 @@
         state.imagePreviewUrl = URL.createObjectURL(file);
         imgPreview.src = state.imagePreviewUrl;
         imgUpload.classList.add("has-img");
+        imgUpload.classList.remove("invalid");
+        showError("e2Img", false);
       });
     }
 
@@ -232,53 +235,16 @@
         showError("e2Region", false);
       }
 
+      const imageMissing = !state.imageFile;
+      $("#gmImgUpload")?.classList.toggle("invalid", imageMissing);
+      showError("e2Img", imageMissing);
+      if (imageMissing) valid = false;
+
       if (!valid) { shakeBtn(this); return; }
       goToStep(3);
     });
 
     $("#gmBack2")?.addEventListener("click", () => goToStep(1));
-  }
-
-  const REGION_GROUPS = [
-    { code: "north",   i18n: "regionNorth",   fallback: "Northern Gaza" },
-    { code: "central", i18n: "regionCentral", fallback: "Central Gaza" },
-    { code: "south",   i18n: "regionSouth",   fallback: "Southern Gaza" },
-  ];
-
-  function renderRegionOptions(panel) {
-    const api = window.GMRegions;
-    if (!api) return;
-    const regions = api.list();
-    const frag = document.createDocumentFragment();
-
-    REGION_GROUPS.forEach((g) => {
-      const items = regions.filter((r) => r.group === g.code);
-      if (!items.length) return;
-
-      const group = document.createElement("div");
-      group.className = "gm-region-group";
-
-      const title = document.createElement("div");
-      title.className = "gm-region-group-title";
-      title.setAttribute("data-i18n", g.i18n);
-      const translated = typeof i18n !== "undefined" ? i18n.t(g.i18n) : g.i18n;
-      title.textContent = translated !== g.i18n ? translated : g.fallback;
-      group.appendChild(title);
-
-      items.forEach((r) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "gm-region-opt";
-        btn.setAttribute("role", "option");
-        btn.dataset.val = r.code;
-        btn.textContent = typeof i18n !== "undefined" ? i18n.regionLabel(r.code) : r.name_en;
-        group.appendChild(btn);
-      });
-      frag.appendChild(group);
-    });
-
-    panel.textContent = "";
-    panel.appendChild(frag);
   }
 
   function initRegionPicker() {
@@ -322,7 +288,7 @@
     const selectRegion = (opt) => {
       const val = opt.dataset.val;
       hiddenIn.value      = val;
-      valueEl.textContent = typeof i18n !== "undefined" ? i18n.regionLabel(val) : val;
+      valueEl.textContent = opt.textContent.trim();
       valueEl.classList.remove("placeholder");
       $$(".gm-region-opt").forEach((o) => o.classList.toggle("selected", o === opt));
       $("#gmRegionTrigger")?.classList.remove("invalid");
@@ -339,16 +305,12 @@
       const chosen = hiddenIn.value;
       if (!chosen) return;
       const opt = $$(".gm-region-opt").find((o) => o.dataset.val === chosen);
-      if (opt) opt.classList.add("selected");
-      valueEl.textContent = typeof i18n !== "undefined" ? i18n.regionLabel(chosen) : chosen;
+      if (!opt) return;
+      opt.classList.add("selected");
+      valueEl.textContent = opt.textContent.trim();
     };
 
-    renderRegionOptions(panel);
-
-    document.addEventListener("gmRegionsUpdated", () => {
-      renderRegionOptions(panel);
-      syncSelection();
-    });
+    document.addEventListener("languageChanged", syncSelection);
   }
 
   function applyPhoneFieldTexts() {
@@ -415,11 +377,11 @@
     let typeLabel = labels[state.type] || "—";
 
     if (state.type === "store" && state.storeSubCat) {
-      const sub = typeof i18n !== "undefined" ? i18n.tagLabel(state.storeSubCat) : state.storeSubCat;
+      const sub = $(".gm-tag.selected")?.textContent.trim() || state.storeSubCat;
       typeLabel  = `${labels.store} — ${sub}`;
     }
 
-    const regionDisplay = typeof i18n !== "undefined" ? i18n.regionLabel(region) : region;
+    const regionDisplay = $(".gm-region-opt.selected")?.textContent.trim() || region;
 
     const set = (id, val) => { const el = $(`#${id}`); if (el) el.textContent = val; };
     set("rvName",    name);

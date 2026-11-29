@@ -85,6 +85,7 @@ class PlaceTest extends TestCase
             'address' => 'Street '.$n,
             'phone' => '056'.str_pad((string) $n, 7, '0', STR_PAD_LEFT),
             'whatsapp' => '970592'.str_pad((string) $n, 6, '0', STR_PAD_LEFT),
+            'image' => UploadedFile::fake()->image('shop.jpg'),
         ], $override);
     }
 
@@ -133,11 +134,17 @@ class PlaceTest extends TestCase
         Storage::disk('public')->assertExists($place->place_logo);
     }
 
-    public function test_image_is_optional(): void
+    public function test_image_is_required(): void
     {
-        $this->actingAs($this->makeUser())->postJson('/api/places', $this->payload())->assertCreated();
+        $data = $this->payload();
+        unset($data['image']);
 
-        $this->assertNull(Place::firstOrFail()->place_logo);
+        $this->actingAs($this->makeUser())->postJson('/api/places', $data)
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'VALIDATION')
+            ->assertJsonStructure(['errors' => ['image']]);
+
+        $this->assertSame(0, Place::count());
     }
 
     public function test_store_type_requires_a_known_sub_category(): void
@@ -172,7 +179,7 @@ class PlaceTest extends TestCase
         $this->actingAs($this->makeUser())->postJson('/api/places', [])
             ->assertStatus(422)
             ->assertJsonPath('code', 'VALIDATION')
-            ->assertJsonStructure(['errors' => ['type', 'name', 'region', 'address', 'phone', 'whatsapp']]);
+            ->assertJsonStructure(['errors' => ['type', 'name', 'region', 'address', 'phone', 'whatsapp', 'image']]);
     }
 
     public function test_phone_whatsapp_region_and_image_are_validated(): void

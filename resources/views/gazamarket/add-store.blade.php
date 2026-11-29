@@ -146,110 +146,16 @@
           <p class="gm-cats-sub fs-12" data-i18n="storeCatsSub">Choose the closest category for your activity</p>
         </div>
 
+        @foreach($storeCategoryGroups as $group)
         <div class="gm-cat-section">
-          <div class="gm-cat-label"><span>🛒</span> <span data-i18n="catFood">Food & Groceries</span></div>
+          <div class="gm-cat-label"><span>{{ config('store_category_icons.groups.'.$group->store_category_group_slug, config('store_category_icons.default')) }}</span> <span data-name-ar="{{ $group->store_category_group_name_ar }}" data-name-en="{{ $group->store_category_group_name_en }}">{{ $group->store_category_group_name_ar }}</span></div>
           <div class="gm-cat-tags">
-            <button class="gm-tag" data-sub="General Grocery">General Grocery</button>
-            <button class="gm-tag" data-sub="Supermarket">Supermarket</button>
-            <button class="gm-tag" data-sub="Vegetables & Fruits">Vegetables & Fruits</button>
-            <button class="gm-tag" data-sub="Meat">Meat</button>
-            <button class="gm-tag" data-sub="Fish">Fish</button>
-            <button class="gm-tag" data-sub="Bakery">Bakery</button>
-            <button class="gm-tag" data-sub="Sweets & Pastries">Sweets & Pastries</button>
-            <button class="gm-tag" data-sub="Spices & Herbs">Spices & Herbs</button>
+            @foreach($group->store_categories as $category)
+            <button type="button" class="gm-tag" data-sub="{{ $category['store_category_name_en'] }}" data-name-ar="{{ $category['store_category_name_ar'] }}" data-name-en="{{ $category['store_category_name_en'] }}">{{ $category['store_category_name_ar'] }}</button>
+            @endforeach
           </div>
         </div>
-        <div class="gm-cat-section">
-          <div class="gm-cat-label"><span>💊</span> <span data-i18n="catHealth">Health & Pharmacy</span></div>
-          <div class="gm-cat-tags">
-            <button class="gm-tag" data-sub="Pharmacy">Pharmacy</button>
-            <button class="gm-tag" data-sub="Clinic & Medicine">Clinic & Medicine</button>
-            <button class="gm-tag" data-sub="Medical Supplies">Medical Supplies</button>
-            <button class="gm-tag" data-sub="Optics">Optics</button>
-          </div>
-        </div>
-        <div class="gm-cat-section">
-          <div class="gm-cat-label"><span>👕</span> <span data-i18n="catClothing">Clothing & Fashion</span></div>
-          <div class="gm-cat-tags">
-            <button class="gm-tag" data-sub="Men's Clothing">Men's Clothing</button>
-            <button class="gm-tag" data-sub="Women's Clothing">Women's Clothing</button>
-            <button class="gm-tag" data-sub="Kids' Clothing">Kids' Clothing</button>
-            <button class="gm-tag" data-sub="Shoes">Shoes</button>
-            <button class="gm-tag" data-sub="Accessories">Accessories</button>
-            <button class="gm-tag" data-sub="Tailoring">Tailoring</button>
-          </div>
-        </div>
-        <div class="gm-cat-section">
-          <div class="gm-cat-label"><span>🏠</span> <span data-i18n="catHome">Home & Furniture</span></div>
-          <div class="gm-cat-tags">
-            <button class="gm-tag" data-sub="Home Furniture">Home Furniture</button>
-            <button class="gm-tag" data-sub="Furnishings & Curtains">Furnishings & Curtains</button>
-            <button class="gm-tag" data-sub="Household Tools">Household Tools</button>
-            <button class="gm-tag" data-sub="Electrical & Home Appliances">Electrical & Home Appliances</button>
-            <button class="gm-tag" data-sub="Cleaning Supplies">Cleaning Supplies</button>
-            <button class="gm-tag" data-sub="Plumbing Supplies">Plumbing Supplies</button>
-          </div>
-        </div>
-        <div class="gm-cat-section">
-          <div class="gm-cat-label"><span>📱</span> <span data-i18n="catElectronics">Electronics & Tech</span></div>
-          <div class="gm-cat-tags">
-            <button class="gm-tag" data-sub="Mobile & Accessories">Mobile & Accessories</button>
-            <button class="gm-tag" data-sub="Computers & Laptops">Computers & Laptops</button>
-            <button class="gm-tag" data-sub="Electronics">Electronics</button>
-            <button class="gm-tag" data-sub="Solar Energy">Solar Energy</button>
-            <button class="gm-tag" data-sub="Repair & Maintenance">Repair & Maintenance</button>
-          </div>
-        </div>
-        <div class="gm-cat-section">
-          <div class="gm-cat-label"><span>🧱</span> <span data-i18n="catConstruction">Construction & Materials</span></div>
-          <div class="gm-cat-tags">
-            <button class="gm-tag" data-sub="Building Materials">Building Materials</button>
-            <button class="gm-tag" data-sub="Iron & Aluminum">Iron & Aluminum</button>
-            <button class="gm-tag" data-sub="Paints & Decor">Paints & Decor</button>
-            <button class="gm-tag" data-sub="Wood">Wood</button>
-            <button class="gm-tag" data-sub="Ceramics & Tiles">Ceramics & Tiles</button>
-          </div>
-        </div>
-        <div class="gm-cat-section">
-          <div class="gm-cat-label"><span>📚</span> <span data-i18n="catEducation">Education & Culture</span></div>
-          <div class="gm-cat-tags">
-            <button class="gm-tag" data-sub="Bookstore & Stationery">Bookstore & Stationery</button>
-            <button class="gm-tag" data-sub="Children's Toys">Children's Toys</button>
-            <button class="gm-tag" data-sub="Art & Drawing Tools">Art & Drawing Tools</button>
-          </div>
-        </div>
-        <div class="gm-cat-section">
-          <div class="gm-cat-label"><span>✂️</span> <span data-i18n="catServices">Personal Services</span></div>
-          <div class="gm-cat-tags">
-            <button class="gm-tag" data-sub="Men's Salon">Men's Salon</button>
-            <button class="gm-tag" data-sub="Women's Salon">Women's Salon</button>
-            <button class="gm-tag" data-sub="Laundry">Laundry</button>
-            <button class="gm-tag" data-sub="Photography">Photography</button>
-          </div>
-        </div>
-        <div class="gm-cat-section">
-          <div class="gm-cat-label"><span>🚗</span> <span data-i18n="catAuto">Automotive</span></div>
-          <div class="gm-cat-tags">
-            <button class="gm-tag" data-sub="Spare Parts">Spare Parts</button>
-            <button class="gm-tag" data-sub="Garage & Service">Garage & Service</button>
-            <button class="gm-tag" data-sub="Tires">Tires</button>
-          </div>
-        </div>
-        <div class="gm-cat-section">
-          <div class="gm-cat-label"><span>🌿</span> <span data-i18n="catAgriculture">Agriculture & Animals</span></div>
-          <div class="gm-cat-tags">
-            <button class="gm-tag" data-sub="Veterinary">Veterinary</button>
-            <button class="gm-tag" data-sub="Fodder & Supplies">Fodder & Supplies</button>
-            <button class="gm-tag" data-sub="Agricultural Tools">Agricultural Tools</button>
-          </div>
-        </div>
-        <div class="gm-cat-section">
-          <div class="gm-cat-label"><span>📦</span> <span data-i18n="catOther">Other</span></div>
-          <div class="gm-cat-tags">
-            <button class="gm-tag" data-sub="Miscellaneous">Miscellaneous</button>
-            <button class="gm-tag" data-sub="Other">Other</button>
-          </div>
-        </div>
+        @endforeach
       </div>
 
       <div class="gm-err" id="gmErrType" data-i18n="errSelectType">Please select an activity type</div>
@@ -276,12 +182,13 @@
         <input type="file" id="gmImgInput" accept="image/*" hidden />
         <div class="gm-img-placeholder" id="gmImgPlaceholder">
           <div class="gm-img-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-camera-icon lucide-camera"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg></div>
-          <span class="gm-img-label" data-i18n="imgLabel">Add activity photo</span>
+          <span class="gm-img-label"><span data-i18n="imgLabel">Add activity photo</span> <span class="gm-req">*</span></span>
           <small class="gm-img-hint" data-i18n="imgHint">PNG, JPG — up to 5MB</small>
         </div>
         <img class="gm-img-preview" id="gmImgPreview" src="" alt="" />
         <div class="gm-img-overlay"><svg width="1em" height="1em" aria-hidden="true" focusable="false"><use href="#gm-i-camera"/></svg> <span data-i18n="imgChange">Change photo</span></div>
       </div>
+      <p class="gm-ferr" id="e2Img" data-i18n="errImage">Please add an activity photo</p>
 
       <div class="gm-fields">
         <div class="gm-field">
@@ -289,7 +196,7 @@
             <span data-i18n="labelName">Activity name</span>
             <span class="gm-req">*</span>
           </label>
-          <input class="gm-input" id="f2Name" type="text" autocomplete="off" data-i18n-ph="phName" />
+          <input class="gm-input" id="f2Name" type="text" maxlength="80" autocomplete="off" data-i18n-ph="phName" />
           <p class="gm-ferr" id="e2Name" data-i18n="errName">Please enter the activity name</p>
         </div>
 
@@ -304,6 +211,14 @@
               <svg class="gm-region-arrow" width="1em" height="1em" id="gmRegionArrow" aria-hidden="true" focusable="false"><use href="#gm-i-chevron-down"/></svg>
             </button>
             <div class="gm-region-panel" id="gmRegionPanel" role="listbox">
+              @foreach($regions->sortBy('region_sort_order') as $region)
+              <div class="gm-region-group">
+                <div class="gm-region-group-title" data-name-ar="{{ $region->region_name_ar }}" data-name-en="{{ $region->region_name_en }}">{{ $region->region_name_ar }}</div>
+                @foreach($areas->where('region_id', $region->id)->sortBy('area_sort_order') as $area)
+                <button type="button" class="gm-region-opt" role="option" data-val="{{ $area->area_slug }}" data-name-ar="{{ $area->area_name_ar }}" data-name-en="{{ $area->area_name_en }}">{{ $area->area_name_ar }}</button>
+                @endforeach
+              </div>
+              @endforeach
             </div>
           </div>
           <input type="hidden" id="f2Region" />
@@ -315,7 +230,7 @@
             <span data-i18n="labelAddress">Detailed address</span>
             <span class="gm-req">*</span>
           </label>
-          <input class="gm-input" id="f2Address" type="text" autocomplete="off" data-i18n-ph="phAddress" />
+          <input class="gm-input" id="f2Address" type="text" maxlength="255" autocomplete="off" data-i18n-ph="phAddress" />
           <p class="gm-ferr" id="e2Address" data-i18n="errAddress">Please enter the address</p>
         </div>
       </div>
