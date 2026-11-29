@@ -184,7 +184,7 @@
             <em data-i18n="addition.listingExample">Example: Buying or selling furniture, clothing, electronics, and more.</em>
           </div>
         </div>
-        <div class="addition-option" data-action="add-store" data-link="add-store.html" role="button" tabindex="0">
+        <div class="addition-option" data-action="add-store" data-link="{{ route('gazamarket.add-store') }}" role="button" tabindex="0">
           <div class="addition-option-icon" aria-hidden="true">
             <svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#gm-i-map-pin"/></svg>
           </div>
@@ -1150,7 +1150,7 @@
       <h5 id="priceSuccessModalLabel" class="fw-bold mb-2" data-i18n="priceSuccess.title">Price added successfully</h5>
       <p class="text-muted mb-4 fs-15" data-i18n="priceSuccess.desc">Thank you — your contribution has been received and will help the people of Gaza know real prices and make better decisions.</p>
       <div class="price-success-actions">
-        <a href="home.html" class="btn btn-primary" data-i18n="priceSuccess.backHome">Back to Home</a>
+        <a href="{{ route('gazamarket.home') }}" class="btn btn-primary" data-i18n="priceSuccess.backHome">Back to Home</a>
         <a href="#" class="btn btn-outline-primary" id="addSomethingElseBtn" data-i18n="priceSuccess.addAnother">Add Something Else</a>
       </div>
     </div>
@@ -1169,7 +1169,7 @@
       <h5 id="newProductSuccessModalLabel" class="fw-bold mb-2" data-i18n="npwSuccess.title">Product suggestion sent successfully</h5>
       <p class="text-muted mb-4 fs-15" data-i18n="npwSuccess.desc">Thanks for your contribution. The new product will be reviewed and added to the market soon.</p>
       <div class="price-success-actions">
-        <a href="home.html" class="btn btn-primary" data-i18n="npwSuccess.backHome">Back to Home</a>
+        <a href="{{ route('gazamarket.home') }}" class="btn btn-primary" data-i18n="npwSuccess.backHome">Back to Home</a>
         <a href="#" class="btn btn-outline-primary" id="npwAddAnotherBtn" data-i18n="npwSuccess.addAnother">Suggest Another Product</a>
       </div>
     </div>
@@ -1219,7 +1219,7 @@
       <h2 class="places-state__title" id="placeStateTitle"></h2>
       <p class="places-state__sub" id="placeStateSub"></p>
       <button type="button" class="places-state__add" id="placeRetry" hidden data-i18n="place.retry">Try again</button>
-      <a href="places.html" class="places-state__add" data-i18n="place.backToPlaces">Back to places</a>
+      <a href="{{ route('gazamarket.places') }}" class="places-state__add" data-i18n="place.backToPlaces">Back to places</a>
     </div>
 
     <section class="place-menu" id="menu" aria-labelledby="placeMenuTitle" hidden>
@@ -1272,12 +1272,12 @@
           <span class="place-discover__name" data-i18n="place.discoverMarket">Buy &amp; Sell Market</span>
           <span class="place-discover__sub" data-i18n="place.discoverMarketSub">Buy and sell from Gaza locals</span>
         </a>
-        <a class="place-discover__card" href="home.html">
+        <a class="place-discover__card" href="{{ route('gazamarket.home') }}">
           <span class="place-discover__icon"><svg class="places-icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#gm-i-tag"/></svg></span>
           <span class="place-discover__name" data-i18n="place.discoverPrices">Market prices</span>
           <span class="place-discover__sub" data-i18n="place.discoverPricesSub">Follow prices in real time</span>
         </a>
-        <a class="place-discover__card" href="places.html">
+        <a class="place-discover__card" href="{{ route('gazamarket.places') }}">
           <span class="place-discover__icon"><svg class="places-icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#gm-i-map-pin"/></svg></span>
           <span class="place-discover__name" data-i18n="place.discoverPlaces">More places</span>
           <span class="place-discover__sub" data-i18n="place.discoverPlacesSub">Discover restaurants and places in Gaza</span>
@@ -1289,11 +1289,11 @@
 </div>
 
 <nav class="bottom-nav" aria-label="Mobile navigation">
-  <a href="home.html" class="bottom-nav__link bottom-nav__link--home">
+  <a href="{{ route('gazamarket.home') }}" class="bottom-nav__link bottom-nav__link--home">
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.62 13.8A2.25 2.25 0 1 1 12 10.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
     <span data-i18n="sidebar.home">Home</span>
   </a>
-  <a href="places.html" class="bottom-nav__link bottom-nav__link--places active" aria-current="page">
+  <a href="{{ route('gazamarket.places') }}" class="bottom-nav__link bottom-nav__link--places active" aria-current="page">
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg>
     <span data-i18n="sidebar.places">Places</span>
   </a>

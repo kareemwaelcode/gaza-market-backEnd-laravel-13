@@ -429,7 +429,7 @@
     const row = el('div', 'places-card__row');
     const heading = el('h2', 'places-card__name');
     const link = el('a', 'places-card__link');
-    if (ref) link.href = 'menu.html?id=' + ref;
+    if (ref) link.href = 'menu?id=' + ref;
     heading.appendChild(link);
 
     const where = el('p', 'places-card__where');
@@ -448,11 +448,11 @@
     }
     if (ref) {
       if (place.type === 'store') {
-        actions.appendChild(actionLink('places-btn--menu', 'menu.html?id=' + ref + '#menu', 'tag', 'places.products', false));
+        actions.appendChild(actionLink('places-btn--menu', 'menu?id=' + ref + '#menu', 'tag', 'places.products', false));
       } else if (place.has_menu) {
-        actions.appendChild(actionLink('places-btn--menu', 'menu.html?id=' + ref + '#menu', 'book', 'places.menu', false));
+        actions.appendChild(actionLink('places-btn--menu', 'menu?id=' + ref + '#menu', 'book', 'places.menu', false));
       } else {
-        actions.appendChild(actionLink('places-btn--menu', 'menu.html?id=' + ref, 'tag', 'places.prices', false));
+        actions.appendChild(actionLink('places-btn--menu', 'menu?id=' + ref, 'tag', 'places.prices', false));
       }
     }
 

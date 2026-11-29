@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
-<script src="js/gm-core.js"></script>
-<script src="js/boot.js"></script>
+<script src="{{ asset('gazamarket/js/gm-core.js') }}"></script>
+<script src="{{ asset('gazamarket/js/boot.js') }}"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>دليل الاستخدام | سوق غزة</title>
 <meta name="description" content="تعلّم كيف تضيف سعراً جديداً، وتؤكد الأسعار أو تبلّغ عنها، وتقترح منتجاً جديداً، وتستخدم السوق والإعلانات، وتدير حسابك على سوق غزة." />
@@ -26,10 +26,10 @@
 <meta name="twitter:title" content="دليل الاستخدام | سوق غزة" />
 <meta name="twitter:description" content="تعلّم كيف تضيف سعراً جديداً، وتؤكد الأسعار أو تبلّغ عنها، وتقترح منتجاً جديداً، وتستخدم السوق والإعلانات، وتدير حسابك على سوق غزة." />
 <meta name="twitter:image" content="https://gazaprice.com/assets/img/logo.gazamarket.png" />
-<link rel="icon" href="assets/img/logo.gazamarket.png" />
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://gazaprice.com/#org","name":"سوق غزة","alternateName":"Gaza Market","url":"https://gazaprice.com/","logo":{"@type":"ImageObject","url":"https://gazaprice.com/assets/img/logo.gazamarket.png","width":501,"height":498}},{"@type":"WebSite","@id":"https://gazaprice.com/#website","url":"https://gazaprice.com/","name":"سوق غزة","alternateName":"Gaza Market","inLanguage":["ar","en"],"publisher":{"@id":"https://gazaprice.com/#org"}},{"@type":"WebPage","@id":"https://gazaprice.com/guide.html#webpage","url":"https://gazaprice.com/guide.html","name":"دليل الاستخدام | سوق غزة","description":"تعلّم كيف تضيف سعراً جديداً، وتؤكد الأسعار أو تبلّغ عنها، وتقترح منتجاً جديداً، وتستخدم السوق والإعلانات، وتدير حسابك على سوق غزة.","inLanguage":"ar","isPartOf":{"@id":"https://gazaprice.com/#website"},"publisher":{"@id":"https://gazaprice.com/#org"}}]}</script>
-  <link href="css/vendor/bootstrap.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="css/main.css" />
+<link rel="icon" href="{{ asset('gazamarket/assets/img/logo.gazamarket.png') }}" />
+<script type="application/ld+json">{"@@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://gazaprice.com/#org","name":"سوق غزة","alternateName":"Gaza Market","url":"https://gazaprice.com/","logo":{"@type":"ImageObject","url":"https://gazaprice.com/assets/img/logo.gazamarket.png","width":501,"height":498}},{"@type":"WebSite","@id":"https://gazaprice.com/#website","url":"https://gazaprice.com/","name":"سوق غزة","alternateName":"Gaza Market","inLanguage":["ar","en"],"publisher":{"@id":"https://gazaprice.com/#org"}},{"@type":"WebPage","@id":"https://gazaprice.com/guide.html#webpage","url":"https://gazaprice.com/guide.html","name":"دليل الاستخدام | سوق غزة","description":"تعلّم كيف تضيف سعراً جديداً، وتؤكد الأسعار أو تبلّغ عنها، وتقترح منتجاً جديداً، وتستخدم السوق والإعلانات، وتدير حسابك على سوق غزة.","inLanguage":"ar","isPartOf":{"@id":"https://gazaprice.com/#website"},"publisher":{"@id":"https://gazaprice.com/#org"}}]}</script>
+  <link href="{{ asset('gazamarket/css/vendor/bootstrap.min.css') }}" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ asset('gazamarket/css/main.css') }}" />
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="gm-i-circle-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:var(--gm-sw,2)" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol><symbol id="gm-i-layout-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:var(--gm-sw,2)" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol><symbol id="gm-i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:var(--gm-sw,2)" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol><symbol id="gm-i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:var(--gm-sw,2)" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol></svg>
@@ -39,21 +39,21 @@
 </div>
 <header class="guide-topbar">
   <div class="guide-topbar-inner">
-    <a class="guide-logo" href="home.html">
-      <img src="assets/img/logo.gazamarket.png" alt="Gaza Market" data-hide-on-error />
+    <a class="guide-logo" href="{{ route('gazamarket.home') }}">
+      <img src="{{ asset('gazamarket/assets/img/logo.gazamarket.png') }}" alt="Gaza Market" data-hide-on-error />
     </a>
 
     <div class="guide-topbar-actions">
       <div class="lang-switcher" id="guideLangSwitcher">
         <div class="selected-lang" id="guideSelectedLang" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false">
-          <img src="assets/img/us.svg" alt="EN" id="guideSelectedLangFlag">
+          <img src="{{ asset('gazamarket/assets/img/us.svg') }}" alt="EN" id="guideSelectedLangFlag">
         </div>
         <ul class="lang-dropdown" id="guideLangDropdown">
           <li data-lang="en">
-            <img src="assets/img/us.svg" alt="American flag" width="20"> English
+            <img src="{{ asset('gazamarket/assets/img/us.svg') }}" alt="American flag" width="20"> English
           </li>
           <li data-lang="ar">
-            <img src="assets/img/ps.svg" alt="Palestinian flag" width="20"> العربية
+            <img src="{{ asset('gazamarket/assets/img/ps.svg') }}" alt="Palestinian flag" width="20"> العربية
           </li>
         </ul>
       </div>
@@ -517,11 +517,11 @@
   </nav>
 </div>
 
-<script src="js/guide.js" defer></script>
-<script src="js/translations.js" defer></script>
-<script src="js/i18n.js" defer></script>
-<script src="js/main.js" defer></script>
-  <script src="js/product-search.js" defer></script>
-<script src="js/offline.js" defer></script>
+<script src="{{ asset('gazamarket/js/guide.js') }}" defer></script>
+<script src="{{ asset('gazamarket/js/translations.js') }}" defer></script>
+<script src="{{ asset('gazamarket/js/i18n.js') }}" defer></script>
+<script src="{{ asset('gazamarket/js/main.js') }}" defer></script>
+  <script src="{{ asset('gazamarket/js/product-search.js') }}" defer></script>
+<script src="{{ asset('gazamarket/js/offline.js') }}" defer></script>
 </body>
 </html>

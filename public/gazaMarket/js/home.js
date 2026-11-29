@@ -1296,7 +1296,7 @@ let nearbyPlaces = null;
 function buildPlaceRow(place, lang) {
   const row = document.createElement('a');
   row.className = 'store-row';
-  row.href = `menu.html?id=${encodeURIComponent(place.slug)}`;
+  row.href = `menu?id=${encodeURIComponent(place.slug)}`;
 
   const info = document.createElement('div');
   const name = document.createElement('div');

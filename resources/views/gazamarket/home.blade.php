@@ -273,7 +273,7 @@
         <p class="help-card__desc" data-i18n="help.desc">
           Help update local market prices! Add the prices you find to help others know the cost of basic food staples in the area.
         </p>
-        <a class="btn btn-primary help-user" href="guide.html" data-i18n="help.guideLink">Your guide to adding a new price</a>
+        <a class="btn btn-primary help-user" href="{{ route('gazamarket.guide') }}" data-i18n="help.guideLink">Your guide to adding a new price</a>
       </div>
 
       <div class="surface">
@@ -281,7 +281,7 @@
           <span data-i18n="stores.nearYou">Places near you</span>
         </div>
         <div class="stores-header">
-          <a href="places.html" class="stores-header__link">
+          <a href="{{ route('gazamarket.places') }}" class="stores-header__link">
             <span data-i18n="stores.more">More</span>
             <svg width="16" height="16" aria-hidden="true" focusable="false"><use href="#gm-i-arrow-right"/></svg>
           </a>

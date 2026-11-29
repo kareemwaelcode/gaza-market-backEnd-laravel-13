@@ -59,7 +59,7 @@
             <em data-i18n="addition.listingExample">Example: Buying or selling furniture, clothing, electronics, and more.</em>
           </div>
         </div>
-        <div class="addition-option" data-action="add-store" data-link="add-store.html" role="button" tabindex="0">
+        <div class="addition-option" data-action="add-store" data-link="{{ route('gazamarket.add-store') }}" role="button" tabindex="0">
           <div class="addition-option-icon" aria-hidden="true">
             <svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#gm-i-map-pin"/></svg>
           </div>
@@ -1158,11 +1158,11 @@
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round-pen-icon lucide-user-round-pen Profile-edit"><path d="M2 21a8 8 0 0 1 10.821-7.487"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="8" r="5"/></svg>           
           <span data-i18n="sidebar.profile">Profile</span>
           </a>
-          <a href="home.html" class="sidebar-nav__link sidebar-nav__link--home">
+          <a href="{{ route('gazamarket.home') }}" class="sidebar-nav__link sidebar-nav__link--home">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.62 13.8A2.25 2.25 0 1 1 12 10.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
             <span data-i18n="sidebar.home">Home</span>
           </a>
-          <a href="places.html" class="sidebar-nav__link sidebar-nav__link--places" aria-disabled="true">
+          <a href="{{ route('gazamarket.places') }}" class="sidebar-nav__link sidebar-nav__link--places" aria-disabled="true">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg>
             <span data-i18n="sidebar.places">Places</span>
           </a>
@@ -1193,7 +1193,7 @@
         <p class="help-card__desc" data-i18n="help.desc">
           Help update local market prices! Add the prices you find to help others know the cost of basic food staples in the area.
         </p>
-        <a class="btn btn-primary help-user" href="guide.html" data-i18n="help.guideLink">Your guide to adding a new price</a>
+        <a class="btn btn-primary help-user" href="{{ route('gazamarket.guide') }}" data-i18n="help.guideLink">Your guide to adding a new price</a>
       </div>
     </div>
 
@@ -1345,11 +1345,11 @@
 </div>
 
 <nav class="bottom-nav" aria-label="Mobile navigation">
-  <a href="home.html" class="bottom-nav__link bottom-nav__link--home">
+  <a href="{{ route('gazamarket.home') }}" class="bottom-nav__link bottom-nav__link--home">
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.62 13.8A2.25 2.25 0 1 1 12 10.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
     <span data-i18n="sidebar.home">Home</span>
   </a>
-  <a href="places.html" class="bottom-nav__link bottom-nav__link--places" aria-disabled="true">
+  <a href="{{ route('gazamarket.places') }}" class="bottom-nav__link bottom-nav__link--places" aria-disabled="true">
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg>
     <span data-i18n="sidebar.places">Places</span>
   </a>

@@ -139,9 +139,13 @@ Route::prefix('cms/admins')->middleware('auth:admins')->group(function () {
 Route::prefix('gazamarket/')->group(function() {
     Route::get('index' , [HomeController::class, 'index'])->name('gazamarket.index');
     Route::get('home' , [HomeController::class, 'home'])->name('gazamarket.home');
+    Route::get('add-store' , [HomeController::class, 'addStore'])->name('gazamarket.add-store');
     Route::get('market' , [HomeController::class, 'market'])->name('gazamarket.market');
     Route::get('market-details' , [HomeController::class, 'marketDetails'])->name('gazamarket.market-details');
     Route::get('profile' , [HomeController::class, 'profile'])->name('gazamarket.profile');
+    Route::get('places' , [HomeController::class, 'places'])->name('gazamarket.places');
+    Route::get('menu' , [HomeController::class, 'menu'])->name('gazamarket.menu');
+    Route::get('guide' , [HomeController::class, 'guide'])->name('gazamarket.guide');
 });
 
 

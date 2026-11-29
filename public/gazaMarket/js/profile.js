@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const currentUser = getCurrentUser();
   if (!currentUser) {
-    window.location.href = 'home.html';
+    window.location.href = 'home';
     return;
   }
 
@@ -428,12 +428,12 @@ bindConfirmRow('settingsLogoutRow', () => {
   } else {
     localStorage.removeItem(AUTH_STORAGE_KEY);
   }
-  window.location.href = 'home.html';
+  window.location.href = 'home';
 });
 
 bindConfirmRow('settingsDeleteAccountRow', () => {
   localStorage.removeItem(AUTH_STORAGE_KEY);
-  window.location.href = 'home.html';
+  window.location.href = 'home';
 });
 
 function playAppSound(audioSrc) {

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'gm-';
-const CACHE_VERSION = 'gm-v40';
+const CACHE_VERSION = 'gm-v41';
 const SCOPE = self.registration.scope;
 
 const PRECACHE = [

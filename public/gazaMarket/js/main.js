@@ -535,7 +535,7 @@ window.gmRequireAuthThenRun = gmRequireAuthThenRun;
     gmSaveSelectedArea(areaValue, areaLabel(selectedTag), regionLabel(selectedTag));
     gmSyncUserRegion(areaValue);
 
-    const target = this.getAttribute("href") || "home.html";
+    const target = this.getAttribute("href") || "home";
     window.location.href = `${target}?area=${encodeURIComponent(areaValue)}`;
   });
 })();
@@ -1537,7 +1537,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (action === "add-store") {
         const goToAddStore = () => {
           hideModal("additionModal");
-          window.location.href = option.dataset.link || "add-store.html";
+          window.location.href = option.dataset.link || "add-store";
         };
         if (typeof window.gmRequireAuthThenRun === "function") {
           window.gmRequireAuthThenRun(goToAddStore, "additionModal");
