@@ -7,6 +7,7 @@ use App\Http\Requests\StoreProductPriceRequest;
 use App\Http\Requests\VotePriceRequest;
 use App\Models\Area;
 use App\Models\Category;
+use App\Models\PointTransaction;
 use App\Models\PriceVote;
 use App\Models\ProductPrice;
 use App\Support\ApiCache;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
 use App\Services\ImageProcessor;
+use App\Services\PointService;
 
 class PublicProductPriceController extends Controller
 {
@@ -136,6 +138,7 @@ public function myVotes(Request $request): JsonResponse
 $validator = validator($request->query(), [
 'price_ids' => ['required', 'array', 'min:1', 'max:'.self::MAX_PER_PAGE],
 'price_ids.*' => ['integer', 'min:1', 'distinct'],
+'include' => ['nullable', 'in:own'],
 ]);
 
 if ($validator->fails()) {
@@ -156,7 +159,18 @@ $votes = PriceVote::query()
 ])
 ->values();
 
-return response()->json(['data' => $votes]);
+$payload = ['data' => $votes];
+
+if ($request->query('include') === 'own') {
+$payload['own_price_ids'] = ProductPrice::query()
+    ->where('user_id', $request->user()->id)
+    ->whereIn('id', $validator->validated()['price_ids'])
+    ->orderBy('id')
+    ->pluck('id')
+    ->values();
+}
+
+return response()->json($payload);
 }
 
 public function ticker(): JsonResponse
@@ -225,6 +239,7 @@ $userId = (int) $request->user()->id;
 $vote = $request->validated('vote');
 
 $outcome = DB::transaction(function () use ($price, $userId, $vote) {
+$created = false;
 $row = ProductPrice::query()->whereKey($price)->lockForUpdate()->first();
 
 if (! $row || $row->product_price_status !== ProductPrice::STATUS_APPROVED) {
@@ -253,6 +268,7 @@ if ($vote === null) {
     $new->user_id = $userId;
     $new->price_vote_type = $vote;
     $new->save();
+    $created = true;
 }
 
 $counts = PriceVote::query()
@@ -272,6 +288,27 @@ if ($removed) {
 
 $row->save();
 
+$pointsAwarded = 0;
+
+if ($created) {
+    $alreadyRewarded = PointTransaction::query()
+        ->where('user_id', $userId)
+        ->where('point_transaction_source_type', 'price_vote')
+        ->where('point_transaction_source_id', $row->id)
+        ->exists();
+
+    if (! $alreadyRewarded) {
+        $transaction = app(PointService::class)->award(
+            $userId,
+            $vote === PriceVote::TYPE_CONFIRM ? 'confirm_price' : 'report_price',
+            'price_vote',
+            (int) $row->id,
+        );
+
+        $pointsAwarded = (int) ($transaction?->point_transaction_points ?? 0);
+    }
+}
+
 return [
     'code' => 200,
     'data' => [
@@ -280,6 +317,7 @@ return [
         'confirm_count' => $row->confirm_count,
         'report_count' => $row->report_count,
         'removed' => $removed,
+        'points_awarded' => $pointsAwarded,
     ],
 ];
 });

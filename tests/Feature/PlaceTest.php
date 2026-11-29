@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Area;
 use App\Models\Place;
+use App\Models\PointRule;
+use App\Models\PointTransaction;
 use App\Models\Regions;
 use App\Models\StoreCategory;
 use App\Models\StoreCategoryGroup;
@@ -386,6 +388,36 @@ class PlaceTest extends TestCase
 
         $this->postJson("/cms/admins/place_approve/{$place->id}")->assertOk();
         $this->postJson('/cms/admins/place_approve/99999')->assertNotFound();
+    }
+
+    public function test_cms_approve_awards_add_place_points_once(): void
+    {
+        PointRule::create([
+            'point_rule_key' => 'add_place',
+            'point_rule_name_en' => 'Add place',
+            'point_rule_name_ar' => 'إضافة مكان',
+            'point_rule_points' => 15,
+            'point_rule_is_active' => true,
+        ]);
+
+        $owner = $this->makeUser();
+        $place = $this->makePlace($owner);
+
+        $this->postJson("/cms/admins/place_approve/{$place->id}")->assertOk();
+
+        $this->assertSame(15, (int) $owner->fresh()->user_points_total);
+        $this->assertDatabaseHas('point_transactions', [
+            'user_id' => $owner->id,
+            'point_transaction_points' => 15,
+            'point_transaction_source_type' => 'place',
+            'point_transaction_source_id' => $place->id,
+        ]);
+
+        $this->postJson("/cms/admins/place_reject/{$place->id}")->assertOk();
+        $this->postJson("/cms/admins/place_approve/{$place->id}")->assertOk();
+
+        $this->assertSame(15, (int) $owner->fresh()->user_points_total);
+        $this->assertSame(1, PointTransaction::where('user_id', $owner->id)->count());
     }
 
     public function test_cms_destroy_removes_place_and_files(): void

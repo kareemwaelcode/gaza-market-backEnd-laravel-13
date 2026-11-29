@@ -48,6 +48,7 @@ const priceState = {
 };
 
 const pendingVotes = new Set();
+let voteEpoch = 0;
 
 function tr(key, fallback) {
   if (typeof i18n !== 'undefined' && typeof i18n.t === 'function') {
@@ -158,6 +159,17 @@ function applyCardVote(card, item) {
   setVoteButtonLabel(flagBtn, 'prices.reportLabel', 'Report price', item.report_count);
   setVoteCount(card.querySelector('[data-role="confirm-count"]'), item.confirm_count);
   setVoteCount(card.querySelector('[data-role="flag-count"]'), item.report_count);
+
+  const mine = item.is_mine === true;
+  card.dataset.mine = mine ? '1' : '';
+
+  if (mine) {
+    const ownLabel = tr('prices.ownPrice', 'You cannot vote on your own price.');
+    [confirmBtn, flagBtn].forEach(button => {
+      button.title = ownLabel;
+      button.setAttribute('aria-label', ownLabel);
+    });
+  }
 }
 
 function fillPriceCard(card, item) {
@@ -215,7 +227,7 @@ function syncVoteButtons() {
     const pending = pendingVotes.has(card.dataset.priceId);
     card.setAttribute('aria-busy', String(pending));
     card.querySelectorAll('[data-role="confirm-btn"], [data-role="flag-btn"]').forEach(button => {
-      button.disabled = offline || pending;
+      button.disabled = offline || pending || card.dataset.mine === '1';
     });
   });
 }
@@ -497,6 +509,7 @@ async function loadPrices() {
 
   renderPriceItems(page.items, { animate: true });
   setPriceView('list');
+  hydrateMyVotes(page.items);
 }
 
 function scrollToPriceTop() {
@@ -560,6 +573,7 @@ async function goToPricePage(index) {
     renderPriceItems(page.items, { animate: true });
     announcePrice(tr('prices.pageAnnounce', 'Showing page {page}').replace('{page}', String(index + 1)));
     scrollToPriceTop();
+    hydrateMyVotes(page.items);
   } catch (err) {
     if (requestId === priceState.requestId) {
       console.error('goToPricePage failed:', err);
@@ -581,6 +595,45 @@ function refreshCardVote(item) {
   const card = priceEl(`price-${item.price_id}`);
   if (card) applyCardVote(card, item);
   syncVoteButtons();
+}
+
+async function hydrateMyVotes(items) {
+  if (typeof GMPrices === 'undefined' || typeof gmIsLoggedIn !== 'function' || !gmIsLoggedIn()) return;
+
+  const ids = items.map(item => item.price_id);
+  if (!ids.length) return;
+
+  const requestId = priceState.requestId;
+  const pageIndex = priceState.pageIndex;
+  const epoch = voteEpoch;
+  let state;
+
+  try {
+    state = await GMPrices.fetchMyState(ids);
+  } catch (err) {
+    console.error('hydrateMyVotes failed:', err);
+    return;
+  }
+
+  if (requestId !== priceState.requestId || pageIndex !== priceState.pageIndex) return;
+  if (!gmIsLoggedIn()) return;
+
+  const own = new Set(state.own);
+
+  priceState.items.forEach(item => {
+    if (!ids.includes(item.price_id) || pendingVotes.has(item.price_id)) return;
+    item.is_mine = own.has(item.price_id);
+    if (epoch === voteEpoch) item.my_vote = state.votes[item.price_id] || null;
+    refreshCardVote(item);
+  });
+}
+
+function clearMyVotes() {
+  priceState.items.forEach(item => {
+    item.my_vote = null;
+    item.is_mine = false;
+    refreshCardVote(item);
+  });
 }
 
 function applyVoteLocally(item, next) {
@@ -625,6 +678,7 @@ async function submitPriceVote(priceId, kind) {
   };
   const next = item.my_vote === kind ? null : kind;
 
+  voteEpoch += 1;
   applyVoteLocally(item, next);
   pendingVotes.add(item.price_id);
   refreshCardVote(item);
@@ -637,13 +691,22 @@ async function submitPriceVote(priceId, kind) {
     console.error('vote failed:', err);
     Object.assign(item, previous);
     pendingVotes.delete(item.price_id);
+
+    if (err && err.status === 403) {
+      item.is_mine = true;
+      refreshCardVote(item);
+      syncVoteButtons();
+      announcePrice(tr('prices.ownPrice', 'You cannot vote on your own price.'));
+      return;
+    }
+
     refreshCardVote(item);
     announcePrice(tr('prices.voteFailed', 'Could not save your vote. Please try again.'));
     return;
   }
 
   pendingVotes.delete(item.price_id);
-  document.dispatchEvent(new CustomEvent('gmPointsChanged'));
+  if (result.points_awarded > 0) document.dispatchEvent(new CustomEvent('gmPointsChanged'));
 
   if (result.removed) {
     removePriceItem(item.price_id);
@@ -670,6 +733,13 @@ function requirePriceAuth(action) {
 }
 
 function handlePriceVote(priceId, kind) {
+  const target = findPriceItem(priceId);
+
+  if (target && target.is_mine) {
+    announcePrice(tr('prices.ownPrice', 'You cannot vote on your own price.'));
+    return;
+  }
+
   if (navigator.onLine === false) {
     announcePrice(tr('prices.offlineVote', 'Voting needs an internet connection.'));
     return;
@@ -732,6 +802,9 @@ function initPriceListEvents() {
 
   const retryBtn = priceEl('priceRetryBtn');
   if (retryBtn) retryBtn.addEventListener('click', loadPrices);
+
+  document.addEventListener('gmUserLoggedIn', () => hydrateMyVotes(priceState.items));
+  document.addEventListener('gmUserLoggedOut', clearMyVotes);
 
   const track = priceEl('catTrack');
   if (track) {

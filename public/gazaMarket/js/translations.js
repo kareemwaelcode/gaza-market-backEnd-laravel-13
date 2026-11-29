@@ -620,6 +620,7 @@ const translations = {
     "prices.offlineVote":    "Voting needs an internet connection.",
     "prices.voteFailed":     "Could not save your vote. Please try again.",
     "prices.removed":        "This price was removed after being reported.",
+    "prices.ownPrice":       "You cannot vote on your own price.",
     "prices.loadMoreFailed": "Could not load more prices. Please try again.",
 
     "help.title":     "How Can You Help?",
@@ -1457,6 +1458,7 @@ const translations = {
     "prices.offlineVote":    "التصويت بحتاج اتصال بالإنترنت.",
     "prices.voteFailed":     "ما انحفظ تصويتك، جرّب مرة ثانية.",
     "prices.removed":        "انحذف هالسعر بعد البلاغات عليه.",
+    "prices.ownPrice":       "ما بتقدر تصوّت على سعر أنت أضفته.",
     "prices.loadMoreFailed": "ما قدرنا نحمّل أسعار أكثر، جرّب مرة ثانية.",
 
     "help.title":     "كيف تقدر تساعد؟",

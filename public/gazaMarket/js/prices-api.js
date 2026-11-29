@@ -102,6 +102,7 @@ return {
     confirm_count: toCount(raw.confirm_count),
     report_count: toCount(raw.report_count),
     my_vote: vote,
+    is_mine: raw.is_mine === true,
 };
 }
 
@@ -136,6 +137,7 @@ return {
     confirm_count: toCount(json.confirm_count),
     report_count: toCount(json.report_count),
     removed: !!json.removed,
+    points_awarded: toCount(json.points_awarded),
 };
 }
 
@@ -222,6 +224,14 @@ query.set('limit', String(params.limit));
 return request('GET', '/prices?' + query.toString());
 }
 
+function apiMyState(priceIds) {
+const query = new URLSearchParams();
+query.set('include', 'own');
+priceIds.forEach((id) => query.append('price_ids[]', String(id)));
+
+return request('GET', '/prices/my-votes?' + query.toString());
+}
+
 function apiVote(priceId, vote) {
 return request('POST', '/prices/' + encodeURIComponent(priceId) + '/vote', { vote });
 }
@@ -229,6 +239,19 @@ return request('POST', '/prices/' + encodeURIComponent(priceId) + '/vote', { vot
 async function fetchPage(params) {
 const json = await apiFetchPage(params);
 return normalizePage(json);
+}
+
+async function fetchMyState(priceIds) {
+const json = await apiMyState(priceIds);
+const votes = {};
+
+(Array.isArray(json.data) ? json.data : []).forEach((row) => {
+    if (row && (row.my_vote === 'confirm' || row.my_vote === 'report')) votes[String(row.price_id)] = row.my_vote;
+});
+
+const own = Array.isArray(json.own_price_ids) ? json.own_price_ids.map(String) : [];
+
+return { votes, own };
 }
 
 async function vote(priceId, value) {
@@ -248,7 +271,10 @@ return {
 
 function writeCache(key, items) {
 const cache = readJson(CACHE_KEY, {});
-cache[key] = { savedAt: Date.now(), items: items.slice(0, CACHE_MAX_ITEMS) };
+cache[key] = {
+    savedAt: Date.now(),
+    items: items.slice(0, CACHE_MAX_ITEMS).map((item) => Object.assign({}, item, { my_vote: null, is_mine: false })),
+};
 
 const keys = Object.keys(cache);
 if (keys.length > CACHE_MAX_KEYS) {
@@ -265,6 +291,7 @@ window.GMPrices = {
 maxReports: MAX_REPORTS,
 normalizeCategory,
 fetchPage,
+fetchMyState,
 vote,
 readCache,
 writeCache,

@@ -7,6 +7,7 @@ use App\Models\Area;
 use App\Models\Place;
 use App\Models\PlaceSubscription;
 use App\Models\User;
+use App\Services\PointService;
 use App\Support\ApiCache;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -92,6 +93,8 @@ public function approve(string $id)
 
         if ($updated) {
             User::whereKey($place->user_id)->where('user_role', 'user')->update(['user_role' => 'store_owner']);
+
+            app(PointService::class)->award((int) $place->user_id, 'add_place', 'place', (int) $place->id);
 
             SendPlaceStatusMessage::dispatch($place->id, Place::STATUS_APPROVED);
         }

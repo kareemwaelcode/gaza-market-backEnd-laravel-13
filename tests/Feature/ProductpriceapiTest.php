@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\PointRule;
+use App\Models\PointTransaction;
 use App\Models\PriceVote;
 use App\Models\Product;
 use App\Models\ProductPrice;
@@ -221,6 +223,52 @@ class ProductPriceApiTest extends TestCase
         $this->actingAs($me)->getJson('/api/prices/my-votes?'.http_build_query(['price_ids' => [$price->id], 'user_id' => $victim->id]))
             ->assertOk()
             ->assertExactJson(['data' => []]);
+    }
+
+    public function test_my_votes_can_include_the_users_own_price_ids(): void
+    {
+        $lookups = $this->lookups();
+        $owner = $this->makeUser();
+        $me = $this->makeUser();
+        $product = $this->makeProduct($lookups, $owner);
+        $mine = $this->makePrice($product, $lookups, $me);
+        $theirs = $this->makePrice($product, $lookups, $owner);
+
+        $this->makeVote($theirs, $me, 'confirm');
+
+        $this->actingAs($me)->getJson('/api/prices/my-votes?'.http_build_query(['price_ids' => [$mine->id, $theirs->id], 'include' => 'own']))
+            ->assertOk()
+            ->assertExactJson([
+                'data' => [['price_id' => $theirs->id, 'my_vote' => 'confirm']],
+                'own_price_ids' => [$mine->id],
+            ]);
+
+        $this->actingAs($owner)->getJson('/api/prices/my-votes?'.http_build_query(['price_ids' => [$mine->id, $theirs->id], 'include' => 'own']))
+            ->assertOk()
+            ->assertExactJson([
+                'data' => [],
+                'own_price_ids' => [$theirs->id],
+            ]);
+    }
+
+    public function test_my_votes_without_include_does_not_return_own_price_ids(): void
+    {
+        $lookups = $this->lookups();
+        $me = $this->makeUser();
+        $price = $this->makePrice($this->makeProduct($lookups, $me), $lookups, $me);
+
+        $this->actingAs($me)->getJson('/api/prices/my-votes?'.http_build_query(['price_ids' => [$price->id]]))
+            ->assertOk()
+            ->assertExactJson(['data' => []]);
+    }
+
+    public function test_my_votes_rejects_an_unknown_include_value(): void
+    {
+        $me = $this->makeUser();
+
+        $this->actingAs($me)->getJson('/api/prices/my-votes?price_ids[]=1&include=users')
+            ->assertStatus(400)
+            ->assertJson(['icon' => 'error']);
     }
 
     public function test_my_votes_validates_price_ids(): void
@@ -451,6 +499,111 @@ class ProductPriceApiTest extends TestCase
         $price = $this->makePrice($this->makeProduct($lookups, $owner), $lookups, $owner);
 
         return [$price, $owner, $lookups];
+    }
+
+    private function pointRule(string $key, int $points, ?int $limit = null): PointRule
+    {
+        return PointRule::create([
+            'point_rule_key' => $key,
+            'point_rule_name_en' => 'Rule '.$key,
+            'point_rule_name_ar' => 'قاعدة',
+            'point_rule_points' => $points,
+            'point_rule_daily_limit' => $limit,
+            'point_rule_is_active' => true,
+        ]);
+    }
+
+    public function test_first_confirm_awards_points_and_returns_them(): void
+    {
+        $this->pointRule('confirm_price', 2);
+        [$price] = $this->votable();
+        $voter = $this->makeUser('Voter');
+
+        $this->actingAs($voter)->postJson("/api/prices/{$price->id}/vote", ['vote' => 'confirm'])
+            ->assertOk()
+            ->assertJsonPath('data.points_awarded', 2);
+
+        $this->assertSame(2, (int) $voter->fresh()->user_points_total);
+        $this->assertDatabaseHas('point_transactions', [
+            'user_id' => $voter->id,
+            'point_transaction_points' => 2,
+            'point_transaction_source_type' => 'price_vote',
+            'point_transaction_source_id' => $price->id,
+        ]);
+    }
+
+    public function test_first_report_awards_report_points(): void
+    {
+        $this->pointRule('report_price', 1);
+        [$price] = $this->votable();
+        $voter = $this->makeUser('Voter');
+
+        $this->actingAs($voter)->postJson("/api/prices/{$price->id}/vote", ['vote' => 'report'])
+            ->assertOk()
+            ->assertJsonPath('data.points_awarded', 1);
+
+        $this->assertSame(1, (int) $voter->fresh()->user_points_total);
+    }
+
+    public function test_switching_removing_or_repeating_a_vote_does_not_award_again(): void
+    {
+        $this->pointRule('confirm_price', 2);
+        $this->pointRule('report_price', 1);
+        [$price] = $this->votable();
+        $voter = $this->makeUser('Voter');
+
+        $this->actingAs($voter)->postJson("/api/prices/{$price->id}/vote", ['vote' => 'confirm'])
+            ->assertJsonPath('data.points_awarded', 2);
+
+        foreach (['report', null, 'confirm', null, 'report'] as $vote) {
+            $this->actingAs($voter)->postJson("/api/prices/{$price->id}/vote", ['vote' => $vote])
+                ->assertOk()
+                ->assertJsonPath('data.points_awarded', 0);
+        }
+
+        $this->assertSame(2, (int) $voter->fresh()->user_points_total);
+        $this->assertSame(1, PointTransaction::where('user_id', $voter->id)->count());
+    }
+
+    public function test_voting_without_an_active_rule_saves_the_vote_with_no_points(): void
+    {
+        [$price] = $this->votable();
+        $voter = $this->makeUser('Voter');
+
+        $this->actingAs($voter)->postJson("/api/prices/{$price->id}/vote", ['vote' => 'confirm'])
+            ->assertOk()
+            ->assertJsonPath('data.points_awarded', 0);
+
+        $this->assertSame(1, PriceVote::count());
+        $this->assertSame(0, PointTransaction::count());
+    }
+
+    public function test_daily_limit_stops_points_on_further_prices_but_keeps_the_vote(): void
+    {
+        $this->pointRule('confirm_price', 2, 1);
+        [$first, $owner, $lookups] = $this->votable();
+        $second = $this->makePrice($first->product, $lookups, $owner);
+        $voter = $this->makeUser('Voter');
+
+        $this->actingAs($voter)->postJson("/api/prices/{$first->id}/vote", ['vote' => 'confirm'])
+            ->assertJsonPath('data.points_awarded', 2);
+
+        $this->actingAs($voter)->postJson("/api/prices/{$second->id}/vote", ['vote' => 'confirm'])
+            ->assertOk()
+            ->assertJsonPath('data.points_awarded', 0)
+            ->assertJsonPath('data.confirm_count', 1);
+
+        $this->assertSame(2, (int) $voter->fresh()->user_points_total);
+    }
+
+    public function test_rejected_own_price_vote_awards_nothing(): void
+    {
+        $this->pointRule('confirm_price', 2);
+        [$price, $owner] = $this->votable();
+
+        $this->actingAs($owner)->postJson("/api/prices/{$price->id}/vote", ['vote' => 'confirm'])->assertStatus(403);
+
+        $this->assertSame(0, PointTransaction::count());
     }
 
     public function test_guest_cannot_vote(): void
