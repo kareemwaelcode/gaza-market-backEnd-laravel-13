@@ -2,7 +2,6 @@
 
 (function () {
 const DEFAULTS = {
-USE_MOCK: true,
 API_BASE: '/api',
 TIMEOUT_MS: 15000,
 CREDENTIALS: 'same-origin',
@@ -10,15 +9,11 @@ CSRF_URL: '/api/auth/me',
 };
 
 const CONFIG = Object.assign({}, DEFAULTS, window.GM_CONFIG || {});
-// الأسعار دايماً من الداتابيز، حتى على localhost.
-const USE_MOCK = false;
 const API_BASE = String(CONFIG.API_BASE).replace(/\/+$/, '');
 
 const CACHE_KEY = 'gm_prices_cache_v1';
 const CACHE_MAX_KEYS = 12;
 const CACHE_MAX_ITEMS = 30;
-const MOCK_VOTES_KEY = 'gm_mock_votes_v1';
-const MOCK_REMOVED_KEY = 'gm_mock_removed_v1';
 const MAX_REPORTS = 3;
 
 const CATEGORY_ALIASES = {
@@ -74,18 +69,6 @@ const num = Math.floor(Number(value));
 return isFinite(num) && num > 0 ? num : 0;
 }
 
-function delay(ms) {
-return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function getTestMode() {
-try {
-    return new URLSearchParams(window.location.search).get('gm_test') || '';
-} catch (err) {
-    return '';
-}
-}
-
 function normalizeItem(raw) {
 if (!raw || raw.price_id === undefined || raw.price_id === null || raw.price_id === '') return null;
 
@@ -107,8 +90,12 @@ return {
     product_name_en: nameEn,
     quantity: isFinite(quantity) && quantity > 0 ? quantity : null,
     unit: typeof raw.unit === 'string' && raw.unit ? raw.unit : null,
+    unit_name_ar: typeof raw.unit_name_ar === 'string' ? raw.unit_name_ar.trim() : '',
+    unit_name_en: typeof raw.unit_name_en === 'string' ? raw.unit_name_en.trim() : '',
     store_name: typeof raw.store_name === 'string' ? raw.store_name.trim() : '',
     region: typeof raw.region === 'string' ? raw.region : '',
+    region_name_ar: typeof raw.region_name_ar === 'string' ? raw.region_name_ar.trim() : '',
+    region_name_en: typeof raw.region_name_en === 'string' ? raw.region_name_en.trim() : '',
     category: normalizeCategory(raw.category),
     price,
     created_at: createdAt && !isNaN(createdAt.getTime()) ? createdAt.toISOString() : null,
@@ -239,139 +226,13 @@ function apiVote(priceId, vote) {
 return request('POST', '/prices/' + encodeURIComponent(priceId) + '/vote', { vote });
 }
 
-const MOCK_BASE_TIME = Math.floor(Date.now() / 60000) * 60000;
-
-const MOCK_ROWS = [
-{
-    price_id: 1,
-    product_id: 101,
-    product_name_en: 'White sugar',
-    product_name_ar: 'سكر أبيض',
-    quantity: 1,
-    unit: 'kg',
-    store_name: 'بقالة أبو محمد',
-    region: 'Nuseirat',
-    category: 'sugars',
-    price: 8,
-    created_at: new Date(MOCK_BASE_TIME - 3 * 60000).toISOString(),
-    base_confirm: 5,
-    base_report: 0,
-},
-];
-
-function withMockVote(row, votes) {
-const vote = votes[String(row.price_id)] || null;
-return {
-    price_id: row.price_id,
-    product_id: row.product_id,
-    product_name_en: row.product_name_en,
-    product_name_ar: row.product_name_ar,
-    quantity: row.quantity,
-    unit: row.unit,
-    store_name: row.store_name,
-    region: row.region,
-    category: row.category,
-    price: row.price,
-    created_at: row.created_at,
-    confirm_count: row.base_confirm + (vote === 'confirm' ? 1 : 0),
-    report_count: row.base_report + (vote === 'report' ? 1 : 0),
-    my_vote: vote,
-};
-}
-
-function compareNewestFirst(a, b) {
-if (a.created_at !== b.created_at) return a.created_at < b.created_at ? 1 : -1;
-return b.price_id - a.price_id;
-}
-
-function encodeCursor(row) {
-return `${row.created_at}|${row.price_id}`;
-}
-
-function decodeCursor(cursor) {
-const index = String(cursor).lastIndexOf('|');
-if (index < 1) return null;
-return { created_at: cursor.slice(0, index), price_id: Number(cursor.slice(index + 1)) };
-}
-
-async function mockFetchPage(params) {
-const mode = getTestMode();
-await delay(mode === 'slow' ? 3000 : 300);
-if (navigator.onLine === false || mode === 'error') throw GMPricesError('network', 'mock network error');
-if (mode === 'empty') return { data: [], next_cursor: null, has_more: false, total: 0 };
-
-const votes = readJson(MOCK_VOTES_KEY, {});
-const removed = readJson(MOCK_REMOVED_KEY, []);
-
-let rows = MOCK_ROWS.filter((row) => removed.indexOf(String(row.price_id)) === -1);
-if (params.region) rows = rows.filter((row) => row.region === params.region);
-if (params.category) rows = rows.filter((row) => row.category === params.category);
-rows.sort(compareNewestFirst);
-
-const total = rows.length;
-let pageRows;
-let hasMore;
-
-if (params.page) {
-    const offset = (Math.max(1, Number(params.page)) - 1) * params.limit;
-    pageRows = rows.slice(offset, offset + params.limit);
-    hasMore = offset + params.limit < total;
-} else {
-    const cursor = params.cursor ? decodeCursor(params.cursor) : null;
-    if (cursor) {
-        rows = rows.filter((row) => row.created_at < cursor.created_at ||
-        (row.created_at === cursor.created_at && row.price_id < cursor.price_id));
-    }
-    pageRows = rows.slice(0, params.limit);
-    hasMore = rows.length > params.limit;
-}
-
-return {
-    data: pageRows.map((row) => withMockVote(row, votes)),
-    next_cursor: hasMore ? encodeCursor(pageRows[pageRows.length - 1]) : null,
-    has_more: hasMore,
-    total: total,
-};
-}
-
-async function mockVote(priceId, vote) {
-const mode = getTestMode();
-await delay(250);
-if (navigator.onLine === false || mode === 'votefail') throw GMPricesError('network', 'mock vote error');
-
-const row = MOCK_ROWS.find((item) => String(item.price_id) === String(priceId));
-if (!row) throw GMPricesError('not_found', 'Price not found', 404);
-
-const votes = readJson(MOCK_VOTES_KEY, {});
-if (vote) votes[String(priceId)] = vote;
-else delete votes[String(priceId)];
-writeJson(MOCK_VOTES_KEY, votes);
-
-const result = withMockVote(row, votes);
-const removedNow = result.report_count > MAX_REPORTS;
-
-if (removedNow) {
-    const removed = readJson(MOCK_REMOVED_KEY, []);
-    removed.push(String(priceId));
-    writeJson(MOCK_REMOVED_KEY, removed);
-}
-
-return {
-    price_id: result.price_id,
-    my_vote: result.my_vote,
-    confirm_count: result.confirm_count,
-    report_count: result.report_count,
-    removed: removedNow,
-};
-}
-
 async function fetchPage(params) {
-const json = USE_MOCK ? await mockFetchPage(params) : await apiFetchPage(params);
+const json = await apiFetchPage(params);
 return normalizePage(json);
 }
 
 async function vote(priceId, value) {
-const json = USE_MOCK ? await mockVote(priceId, value) : await apiVote(priceId, value);
+const json = await apiVote(priceId, value);
 return normalizeVoteResult(json);
 }
 
@@ -401,7 +262,6 @@ writeJson(CACHE_KEY, cache);
 }
 
 window.GMPrices = {
-isMock: USE_MOCK,
 maxReports: MAX_REPORTS,
 normalizeCategory,
 fetchPage,

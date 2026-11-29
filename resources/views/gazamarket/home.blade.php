@@ -3,7 +3,7 @@
 @section('title', 'Home')
 
 @section('styles')
-
+<link rel="stylesheet" href="{{ asset('gazamarket/css/prices.css') }}" />
 @endsection
 
 

@@ -1,40 +1,5 @@
 'use strict';
 
-const GM_REGIONS = [
-  { code: 'Nuseirat',          value: 'Nuseirat',          group: 'central' },
-  { code: 'Breij',             value: 'Breij',             group: 'central' },
-  { code: 'Maghazi',           value: 'Maghazi',           group: 'central' },
-  { code: 'Zawayda',           value: 'Zawayda',           group: 'central' },
-  { code: 'DeirBalah',         value: 'Deir al-Balah',     group: 'central' },
-  { code: 'KhanYunis',         value: 'Khan Yunis',        group: 'south' },
-  { code: 'Rafah',             value: 'Rafah',             group: 'south' },
-  { code: 'MawasiKhanYunis',   value: 'Mawasi Khan Yunis', group: 'south' },
-  { code: 'MawasiQarara',      value: 'Mawasi al-Qarara',  group: 'south' },
-  { code: 'Alrimal',           value: 'Alrimal',           group: 'north' },
-  { code: 'Alshaati',          value: 'Alshaati',          group: 'north' },
-  { code: 'SheikhRadwan',      value: 'Sheikh Radwan',     group: 'north' },
-  { code: 'Saftawi',           value: 'Saftawi',           group: 'north' },
-  { code: 'BeitHanoun',        value: 'Beit Hanoun',       group: 'north' },
-  { code: 'BeitLahia',         value: 'Beit Lahia',        group: 'north' },
-  { code: 'TalHawa',           value: 'Tal Al-Hawa',       group: 'north' },
-  { code: 'Jabalia',           value: 'Jabalia',           group: 'north' },
-];
-
-const GM_REGION_LOOKUP = (() => {
-  const squash = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
-  const map = new Map();
-  GM_REGIONS.forEach(r => {
-    map.set(squash(r.code), r.code);
-    map.set(squash(r.value), r.code);
-  });
-  return { squash, map };
-})();
-
-function normalizeRegion(raw) {
-  if (raw === null || raw === undefined || raw === '') return null;
-  return GM_REGION_LOOKUP.map.get(GM_REGION_LOOKUP.squash(raw)) || null;
-}
-
 const REGION_STORAGE_KEY = 'gmSelectedArea';
 
 function getSavedRegion() {
@@ -45,7 +10,12 @@ function getSavedRegion() {
   }
 }
 
-let userRegion = normalizeRegion(window.GM_SELECTED_REGION) || normalizeRegion(getSavedRegion());
+function cleanRegion(raw) {
+  return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+}
+
+// المنطقة بتنخزن من الهيدر كما هي من جدول areas (area_name_en)، والباك بيطابقها مع area_slug أو area_name_en.
+let userRegion = cleanRegion(window.GM_SELECTED_REGION) || cleanRegion(getSavedRegion());
 
 let activeFilter = userRegion ? 'nearby' : 'all';
 let activeCategory = 'all';
@@ -143,9 +113,19 @@ function formatPriceValue(value) {
   return String(+Number(value).toFixed(2));
 }
 
+function pickByLang(ar, en) {
+  return getCurrentLang() === 'ar' ? (ar || en || '') : (en || ar || '');
+}
+
 function formatProductSize(item) {
-  if (!item.quantity || !item.unit) return '';
-  return `${+item.quantity.toFixed(2)} ${tr(`prices.unitShort.${item.unit}`, item.unit)}`;
+  if (!item.quantity) return '';
+
+  // اسم الوحدة من جدول units حسب لغة الصفحة؛ الاختصار المترجم بيُستخدم بس كاحتياط.
+  const unitName = pickByLang(item.unit_name_ar, item.unit_name_en)
+    || (item.unit ? tr(`prices.unitShort.${item.unit}`, '') : '');
+  if (!unitName) return '';
+
+  return `${+item.quantity.toFixed(2)} ${unitName}`;
 }
 
 function setVoteButtonLabel(button, key, fallback, count) {
@@ -193,7 +173,7 @@ function fillPriceCard(card, item) {
   sizeEl.textContent = size;
   sizeEl.hidden = !size;
 
-  const regionName = item.region ? tr(item.region, item.region) : '';
+  const regionName = pickByLang(item.region_name_ar, item.region_name_en);
   card.querySelector('[data-role="store"]').textContent = [regionName, item.store_name].filter(Boolean).join(' - ');
 
   const timeEl = card.querySelector('[data-role="time"]');
@@ -776,11 +756,11 @@ function initPriceListEvents() {
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
   document.addEventListener('gmRegionChanged', () => {
-    const saved = normalizeRegion(getSavedRegion());
+    const saved = cleanRegion(getSavedRegion());
     if (!saved || saved === userRegion) return;
 
     userRegion = saved;
-    setRegionLabels(saved, tr(saved, saved));
+    updateRegionFilterLabel();
     if (activeFilter === 'nearby') loadPrices();
   });
 
@@ -793,26 +773,6 @@ function setFilter(next, force = false) {
   syncFilterButtons();
   moveFilterPill();
   if (changed || force) loadPrices();
-}
-
-function selectRegion(rawKey, regionLabel, { silent = false } = {}) {
-  const regionKey = normalizeRegion(rawKey);
-  if (!regionKey) return;
-
-  const unchanged = regionKey === userRegion && activeFilter === 'nearby';
-  userRegion = regionKey;
-
-  try {
-    localStorage.setItem(REGION_STORAGE_KEY, regionKey);
-  } catch (err) {
-    console.error('save region failed:', err);
-  }
-
-  setRegionLabels(regionKey, regionLabel);
-
-  if (unchanged) return;
-
-  if (!silent) setFilter('nearby', true);
 }
 
 function syncFilterButtons() {
@@ -858,53 +818,40 @@ function initFilterButtons() {
     .observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] });
 }
 
-function setRegionLabels(regionKey, regionLabel) {
-
-  const labelText = document.getElementById('areaLabelText');
-  if (labelText) {
-    labelText.dataset.i18n = regionKey;
-    if (regionLabel) labelText.textContent = regionLabel;
-  }
-
-  const nearbyBtn = document.querySelector('.filter-btn[data-filter="nearby"]');
-  if (nearbyBtn) {
-    const target = nearbyBtn.querySelector('[data-i18n]') || nearbyBtn.querySelector('span') || nearbyBtn;
-    target.dataset.i18n = regionKey;
-    if (regionLabel) target.textContent = regionLabel;
-    moveFilterPill();
-  }
+function findAreaItem(areaKey) {
+  if (!areaKey) return null;
+  return Array.from(document.querySelectorAll('.dropdown-menu .dropdown-item[data-area]'))
+    .find(item => item.dataset.area === areaKey) || null;
 }
 
-function initRegionDropdown() {
-  if (userRegion) {
-    const preselectedLink = document.querySelector(`.dropdown-menu a[data-i18n="${userRegion}"]`);
-    if (preselectedLink) selectRegion(userRegion, preselectedLink.textContent.trim(), { silent: true });
+// زر الفلتر بيعرض اسم المنطقة المختارة (من جدول areas) بدل "منطقتي"، وبيتبدل مع لغة الصفحة.
+function updateRegionFilterLabel() {
+  const label = document.getElementById('myAreaLabel');
+  if (!label) return;
+
+  const item = findAreaItem(userRegion);
+  const lang = getCurrentLang();
+  const name = item
+    ? (item.getAttribute(`data-name-${lang}`) || item.getAttribute('data-name-ar') || item.textContent.trim())
+    : '';
+
+  if (name) {
+    label.removeAttribute('data-i18n');
+    label.textContent = name;
+  } else {
+    label.setAttribute('data-i18n', 'prices.filterMyArea');
+    label.textContent = tr('prices.filterMyArea', 'My Area');
   }
 
-  document.querySelectorAll('.dropdown-menu [data-i18n]').forEach(link => {
-    if (!link.closest('.dropdown-header') && link.tagName === 'A') {
-      link.addEventListener('click', e => {
-        e.preventDefault();
-        selectRegion(link.dataset.i18n, link.textContent.trim());
+  moveFilterPill();
+}
 
-        const dropdownEl = document.getElementById('selectedAreaLabel');
-        if (dropdownEl) bootstrap.Dropdown.getInstance(dropdownEl)?.hide();
-      });
-    }
-  });
+function initRegionFilterLabel() {
+  updateRegionFilterLabel();
+  document.addEventListener('languageChanged', updateRegionFilterLabel);
 
-  document.querySelectorAll('.region-toggle').forEach(toggle => {
-    toggle.addEventListener('click', () => {
-      const sub = toggle.nextElementSibling;
-      if (!sub) return;
-
-      const isOpen = sub.style.display !== 'none';
-      sub.style.display = isOpen ? 'none' : 'block';
-
-      const arrow = toggle.querySelector('.arrow');
-      if (arrow) arrow.style.transform = isOpen ? '' : 'rotate(90deg)';
-    });
-  });
+  new MutationObserver(updateRegionFilterLabel)
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 }
 
 function initCategoryCarousel() {
@@ -1434,19 +1381,15 @@ if (!window._heroDatetimeStarted) {
 
 (function () {
 const DEFAULTS = {
-USE_MOCK: true,
 API_BASE: '/api',
 TIMEOUT_MS: 15000,
 CREDENTIALS: 'same-origin',
-MOCK_DELAY_MS: 250,
 };
 
 const CONFIG = Object.assign({}, DEFAULTS, window.GM_CONFIG || {});
-const USE_MOCK = window.GM_ENV.isMockAllowed();
 const API_BASE = String(CONFIG.API_BASE).replace(/\/+$/, '');
 
 const CACHE_KEY = 'gm_points_cache_v1';
-const MOCK_POINTS_KEY = 'gm_mock_points_v1';
 const USER_STORAGE_KEY = window.GM_STORAGE_KEYS.user;
 const RULE_KEYS = ['addPrice', 'confirmPrice', 'reportPrice', 'addStore', 'postListing'];
 
@@ -1473,10 +1416,6 @@ try {
 } catch (err) {
     console.error('points storage failed:', err);
 }
-}
-
-function delay(ms) {
-return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function toPoints(value) {
@@ -1601,48 +1540,8 @@ try {
 return json;
 }
 
-const MOCK_LEADERBOARD = [
-{ id: 'm1', name: 'أحمد خليل', points: 95 },
-{ id: 'm2', name: 'ليلى حسونة', points: 72 },
-{ id: 'm3', name: 'محمد النجار', points: 58 },
-{ id: 'm4', name: 'Rania Abu Shamala', points: 41 },
-{ id: 'm5', name: 'يوسف البيوك', points: 33 },
-];
-
-const MOCK_RULES = [
-{ key: 'addPrice', points: 10 },
-{ key: 'confirmPrice', points: 2 },
-{ key: 'reportPrice', points: 1 },
-{ key: 'addStore', points: 15 },
-{ key: 'postListing', points: 5 },
-];
-
-function buildMockSummary() {
-const stored = readJson(USER_STORAGE_KEY, null);
-const loggedIn = !!(stored && stored.phone && stored.name);
-const total = toPoints(readJson(MOCK_POINTS_KEY, 0));
-
-const user = loggedIn
-    ? { id: String(stored.phone), name: stored.name, points: total, avatar_url: stored.avatar || null }
-    : null;
-
-const leaderboard = MOCK_LEADERBOARD.slice();
-if (user && total > 0) leaderboard.push({ id: user.id, name: user.name, points: total, avatar_url: user.avatar_url });
-leaderboard.sort((a, b) => b.points - a.points);
-
-return { user, leaderboard, rules: MOCK_RULES };
-}
-
 async function fetchSummary() {
-let raw;
-
-if (USE_MOCK) {
-    await delay(CONFIG.MOCK_DELAY_MS);
-    raw = buildMockSummary();
-} else {
-    raw = await requestSummary();
-}
-
+const raw = await requestSummary();
 const summary = normalizeSummary(raw);
 writeCache(summary);
 return summary;
@@ -1993,7 +1892,7 @@ document.addEventListener('DOMContentLoaded', () => {
   [
     initPriceListEvents,
     initFilterButtons,
-    initRegionDropdown,
+    initRegionFilterLabel,
     loadPrices,
     initCategoryCarousel,
     initNavNames,

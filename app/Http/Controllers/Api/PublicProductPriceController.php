@@ -53,7 +53,7 @@ $pageNumber = Paginator::resolveCurrentPage();
 $payload = $pageNumber > (int) config('prices.cache.max_page')
 ? $build()
 : ApiCache::remember(
-    [ApiCache::PRICES, ApiCache::PRODUCTS],
+    [ApiCache::PRICES, ApiCache::PRODUCTS, ApiCache::LOOKUPS],
     'feed:'.md5(json_encode([$region, $category, $limit, $pageNumber])),
     (int) config('prices.cache.feed_ttl'),
     $build,
@@ -69,7 +69,9 @@ $areaId = null;
 $categoryId = null;
 
 if ($region !== null) {
-    $areaId = Area::where('area_slug', $region)->value('id');
+    // الهيدر بيخزن area_name_en (مثل "Khan Yunis") والـ slug بيكون "khan-yunis"، فبنقبل الاتنين.
+    $areaId = Area::where('area_slug', $region)->value('id')
+        ?? Area::where('area_name_en', $region)->value('id');
 }
 
 if ($category !== null) {
@@ -94,8 +96,8 @@ $page = ProductPrice::query()
 ->with([
     'product:id,product_name_ar,product_name_en,product_quantity,category_id,unit_id',
     'product.category:id,category_slug',
-    'product.unit:id,unit_slug',
-    'area:id,area_slug',
+    'product.unit:id,unit_slug,unit_name_ar,unit_name_en',
+    'area:id,area_slug,area_name_ar,area_name_en',
 ])
 ->orderByDesc('created_at')
 ->orderByDesc('id')
@@ -108,8 +110,12 @@ $items = $page->getCollection()->map(fn (ProductPrice $price) => [
 'product_name_en' => $price->product?->product_name_en,
 'quantity' => $price->product?->product_quantity,
 'unit' => $price->product?->unit?->unit_slug,
+'unit_name_ar' => $price->product?->unit?->unit_name_ar,
+'unit_name_en' => $price->product?->unit?->unit_name_en,
 'store_name' => $price->product_price_store_name,
 'region' => $price->area?->area_slug,
+'region_name_ar' => $price->area?->area_name_ar,
+'region_name_en' => $price->area?->area_name_en,
 'category' => $price->product?->category?->category_slug,
 'price' => $price->product_price_value,
 'created_at' => $price->created_at?->toJSON(),

@@ -3,7 +3,7 @@
 <?php $__env->startSection('title', 'Home'); ?>
 
 <?php $__env->startSection('styles'); ?>
-
+<link rel="stylesheet" href="<?php echo e(asset('gazamarket/css/prices.css')); ?>" />
 <?php $__env->stopSection(); ?>
 
 
