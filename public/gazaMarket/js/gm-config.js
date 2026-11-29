@@ -1,0 +1,1 @@
+window.GM_CONFIG = Object.assign(window.GM_CONFIG || {}, { USE_MOCK: false });

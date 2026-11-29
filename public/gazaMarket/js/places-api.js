@@ -13,8 +13,8 @@ const CONFIG = Object.assign({}, DEFAULTS, window.GM_CONFIG || {});
 const USE_MOCK = window.GM_ENV.isMockAllowed();
 const API_BASE = String(CONFIG.API_BASE).replace(/\/+$/, '');
 
-const CACHE_KEY = 'gm_places_cache_v5';
-const LEGACY_CACHE_KEYS = ['gm_shops_cache_v2', 'gm_shops_cache_v3', 'gm_shops_cache_v4', 'gm_shops_cache_v5'];
+const CACHE_KEY = 'gm_places_cache_v6';
+const LEGACY_CACHE_KEYS = ['gm_shops_cache_v2', 'gm_shops_cache_v3', 'gm_shops_cache_v4', 'gm_shops_cache_v5', 'gm_places_cache_v5'];
 const CACHE_MAX_KEYS = 12;
 const CACHE_MAX_ITEMS = 24;
 const FRESH_MS = 60 * 1000;
@@ -146,11 +146,26 @@ const digits = raw.replace(/\D/g, '');
 return digits.length >= 10 && digits.length <= 15 ? digits : '';
 }
 
+function logoUrl(value) {
+if (typeof value !== 'string') return null;
+const v = value.trim();
+if (/^https?:\/\//i.test(v)) {
+    try {
+    const path = new URL(v).pathname;
+    if (/^\/storage\//.test(path)) return path;
+    } catch (err) {
+    return null;
+    }
+}
+return safeImageUrl(v);
+}
+
 function normalizePlace(raw) {
 if (!raw || raw.id === undefined || raw.id === null || raw.id === '') return null;
 
-const nameAr = typeof raw.name_ar === 'string' ? raw.name_ar.trim() : '';
-const nameEn = typeof raw.name_en === 'string' ? raw.name_en.trim() : '';
+const baseName = typeof raw.name === 'string' ? raw.name.trim() : '';
+const nameAr = (typeof raw.name_ar === 'string' ? raw.name_ar.trim() : '') || baseName;
+const nameEn = (typeof raw.name_en === 'string' ? raw.name_en.trim() : '') || baseName;
 if (!nameAr && !nameEn) return null;
 
 const rawType = typeof raw.type === 'string' ? raw.type.trim().toLowerCase() : '';
@@ -161,8 +176,9 @@ const text = (v) => (typeof v === 'string' ? v.trim() : '');
 const address = text(raw.address) || text(raw.address_ar) || text(raw.address_en);
 const addressAr = text(raw.address_ar);
 const addressEn = text(raw.address_en);
-const categoryAr = text(raw.category_ar);
-const categoryEn = text(raw.category_en);
+const sub = raw.sub_category && typeof raw.sub_category === 'object' ? raw.sub_category : {};
+const categoryAr = text(raw.category_ar) || text(sub.name_ar);
+const categoryEn = text(raw.category_en) || text(sub.name_en);
 
 const idText = String(raw.id);
 const slugText = text(raw.slug);
@@ -182,7 +198,7 @@ return {
     address_en: addressEn || address || addressAr,
     category_ar: categoryAr || categoryEn,
     category_en: categoryEn || categoryAr,
-    image_url: safeImageUrl(raw.image_url),
+    image_url: raw.image_url ? safeImageUrl(raw.image_url) : logoUrl(raw.logo),
     image_thumb: safeImageUrl(raw.image_thumb_url || raw.image_thumb),
     is_open: raw.is_open === true || raw.is_open === 1 || raw.is_open === '1',
     whatsapp: normalizePhone(raw.whatsapp),
@@ -198,7 +214,8 @@ if (!json || !Array.isArray(json.data)) {
 }
 
 const meta = json.meta && typeof json.meta === 'object' ? json.meta : {};
-const nextCursor = json.next_cursor || meta.next_cursor || null;
+const pageNo = Number(meta.current_page);
+const nextCursor = json.next_cursor || meta.next_cursor || (meta.has_more === true && pageNo >= 1 ? String(pageNo + 1) : null);
 const hasMoreFlag = json.has_more !== undefined ? json.has_more : meta.has_more;
 const rawTotal = json.total !== undefined ? json.total : meta.total;
 const total = rawTotal === undefined || rawTotal === null || rawTotal === '' ? NaN : Number(rawTotal);
@@ -295,7 +312,7 @@ const query = new URLSearchParams();
 if (params.type) query.set('type', params.type);
 if (params.region) query.set('region', params.region);
 if (params.open) query.set('open', '1');
-if (params.cursor) query.set('cursor', params.cursor);
+if (params.cursor) query.set('page', params.cursor);
 query.set('limit', String(params.limit));
 return requestWithRetry('/places?' + query.toString());
 }

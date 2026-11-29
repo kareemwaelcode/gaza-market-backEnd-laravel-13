@@ -1499,6 +1499,7 @@
 
 
 @section('scripts')
+<script src="{{ asset('gazamarket/js/gm-config.js') }}" defer></script>
 <script src="{{ asset('gazamarket/js/places-api.js') }}" defer></script>
 <script src="{{ asset('gazamarket/js/booking.js') }}" defer></script>
 <script src="{{ asset('gazamarket/js/workspace.js') }}" defer></script>
