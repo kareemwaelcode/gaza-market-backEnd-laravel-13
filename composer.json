@@ -10,6 +10,7 @@
         "laravel/framework": "^13.0",
         "laravel/passport": "^13.0",
         "laravel/tinker": "^3.0",
+        "mallardduck/blade-lucide-icons": "^2.0",
         "predis/predis": "*",
         "spatie/image": "^3.9",
         "spatie/laravel-permission": "^8.5"

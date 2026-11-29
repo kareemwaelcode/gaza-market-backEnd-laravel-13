@@ -997,16 +997,16 @@ function updateHeroDatetime() {
 
 let heroData = null;
 
-const HERO_TEXT_MAP = [
-  { selector: '[data-i18n="hero.eyebrow"]',         column: 'hero_section_eyebrow' },
-  { selector: '[data-i18n="hero.welcome"]',         column: 'hero_section_title' },
-  { selector: '[data-i18n="hero.Live-prices"]',     column: 'hero_section_subtitle' },
-  { selector: '#heroLocation',                      column: 'hero_section_location' },
-  { selector: '.stat-box:nth-child(1) .stat-box__label', column: 'hero_section_products_label' },
-  { selector: '.stat-box:nth-child(2) .stat-box__label', column: 'hero_section_prices_label' },
-  { selector: '.stat-box:nth-child(3) .stat-box__label', column: 'hero_section_listings_label' },
-  { selector: '.stat-box:nth-child(4) .stat-box__label', column: 'hero_section_places_label' },
-  { selector: '#heroTicker .hero-ticker__label span',    column: 'hero_section_ticker_label' },
+const HERO_TEXT_COLUMNS = [
+  'hero_section_eyebrow',
+  'hero_section_title',
+  'hero_section_subtitle',
+  'hero_section_location',
+  'hero_section_products_label',
+  'hero_section_prices_label',
+  'hero_section_listings_label',
+  'hero_section_places_label',
+  'hero_section_ticker_label',
 ];
 
 const HERO_STAT_KEYS = ['products', 'prices', 'listings', 'places'];
@@ -1025,16 +1025,18 @@ function renderHeroTexts(section) {
   if (!section) return;
   const lang = getCurrentLang();
 
-  HERO_TEXT_MAP.forEach(({ selector, column }) => {
-    const el = document.querySelector(selector);
+  HERO_TEXT_COLUMNS.forEach(column => {
+    const el = document.querySelector(`[data-hero="${column}"]`);
     if (!el) return;
 
     const value = section[`${column}_${lang}`];
     if (typeof value !== 'string' || !value.trim()) return;
 
-    el.removeAttribute('data-i18n');
     el.textContent = value;
   });
+
+  const stats = document.getElementById('heroStats');
+  if (stats) stats.style.display = '';
 
   const ticker = document.getElementById('heroTicker');
   const tickerLabel = section[`hero_section_ticker_label_${lang}`];

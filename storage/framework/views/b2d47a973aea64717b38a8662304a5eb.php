@@ -1303,20 +1303,22 @@
       <div class="hero">
         <div class="hero__head">
           <div class="hero__left">
+            <?php if($heroSection): ?>
             <div class="hero__eyebrow">
               <span class="hero__dot"></span>
-              <span data-i18n="hero.eyebrow">A community platform for tracking the prices of basic commodities in Gaza.</span>
+              <span data-hero="hero_section_eyebrow"><?php echo e($heroSection['hero_section_eyebrow_ar']); ?></span>
             </div>
 
             <div class="hero__title">
-              <h1 data-i18n="hero.welcome">Check today's product prices in your area before you buy.</h1>
-              <span data-i18n="hero.Live-prices">Real-time prices from the local market in Gaza, shared and continuously verified by the community.</span>
+              <h1 data-hero="hero_section_title"><?php echo e($heroSection['hero_section_title_ar']); ?></h1>
+              <span data-hero="hero_section_subtitle"><?php echo e($heroSection['hero_section_subtitle_ar']); ?></span>
             </div>
+            <?php endif; ?>
 
             <div class="hero__meta">
               <div class="hero__date" id="heroDate">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin-check-icon lucide-map-pin-check"><path d="M19.43 12.935c.357-.967.57-1.955.57-2.935a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 1.202 0 32.197 32.197 0 0 0 .813-.728"/><circle cx="12" cy="10" r="3"/><path d="m16 18 2 2 4-4"/></svg>
-                <span id="heroLocation" data-i18n="hero.location">Gaza City</span>
+                <?php if($heroSection): ?><span id="heroLocation" data-hero="hero_section_location"><?php echo e($heroSection['hero_section_location_ar']); ?></span><?php endif; ?>
               </div>
 
               <div class="hero__datetime" id="heroDatetime">
@@ -1329,31 +1331,31 @@
           </div>
 
           <div class="hero__right">
-            <div class="hero__stats is-loading" id="heroStats">
+            <div class="hero__stats is-loading" id="heroStats"<?php echo $heroSection ? '' : ' style="display:none"'; ?>>
               <div class="stat-box">
                 <div class="stat-box__num" data-skel><?php echo e($heroStats['products']); ?></div>
-                <div class="stat-box__label" data-i18n="hero.products">Products</div>
+                <div class="stat-box__label" data-hero="hero_section_products_label"><?php echo e($heroSection['hero_section_products_label_ar'] ?? ''); ?></div>
               </div>
               <div class="stat-box">
                 <div class="stat-box__num" data-skel><?php echo e($heroStats['prices']); ?></div>
-                <div class="stat-box__label" data-i18n="hero.prices">Prices</div>
+                <div class="stat-box__label" data-hero="hero_section_prices_label"><?php echo e($heroSection['hero_section_prices_label_ar'] ?? ''); ?></div>
               </div>
               <div class="stat-box">
                 <div class="stat-box__num" data-skel><?php echo e($heroStats['listings']); ?></div>
-                <div class="stat-box__label" data-i18n="hero.forSale">For sale</div>
+                <div class="stat-box__label" data-hero="hero_section_listings_label"><?php echo e($heroSection['hero_section_listings_label_ar'] ?? ''); ?></div>
               </div>
               <div class="stat-box">
                 <div class="stat-box__num" data-skel><?php echo e($heroStats['places']); ?></div>
-                <div class="stat-box__label" data-i18n="hero.businessPremises">Places</div>
+                <div class="stat-box__label" data-hero="hero_section_places_label"><?php echo e($heroSection['hero_section_places_label_ar'] ?? ''); ?></div>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="hero-ticker is-loading" id="heroTicker" aria-label="تقرير اليوم" role="region">
+        <div class="hero-ticker is-loading" id="heroTicker" <?php if($heroSection): ?> aria-label="<?php echo e($heroSection['hero_section_ticker_label_ar']); ?>" <?php endif; ?> role="region">
           <div class="hero-ticker__label">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list-icon lucide-clipboard-list"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
-            <span data-i18n="hero.tickerLabel">Today's Prices</span>
+            <span data-hero="hero_section_ticker_label"><?php echo e($heroSection['hero_section_ticker_label_ar'] ?? ''); ?></span>
           </div>
 
           <div class="hero-ticker__viewport">

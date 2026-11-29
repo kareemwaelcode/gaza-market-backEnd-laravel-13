@@ -38,6 +38,28 @@ class HeroHomePageTest extends TestCase
             ->assertDontSee('created_at', false);
     }
 
+    public function test_home_page_prints_the_hero_texts_from_the_table_not_from_static_text(): void
+    {
+        $data = [];
+        foreach (self::FIELDS as $field) {
+            $data["hero_section_{$field}_ar"] = "عربي {$field}";
+            $data["hero_section_{$field}_en"] = "English {$field}";
+        }
+        HeroSection::create($data);
+
+        $this->get('/gazamarket/home')
+            ->assertOk()
+            ->assertSee('data-hero="hero_section_title">عربي title</h1>', false)
+            ->assertSee('data-hero="hero_section_eyebrow">عربي eyebrow</span>', false)
+            ->assertSee('data-hero="hero_section_subtitle">عربي subtitle</span>', false)
+            ->assertSee('data-hero="hero_section_location">عربي location</span>', false)
+            ->assertSee('data-hero="hero_section_products_label">عربي products_label</div>', false)
+            ->assertSee('data-hero="hero_section_ticker_label">عربي ticker_label</span>', false)
+            ->assertSee('aria-label="عربي ticker_label"', false)
+            ->assertDontSee('data-i18n="hero.', false)
+            ->assertDontSee('id="heroStats" style="display:none"', false);
+    }
+
     public function test_home_page_embeds_the_ticker_with_the_names_the_front_end_reads(): void
     {
         $lookups = $this->lookups();
@@ -86,6 +108,11 @@ class HeroHomePageTest extends TestCase
         $this->get('/gazamarket/home')
             ->assertOk()
             ->assertSee('window.GM_HERO_SECTION = null', false)
-            ->assertSee('window.GM_HERO_TICKER = []', false);
+            ->assertSee('window.GM_HERO_TICKER = []', false)
+            ->assertDontSee('data-hero="hero_section_title"', false)
+            ->assertDontSee('data-hero="hero_section_eyebrow"', false)
+            ->assertDontSee('data-i18n="hero.', false)
+            ->assertSee('id="heroStats" style="display:none"', false)
+            ->assertDontSee('Check today', false);
     }
 }
