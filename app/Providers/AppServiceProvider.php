@@ -180,6 +180,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         RateLimiter::for(
+            'points-public',
+            fn (Request $request) => Limit::perMinute(60)->by('points-public:' . $request->ip())
+        );
+
+        RateLimiter::for(
             'profile',
             fn(Request $request) =>
                 Limit::perMinute(20)

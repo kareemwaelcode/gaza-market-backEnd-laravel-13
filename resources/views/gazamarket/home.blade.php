@@ -115,18 +115,12 @@
             <button type="button" class="points-retry-btn" id="pointsRetryBtn" data-i18n="points.retry">Try again</button>
           </div>
         </div>
-        <details class="points-howto">
+        <details class="points-howto" hidden>
           <summary>
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-goal-icon lucide-goal"><path d="M12 13V2l8 4-8 4"/><path d="M20.561 10.222a9 9 0 1 1-12.55-5.29"/><path d="M8.002 9.997a5 5 0 1 0 8.9 2.02"/></svg>
             <span data-i18n="points.howTo">How do you earn points?</span>
           </summary>
-          <ul class="points-howto__list">
-            <li><span data-i18n="points.addPrice">Add a new price</span><strong data-points-rule="addPrice">+10</strong></li>
-            <li><span data-i18n="points.confirmPrice">Confirm a correct price</span><strong data-points-rule="confirmPrice">+2</strong></li>
-            <li><span data-i18n="points.reportPrice">Report a wrong price</span><strong data-points-rule="reportPrice">+1</strong></li>
-            <li><span data-i18n="points.addStore">Add a new store</span><strong data-points-rule="addStore">+15</strong></li>
-            <li><span data-i18n="points.postListing">Post a marketplace ad</span><strong data-points-rule="postListing">+5</strong></li>
-          </ul>
+          <ul class="points-howto__list" id="pointsRulesList"></ul>
         </details>
       </div>
     </div>

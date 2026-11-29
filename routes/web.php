@@ -148,6 +148,10 @@ Route::prefix('gazamarket/')->group(function() {
 
 Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
     ->group(function () {
+        Route::get('api/points', [ApiPointController::class, 'overview'])
+            ->middleware('throttle:points-public')
+            ->name('points.overview');
+
         Route::get('api/market', [ApiMarketController::class, 'index'])
             ->middleware('throttle:market-feed')
             ->name('market.index');

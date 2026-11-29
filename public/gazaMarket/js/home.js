@@ -1389,9 +1389,8 @@ CREDENTIALS: 'same-origin',
 const CONFIG = Object.assign({}, DEFAULTS, window.GM_CONFIG || {});
 const API_BASE = String(CONFIG.API_BASE).replace(/\/+$/, '');
 
-const CACHE_KEY = 'gm_points_cache_v1';
+const CACHE_KEY = 'gm_points_cache_v2';
 const USER_STORAGE_KEY = window.GM_STORAGE_KEYS.user;
-const RULE_KEYS = ['addPrice', 'confirmPrice', 'reportPrice', 'addStore', 'postListing'];
 
 function GMPointsError(code, message, status) {
 const err = new Error(message || code);
@@ -1423,6 +1422,10 @@ const num = Math.floor(Number(value));
 return isFinite(num) && num > 0 ? num : 0;
 }
 
+function toText(value) {
+return typeof value === 'string' ? value.trim() : '';
+}
+
 function safeAvatarUrl(value) {
 if (typeof value !== 'string') return null;
 const url = value.trim();
@@ -1430,6 +1433,10 @@ if (!url) return null;
 if (/^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/i.test(url)) return url;
 if (/^https?:\/\//i.test(url) || /^\/(?!\/)/.test(url)) return url;
 return null;
+}
+
+function isLoggedIn() {
+return typeof gmIsLoggedIn === 'function' && gmIsLoggedIn();
 }
 
 function getCurrentOwner() {
@@ -1440,49 +1447,66 @@ return user && user.phone ? String(user.phone) : 'guest';
 function normalizeEntry(raw) {
 if (!raw || raw.id === undefined || raw.id === null || raw.id === '') return null;
 
-const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+const name = toText(raw.name);
 if (!name) return null;
 
 return {
     id: String(raw.id),
     name,
     points: toPoints(raw.points),
-    avatarUrl: safeAvatarUrl(raw.avatar_url !== undefined ? raw.avatar_url : raw.avatarUrl),
+    avatarUrl: safeAvatarUrl(raw.avatar_url),
 };
 }
 
-function normalizeUser(raw) {
-const entry = normalizeEntry(raw);
-if (!entry) return null;
+function normalizeLevels(raw) {
+if (!Array.isArray(raw)) return [];
 
-const rank = Math.floor(Number(raw.weekly_rank));
-const weekly = raw.weekly_points === undefined || raw.weekly_points === null ? NaN : Number(raw.weekly_points);
-
-entry.weeklyRank = isFinite(rank) && rank > 0 ? rank : null;
-entry.weeklyPoints = isFinite(weekly) && weekly >= 0 ? Math.floor(weekly) : null;
-return entry;
+return raw
+    .filter((level) => level && toText(level.key) && isFinite(Number(level.min_points)))
+    .map((level) => ({
+    key: toText(level.key),
+    nameAr: toText(level.name_ar),
+    nameEn: toText(level.name_en),
+    min: Math.max(0, Math.floor(Number(level.min_points))),
+    }))
+    .sort((a, b) => a.min - b.min);
 }
 
 function normalizeRules(raw) {
 if (!Array.isArray(raw)) return [];
 
 return raw
-    .filter((rule) => rule && RULE_KEYS.indexOf(rule.key) !== -1 && isFinite(Number(rule.points)))
-    .map((rule) => ({ key: rule.key, points: Math.floor(Number(rule.points)) }));
+    .filter((rule) => rule && toText(rule.key) && isFinite(Number(rule.points)) && Math.floor(Number(rule.points)) !== 0)
+    .map((rule) => ({
+    key: toText(rule.key),
+    nameAr: toText(rule.name_ar),
+    nameEn: toText(rule.name_en),
+    points: Math.floor(Number(rule.points)),
+    }));
+}
+
+function normalizeMe(raw) {
+if (!raw || !raw.data || !isFinite(Number(raw.data.total))) return null;
+return { points: toPoints(raw.data.total) };
 }
 
 function normalizeSummary(raw) {
-if (!raw || typeof raw !== 'object') throw GMPointsError('invalid_response', 'Bad points payload');
+if (!raw || !raw.pub || !raw.pub.data || typeof raw.pub.data !== 'object') {
+    throw GMPointsError('invalid_response', 'Bad points payload');
+}
+
+const data = raw.pub.data;
 
 return {
-    user: normalizeUser(raw.user),
-    leaderboard: (Array.isArray(raw.leaderboard) ? raw.leaderboard : []).map(normalizeEntry).filter(Boolean),
-    rules: normalizeRules(raw.rules),
+    levels: normalizeLevels(data.levels),
+    rules: normalizeRules(data.rules),
+    leaderboard: (Array.isArray(data.leaderboard) ? data.leaderboard : []).map(normalizeEntry).filter(Boolean),
+    me: normalizeMe(raw.me),
 };
 }
 
-function writeCache(summary) {
-writeJson(CACHE_KEY, { owner: getCurrentOwner(), savedAt: Date.now(), data: summary });
+function writeCache(raw) {
+writeJson(CACHE_KEY, { owner: getCurrentOwner(), savedAt: Date.now(), data: raw });
 }
 
 function readCache() {
@@ -1508,13 +1532,13 @@ if (xsrf) headers['X-XSRF-TOKEN'] = xsrf;
 return headers;
 }
 
-async function requestSummary() {
+async function requestJson(path) {
 const controller = typeof AbortController === 'function' ? new AbortController() : null;
 const timer = controller ? setTimeout(() => controller.abort(), CONFIG.TIMEOUT_MS) : null;
 
 let res;
 try {
-    res = await fetch(`${API_BASE}/points`, {
+    res = await fetch(`${API_BASE}${path}`, {
     method: 'GET',
     headers: buildHeaders(),
     credentials: CONFIG.CREDENTIALS,
@@ -1530,20 +1554,28 @@ if (!res.ok) {
     throw GMPointsError(res.status === 401 || res.status === 419 ? 'unauthorized' : 'server', `HTTP ${res.status}`, res.status);
 }
 
-let json;
 try {
-    json = await res.json();
+    return await res.json();
 } catch (err) {
     throw GMPointsError('invalid_response', 'Points response is not JSON', res.status);
 }
-
-return json;
 }
 
 async function fetchSummary() {
-const raw = await requestSummary();
+const [pub, me] = await Promise.all([
+    requestJson('/points'),
+    isLoggedIn()
+    ? requestJson('/me/points?limit=1').catch((err) => {
+        // الجلسة انتهت: بنعرض الصفحة كزائر بدل خطأ
+        if (err && err.code === 'unauthorized') return null;
+        throw err;
+        })
+    : Promise.resolve(null),
+]);
+
+const raw = { pub, me };
 const summary = normalizeSummary(raw);
-writeCache(summary);
+writeCache(raw);
 return summary;
 }
 
@@ -1555,12 +1587,11 @@ readCache,
 
 const GM_POINTS_LEADERBOARD_LIMIT = 5;
 
-const GM_LEVELS = [
-  { key: 'beginner', min: 0, max: 50, label: 'points.tierBeginner', fallback: 'Beginner', className: 'points-tier--bronze' },
-  { key: 'active', min: 50, max: 150, label: 'points.tierActive', fallback: 'Active', className: 'points-tier--silver' },
-  { key: 'expert', min: 150, max: 400, label: 'points.tierExpert', fallback: 'Expert', className: 'points-tier--gold' },
-  { key: 'legend', min: 400, max: null, label: 'points.tierLegend', fallback: 'Legend', className: 'points-tier--legend' },
-];
+// USER_STORAGE_KEY معرّف جوّا الـ IIFE فوق (مش متاح برّا)، فبنقرأ المفتاح مباشرة
+const GM_POINTS_USER_KEY = window.GM_STORAGE_KEYS.user;
+
+// ألوان الشارة حسب ترتيب المستوى (الأول برونزي ... الأخير legend)، مش حسب المفتاح
+const GM_TIER_CLASSES = ['points-tier--bronze', 'points-tier--silver', 'points-tier--gold', 'points-tier--legend'];
 
 let pointsGuestIcon = null;
 
@@ -1571,8 +1602,21 @@ const pointsState = {
   view: 'loading',
 };
 
-function gmGetLevel(points) {
-  return GM_LEVELS.find(l => points >= l.min && (l.max === null || points < l.max)) || GM_LEVELS[0];
+function gmLocalizedName(item) {
+  const preferAr = getCurrentLang() === 'ar';
+  const first = preferAr ? item.nameAr : item.nameEn;
+  const second = preferAr ? item.nameEn : item.nameAr;
+  return first || second || item.key;
+}
+
+// levels مرتبة تصاعدياً بـ min؛ المستوى الحالي = آخر مستوى min فيه <= النقاط، والتالي اللي بعده
+function gmResolveLevel(levels, points) {
+  let index = -1;
+  levels.forEach((level, i) => {
+    if (points >= level.min) index = i;
+  });
+
+  return { index, level: index >= 0 ? levels[index] : null, next: levels[index + 1] || null };
 }
 
 function gmFormatPoints(value) {
@@ -1583,31 +1627,34 @@ function gmInitials(name) {
   return Array.from((name || '').trim())[0]?.toUpperCase() || '?';
 }
 
-function gmShortName(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length < 2) return parts[0] || '';
-  return `${parts[0]} ${Array.from(parts[parts.length - 1])[0]}.`;
-}
-
 function gmLocalUser() {
   if (typeof gmIsLoggedIn !== 'function' || !gmIsLoggedIn()) return null;
 
   try {
-    const stored = JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || 'null');
+    const stored = JSON.parse(localStorage.getItem(GM_POINTS_USER_KEY) || 'null');
     if (!stored || !stored.name) return null;
-    return { id: String(stored.phone), name: stored.name, points: null, avatarUrl: null };
+    return {
+      id: stored.id !== undefined && stored.id !== null ? String(stored.id) : '',
+      name: stored.name,
+      points: null,
+      avatarUrl: stored.avatar || null,
+    };
   } catch (err) {
     return null;
   }
 }
 
-function gmSetTierIcon(level) {
+function gmSetTierIcon(level, index) {
   const iconContainer = document.getElementById('userLevelIcon');
   const iconsTemplate = document.getElementById('pointsTierIconsTemplate');
   if (!iconContainer || !iconsTemplate) return;
 
   iconContainer.replaceChildren();
-  const iconSvg = iconsTemplate.content.querySelector(`svg[data-tier="${level.key}"]`);
+  if (!level) return;
+
+  const icons = Array.from(iconsTemplate.content.querySelectorAll('svg[data-tier]'));
+  // أيقونة بنفس المفتاح، وإلا أيقونة حسب ترتيب المستوى (مستوى جديد من الـ CMS ما بيطلع بدون أيقونة)
+  const iconSvg = icons.find(svg => svg.dataset.tier === level.key) || icons[Math.min(index, icons.length - 1)];
   if (iconSvg) iconContainer.appendChild(iconSvg.cloneNode(true));
 }
 
@@ -1655,7 +1702,7 @@ function setPointsView(view) {
   }
 }
 
-function gmRenderUserCard(user, { statusHint = '' } = {}) {
+function gmRenderUserCard(user, { statusHint = '', levels = pointsState.data ? pointsState.data.levels : [] } = {}) {
   const nameEl = document.getElementById('pointsUserName');
   const valueEl = document.getElementById('userPointsValue');
   const avatarEl = document.getElementById('pointsAvatar');
@@ -1673,7 +1720,7 @@ function gmRenderUserCard(user, { statusHint = '' } = {}) {
 
   const hasPoints = !!user && Number.isFinite(user.points);
   const points = hasPoints ? user.points : 0;
-  const level = gmGetLevel(points);
+  const { index, level, next } = gmResolveLevel(levels, points);
 
   nameEl.textContent = user ? user.name : tr('points.guest', 'Guest');
   nameEl.title = nameEl.textContent;
@@ -1681,21 +1728,28 @@ function gmRenderUserCard(user, { statusHint = '' } = {}) {
 
   gmFillAvatar(avatarEl, user && user.name, user && user.avatarUrl, pointsGuestIcon);
 
-  badgeEl.className = `points-tier ${level.className}`;
-  badgeEl.hidden = !!user && !hasPoints;
-  textEl.textContent = tr(level.label, level.fallback);
-  gmSetTierIcon(level);
+  // بدون مستويات (لسا ما انحمّلت أو الجدول فاضي): ما في شارة
+  badgeEl.hidden = !level || (!!user && !hasPoints);
+  badgeEl.className = `points-tier ${GM_TIER_CLASSES[Math.min(Math.max(index, 0), GM_TIER_CLASSES.length - 1)]}`;
+  textEl.textContent = level ? gmLocalizedName(level) : '';
+  gmSetTierIcon(level, index);
 
-  const pct = !hasPoints || level.max === null
-    ? (hasPoints ? 100 : 0)
-    : Math.min(100, Math.max(0, Math.round(((points - level.min) / (level.max - level.min)) * 100)));
+  let pct = 0;
+  if (hasPoints && level) {
+    if (!next) {
+      pct = 100;
+    } else {
+      pct = Math.min(100, Math.max(0, Math.round(((points - level.min) / (next.min - level.min)) * 100)));
+    }
+  }
 
   let hint;
   if (!user) hint = tr('points.hintLogin', 'Log in to start earning points');
   else if (!hasPoints) hint = statusHint;
-  else if (level.max === null) hint = tr('points.hintMax', 'You have reached the highest level');
-  else hint = tr('points.hintRemaining', 'You need {count} more points to reach the next level')
-    .replace('{count}', gmFormatPoints(level.max - points));
+  else if (level && !next) hint = tr('points.hintMax', 'You have reached the highest level');
+  else if (next) hint = tr('points.hintRemaining', 'You need {count} more points to reach the next level')
+    .replace('{count}', gmFormatPoints(next.min - points));
+  else hint = '';
 
   barEl.style.width = `${pct}%`;
   trackEl.setAttribute('aria-label', tr('points.progressLabel', 'Progress to next level'));
@@ -1705,12 +1759,27 @@ function gmRenderUserCard(user, { statusHint = '' } = {}) {
 }
 
 function gmRenderPointRules(rules) {
-  if (!Array.isArray(rules)) return;
+  const listEl = document.getElementById('pointsRulesList');
+  if (!listEl) return;
+
+  listEl.replaceChildren();
 
   rules.forEach(rule => {
-    const el = document.querySelector(`[data-points-rule="${rule.key}"]`);
-    if (el) el.textContent = `+${rule.points}`;
+    const item = document.createElement('li');
+
+    const name = document.createElement('span');
+    name.textContent = gmLocalizedName(rule);
+
+    const value = document.createElement('strong');
+    value.textContent = rule.points > 0 ? `+${rule.points}` : String(rule.points);
+
+    item.append(name, value);
+    listEl.appendChild(item);
   });
+
+  // ما في قواعد فعّالة: ما منعرض قسم "كيف تكسب نقاط" فاضي
+  const howto = listEl.closest('.points-howto');
+  if (howto) howto.hidden = rules.length === 0;
 }
 
 function gmBuildLeaderboardRow(template, entry, rank, isMe) {
@@ -1722,13 +1791,12 @@ function gmBuildLeaderboardRow(template, entry, rank, isMe) {
   rankEl.textContent = rank;
   if (rank <= 3) rankEl.classList.add(`points-rank--${rank}`);
 
-  const displayName = isMe ? entry.name : gmShortName(entry.name);
   gmFillAvatar(row.querySelector('[data-role="avatar"]'), entry.name, entry.avatarUrl);
 
   const nameEl = row.querySelector('[data-role="name"]');
   nameEl.dir = 'auto';
-  nameEl.textContent = displayName;
-  nameEl.title = displayName;
+  nameEl.textContent = entry.name;
+  nameEl.title = entry.name;
 
   if (isMe) {
     const you = document.createElement('span');
@@ -1741,15 +1809,12 @@ function gmBuildLeaderboardRow(template, entry, rank, isMe) {
   return row;
 }
 
-function gmRenderLeaderboard(data) {
+function gmRenderLeaderboard(entries, currentUserId) {
   const listEl = document.getElementById('pointsLeaderboardList');
   const rowTemplate = document.getElementById('leaderboardRowTemplate');
   if (!listEl || !rowTemplate) return;
 
-  const currentUser = data.user;
-  const currentUserId = currentUser ? currentUser.id : null;
-  const sorted = data.leaderboard.slice().sort((a, b) => b.points - a.points);
-  const top = sorted.slice(0, GM_POINTS_LEADERBOARD_LIMIT);
+  const top = entries.slice().sort((a, b) => b.points - a.points).slice(0, GM_POINTS_LEADERBOARD_LIMIT);
 
   listEl.replaceChildren();
 
@@ -1764,23 +1829,8 @@ function gmRenderLeaderboard(data) {
   const fragment = document.createDocumentFragment();
 
   top.forEach((entry, index) => {
-    fragment.appendChild(gmBuildLeaderboardRow(rowTemplate, entry, index + 1, entry.id === currentUserId));
+    fragment.appendChild(gmBuildLeaderboardRow(rowTemplate, entry, index + 1, !!currentUserId && entry.id === currentUserId));
   });
-
-  const inTop = top.some(entry => entry.id === currentUserId);
-  if (currentUser && !inTop && currentUser.weeklyRank && currentUser.weeklyPoints !== null) {
-    const gap = document.createElement('div');
-    gap.className = 'points-leaderboard__gap';
-    gap.setAttribute('aria-hidden', 'true');
-    fragment.appendChild(gap);
-
-    fragment.appendChild(gmBuildLeaderboardRow(
-      rowTemplate,
-      { name: currentUser.name, avatarUrl: currentUser.avatarUrl, points: currentUser.weeklyPoints },
-      currentUser.weeklyRank,
-      true
-    ));
-  }
 
   listEl.appendChild(fragment);
 }
@@ -1789,9 +1839,12 @@ function renderPoints() {
   const data = pointsState.data;
   if (!data) return;
 
-  gmRenderUserCard(data.user);
+  const local = gmLocalUser();
+  const user = local ? Object.assign({}, local, { points: data.me ? data.me.points : null }) : null;
+
+  gmRenderUserCard(user, { levels: data.levels });
   gmRenderPointRules(data.rules);
-  gmRenderLeaderboard(data);
+  gmRenderLeaderboard(data.leaderboard, user ? user.id : null);
   setPointsView('ready');
 }
 
@@ -1859,7 +1912,7 @@ function initPointsEvents() {
   document.addEventListener('gmPointsChanged', initPointsCard);
 
   window.addEventListener('storage', e => {
-    if (e.key === USER_STORAGE_KEY) resetPointsCard();
+    if (e.key === GM_POINTS_USER_KEY) resetPointsCard();
   });
 
   window.addEventListener('online', () => {
