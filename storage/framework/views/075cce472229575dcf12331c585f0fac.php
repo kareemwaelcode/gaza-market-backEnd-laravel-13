@@ -1,6 +1,6 @@
 
 
-<?php $__env->startSection('title', 'Add Place'); ?>
+<?php $__env->startSection('title', 'Add a store'); ?>
 
 <?php $__env->startSection('styles'); ?>
 

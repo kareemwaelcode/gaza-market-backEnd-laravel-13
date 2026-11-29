@@ -17,8 +17,20 @@
     },
   };
 
-  const PHONE_RE = /^(972|970)[0-9]{8,9}$/;
+  // الهاتف: محلي بدون مقدمة الدولة (059xxxxxxx أو 056xxxxxxx) - نفس قاعدة الباك.
+  // الواتساب: مع مقدمة الدولة 972 أو 970 بدون + (12 رقماً) - أضيق من قاعدة الباك فيقبله دائماً.
+  const PHONE_RE = /^05[69][0-9]{7}$/;
   const WA_RE    = /^(972|970)5[0-9]{8}$/;
+  const PHONE_TEXT = {
+    ar: {
+      hint: "أدخل رقم الهاتف بدون مقدمة الدولة، يبدأ بـ 059 أو 056 (10 أرقام)، مثال: 0591234567",
+      error: "أدخل رقم هاتف صحيحاً يبدأ بـ 059 أو 056 (10 أرقام) بدون مقدمة الدولة",
+    },
+    en: {
+      hint: "Enter the number without the country code, starting with 059 or 056 (10 digits), e.g. 0591234567",
+      error: "Enter a valid phone number starting with 059 or 056 (10 digits), without the country code",
+    },
+  };
   const state = {
     step: 1,
     type: null,
@@ -339,7 +351,25 @@
     });
   }
 
+  function applyPhoneFieldTexts() {
+    const phoneEl = $("#f3Phone");
+    if (!phoneEl) return;
+    phoneEl.maxLength = 10;
+    phoneEl.placeholder = "059*******";
+
+    const hintEl = phoneEl.closest(".gm-field")?.querySelector(".gm-hint");
+    const errEl = $("#e3Phone");
+    const text = PHONE_TEXT[getLang()] || PHONE_TEXT.ar;
+
+    [hintEl, errEl].forEach((el) => el?.removeAttribute("data-i18n"));
+    if (hintEl) hintEl.textContent = text.hint;
+    if (errEl) errEl.textContent = text.error;
+  }
+
   function initStep3() {
+    applyPhoneFieldTexts();
+    document.addEventListener("languageChanged", applyPhoneFieldTexts);
+
     $("#gmNext3")?.addEventListener("click", function () {
       const phoneEl = $("#f3Phone");
       const waEl    = $("#f3Wa");
@@ -407,28 +437,6 @@
       rvImg.style.display = hasImg ? "block" : "none";
       rvPh.style.display  = hasImg ? "none"  : "flex";
     }
-  }
-
-  const DASHBOARD_TYPE_KEY = "gm-store-type";
-  const DASHBOARD_SUBCAT_KEY = "gm-store-subcategory";
-  const DASHBOARD_SUBCAT_ID_KEY = "gm-store-subcategory-id";
-
-  function persistTypeForDashboard() {
-    try {
-      if (state.type) localStorage.setItem(DASHBOARD_TYPE_KEY, state.type);
-
-      if (state.type === "store" && state.storeSubCat) {
-        const subLabel =
-          typeof i18n !== "undefined"
-            ? i18n.tagLabel(state.storeSubCat)
-            : state.storeSubCat;
-        localStorage.setItem(DASHBOARD_SUBCAT_KEY, subLabel);
-        localStorage.setItem(DASHBOARD_SUBCAT_ID_KEY, state.storeSubCat);
-      } else {
-        localStorage.removeItem(DASHBOARD_SUBCAT_KEY);
-        localStorage.removeItem(DASHBOARD_SUBCAT_ID_KEY);
-      }
-    } catch (e) {}
   }
 
   const STATUS_CHECK_TIMEOUT_MS = 4000;
@@ -632,7 +640,6 @@
           (res) => {
             setSubmitting(false);
             if (res && res.ok) {
-              if (api.mode === "mock") persistTypeForDashboard();
               goToStep("success");
             } else {
               handleSubmitFailure(res || { code: "SERVER", fields: [] });

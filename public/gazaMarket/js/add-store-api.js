@@ -8,13 +8,6 @@ TIMEOUT_MS: 30000,
 
 const CONFIG = Object.assign({}, DEFAULTS, window.GM_CONFIG || {});
 const API_BASE = String(CONFIG.API_BASE).replace(/\/+$/, "");
-const USE_MOCK = window.GM_ENV && window.GM_ENV.isMockAllowed();
-
-const MOCK_DELAY_MS = 600;
-const MOCK_SLOW_DELAY_MS = 3000;
-const MOCK_STORAGE_KEY = "gmMockPlaceRequests";
-const MOCK_STORAGE_MAX = 50;
-const MOCK_DASHBOARD_SESSION_KEY = "gmDashboardSession";
 
 const KNOWN_FIELDS = ["type", "sub_category", "name", "region", "address", "phone", "whatsapp", "image"];
 
@@ -27,44 +20,6 @@ already_has_place: "ALREADY_HAS_PLACE",
 };
 
 const MINE_STATUSES = ["pending", "approved", "rejected"];
-
-const PREVIEW_STATUSES = ["none", "pending", "approved", "activated", "rejected"];
-const PREVIEW_PLANS = ["free", "paid"];
-const PREVIEW_STATUS_KEY = "gmMockStatusPreview";
-const PREVIEW_PLAN_KEY = "gmMockPlanPreview";
-
-function resolvePreview(params, name, storageKey, allowed) {
-if (!USE_MOCK) return "";
-try {
-if (params.has(name)) {
-const value = params.get(name) || "";
-if (allowed.indexOf(value) === -1) {
-window.sessionStorage.removeItem(storageKey);
-return "";
-}
-window.sessionStorage.setItem(storageKey, value);
-return value;
-}
-const stored = window.sessionStorage.getItem(storageKey) || "";
-return allowed.indexOf(stored) === -1 ? "" : stored;
-} catch (err) {
-return "";
-}
-}
-
-let testMode = "";
-let statusPreview = "";
-let planPreview = "";
-try {
-const params = new URLSearchParams(window.location.search);
-testMode = params.get("gm_test") || "";
-statusPreview = resolvePreview(params, "gm_status", PREVIEW_STATUS_KEY, PREVIEW_STATUSES);
-planPreview = resolvePreview(params, "gm_plan", PREVIEW_PLAN_KEY, PREVIEW_PLANS);
-} catch (err) {
-testMode = "";
-statusPreview = "";
-planPreview = "";
-}
 
 const ok = (data) => ({ ok: true, data: data || {} });
 const fail = (code, extra) => Object.assign({ ok: false, code: code, fields: [], field: "", retryAfter: 0 }, extra || {});
@@ -231,135 +186,10 @@ return fetchMine().then(mineToResult);
 };
 }
 
-function createMockDriver() {
-const delay = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
-
-function read() {
-try {
-const raw = JSON.parse(localStorage.getItem(MOCK_STORAGE_KEY) || "[]");
-return Array.isArray(raw) ? raw : [];
-} catch (err) {
-return [];
-}
-}
-
-function write(list) {
-try {
-localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(list.slice(-MOCK_STORAGE_MAX)));
-} catch (err) {}
-}
-
-function isLoggedIn() {
-try {
-const keys = window.GM_STORAGE_KEYS;
-if (!keys || !keys.user) return false;
-const user = JSON.parse(localStorage.getItem(keys.user) || "null");
-return !!(user && user.name);
-} catch (err) {
-return false;
-}
-}
-
-function hasDashboardSession() {
-try {
-const s = JSON.parse(localStorage.getItem(MOCK_DASHBOARD_SESSION_KEY) || "null");
-return !!(s && typeof s.whatsapp === "string" && typeof s.loggedInAt === "number");
-} catch (err) {
-return false;
-}
-}
-
-function takenField(list, payload) {
-for (let i = 0; i < list.length; i++) {
-const used = [list[i].phone, list[i].whatsapp];
-if (used.indexOf(payload.phone) !== -1) return "phone";
-if (used.indexOf(payload.whatsapp) !== -1) return "whatsapp";
-}
-return "";
-}
-
-return {
-submit: function (payload) {
-return delay(testMode === "slow" ? MOCK_SLOW_DELAY_MS : MOCK_DELAY_MS).then(() => {
-    if (testMode === "network") return fail("NETWORK");
-    if (testMode === "error") return fail("SERVER");
-    if (testMode === "limit") return fail("RATE_LIMITED", { retryAfter: 60 });
-    if (testMode === "unauth" || !isLoggedIn()) return fail("UNAUTHENTICATED");
-    if (testMode === "validation") return fail("VALIDATION", { fields: ["name"] });
-    if (testMode === "phone") return fail("NUMBER_TAKEN", { field: "phone" });
-    if (testMode === "whatsapp") return fail("NUMBER_TAKEN", { field: "whatsapp" });
-
-    const list = read();
-    const taken = takenField(list, payload);
-    if (taken) return fail("NUMBER_TAKEN", { field: taken });
-
-    const id = window.GM_ID ? window.GM_ID.generate("plc") : "plc_" + Date.now();
-    list.push({
-    id: id,
-    type: payload.type,
-    sub_category: payload.subCategory || null,
-    name: payload.name,
-    region: payload.region,
-    address: payload.address,
-    phone: payload.phone,
-    whatsapp: payload.whatsapp,
-    has_image: !!payload.imageFile,
-    status: "pending",
-    });
-    write(list);
-    return ok({ id: id, status: "pending" });
-});
-},
-
-getMine: function () {
-return delay(300).then(() => {
-    if (testMode === "network") return fail("NETWORK");
-    if (!isLoggedIn() && !hasDashboardSession()) return fail("UNAUTHENTICATED");
-    if (statusPreview === "none") return ok({ mine: null });
-
-    const list = read();
-    const last = list.length ? list[list.length - 1] : null;
-    const previews = {
-    pending: { status: "pending" },
-    approved: { status: "approved", activated: false },
-    activated: { status: "approved", activated: true },
-    rejected: { status: "rejected", rejection_reason: "الصورة غير واضحة، أعد تصوير المكان بوضوح أكبر." },
-    };
-
-    if (previews[statusPreview]) {
-    const base = Object.assign(
-        {
-        id: "plc_preview",
-        name: (last && last.name) || "Vibe Hub",
-        type: (last && last.type) || "cafe",
-        sub_category: (last && last.sub_category) || null,
-        plan: planPreview,
-        },
-        previews[statusPreview]
-    );
-    return ok({ mine: normalizeMine(base) });
-    }
-
-    if (!last) return ok({ mine: null });
-    return ok({
-    mine: normalizeMine({
-        id: last.id,
-        status: last.status || "pending",
-        name: last.name,
-        type: last.type,
-        sub_category: last.sub_category,
-        plan: planPreview,
-    }),
-    });
-});
-},
-};
-}
-
-const driver = USE_MOCK ? createMockDriver() : createLiveDriver();
+const driver = createLiveDriver();
 
 window.GMAddStoreApi = Object.freeze({
-mode: USE_MOCK ? "mock" : "live",
+mode: "live",
 submit: driver.submit,
 getMine: driver.getMine,
 });

@@ -1,6 +1,6 @@
 @extends('gazamarket.master')
 
-@section('title', 'Add Place')
+@section('title', 'Add a store')
 
 @section('styles')
 
