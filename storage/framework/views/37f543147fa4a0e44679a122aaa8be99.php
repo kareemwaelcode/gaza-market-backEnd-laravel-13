@@ -7,6 +7,8 @@
   <div class="row g-3 align-items-start">
 
     <div class="col-12 col-lg-2 sidebar-col sidebar-col--left order-2 order-lg-1">
+      <?php ($sidebarItems = array_filter($navItems, fn ($item) => $item['navigation_item_is_desktop'])); ?>
+      <?php if($sidebarItems): ?>
       <div class="surface mb-card">
         <div class="surface__title">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/></svg>
@@ -14,29 +16,22 @@
         </div>
 
         <nav class="sidebar-nav" aria-label="Sidebar navigation">
-          <a href="profile" class="sidebar-nav__link sidebar-nav__link--profile is-current active" aria-current="page">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round-pen-icon lucide-user-round-pen Profile-edit"><path d="M2 21a8 8 0 0 1 10.821-7.487"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="8" r="5"/></svg>           
-          <span data-i18n="sidebar.profile">Profile</span>
-          </a>
-          <a href="<?php echo e(route('gazamarket.home')); ?>" class="sidebar-nav__link sidebar-nav__link--home">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.62 13.8A2.25 2.25 0 1 1 12 10.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-            <span data-i18n="sidebar.home">Home</span>
-          </a>
-          <a href="<?php echo e(route('gazamarket.places')); ?>" class="sidebar-nav__link sidebar-nav__link--places" aria-disabled="true">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg>
-            <span data-i18n="sidebar.places">Places</span>
-          </a>
-          <a href="market.html" class="sidebar-nav__link sidebar-nav__link--market" aria-disabled="true">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
-            <span data-i18n="sidebar.market">Market</span>
-          </a>
-          <a href="#" class="sidebar-nav__link sidebar-nav__link--messages" aria-disabled="true">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bike-icon lucide-bike"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>       
-              <span data-i18n="bottomNav.delivery">Delivery</span>
-            <span class="sidebar-nav__badge" aria-label="Delivery service, coming soon" data-i18n="sidebar.soon">soon</span>
-          </a>
+          <?php $__currentLoopData = $sidebarItems; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $item): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+            <?php ($isCurrent = $item['navigation_item_slug'] === 'profile'); ?>
+            <a href="<?php echo e($item['navigation_item_url'] ?: '#'); ?>"
+               class="<?php echo \Illuminate\Support\Arr::toCssClasses(['sidebar-nav__link', 'sidebar-nav__link--'.$item['navigation_item_slug'], 'active' => $isCurrent]); ?>"
+               <?php if($isCurrent): ?> aria-current="page" <?php endif; ?>>
+              <?php echo e(\App\Support\NavigationMenu::icon($item['navigation_item_icon'], 16)); ?>
+
+              <span data-name-ar="<?php echo e($item['navigation_item_name_ar']); ?>" data-name-en="<?php echo e($item['navigation_item_name_en']); ?>"><?php echo e($item['navigation_item_name_ar']); ?></span>
+              <?php if($item['navigation_item_is_coming_soon']): ?>
+                <span class="sidebar-nav__badge" data-i18n="sidebar.soon">قريباً</span>
+              <?php endif; ?>
+            </a>
+          <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
         </nav>
       </div>
+      <?php endif; ?>
 
        <div class="help-card mb-card">
         <div class="help-card__title">
@@ -92,7 +87,7 @@
                   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin-icon lucide-map-pin"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
                 </div>
                 <div>
-                  <div class="stat-tile__value" id="userRegion" data-value="">—</div>
+                  <div class="stat-tile__value" id="userRegion">—</div>
                   <div class="stat-tile__label" data-i18n="stats.region">Region</div>
                 </div>
               </div>
@@ -104,16 +99,6 @@
                 <div>
                   <div class="stat-tile__value" id="userPoints">0</div>
                   <div class="stat-tile__label" data-i18n="stats.points">Points</div>
-                </div>
-              </div>
-
-              <div class="stat-tile">
-                <div class="stat-tile__icon">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-heart-handshake-icon lucide-heart-handshake"><path d="M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762"/></svg>
-                </div>
-                <div>
-                  <div class="stat-tile__value" id="userContributions">0</div>
-                  <div class="stat-tile__label" data-i18n="stats.contributions">Contributions</div>
                 </div>
               </div>
 
@@ -182,7 +167,7 @@
                     data-i18n-confirm-title="confirmDelete.title"
                     data-confirm-title="Delete Account"
                     data-i18n-confirm-message="confirmDelete.message"
-                    data-confirm-message="Are you sure you want to delete your account? Your personal data will be erased and this cannot be undone. Prices, listings and places you published will stay."
+                    data-confirm-message="Your account will be permanently deleted. Any changes you made to your profile are saved in the database."
                     data-i18n-confirm-action="confirmDelete.action"
                     data-confirm-action="Delete Account">
                   <div class="pf-settings-label">
@@ -204,28 +189,38 @@
   </div>
 </div>
 
+<?php ($mobileItems = array_values(array_filter($navItems, fn ($item) => $item['navigation_item_is_mobile']))); ?>
+<?php ($half = (int) ceil(count($mobileItems) / 2)); ?>
 <nav class="bottom-nav" aria-label="Mobile navigation">
-  <a href="<?php echo e(route('gazamarket.home')); ?>" class="bottom-nav__link bottom-nav__link--home">
-    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.62 13.8A2.25 2.25 0 1 1 12 10.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-    <span data-i18n="sidebar.home">Home</span>
-  </a>
-  <a href="<?php echo e(route('gazamarket.places')); ?>" class="bottom-nav__link bottom-nav__link--places" aria-disabled="true">
-    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/></svg>
-    <span data-i18n="sidebar.places">Places</span>
-  </a>
+  <?php $__currentLoopData = array_slice($mobileItems, 0, $half); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $item): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+    <a href="<?php echo e($item['navigation_item_url'] ?: '#'); ?>"
+       class="<?php echo \Illuminate\Support\Arr::toCssClasses(['bottom-nav__link', 'bottom-nav__link--'.$item['navigation_item_slug'], 'active' => $item['navigation_item_slug'] === 'profile']); ?>"
+       <?php if($item['navigation_item_slug'] === 'profile'): ?> aria-current="page" <?php endif; ?>>
+      <?php echo e(\App\Support\NavigationMenu::icon($item['navigation_item_icon'], 20)); ?>
+
+      <span data-name-ar="<?php echo e($item['navigation_item_name_ar']); ?>" data-name-en="<?php echo e($item['navigation_item_name_en']); ?>"><?php echo e($item['navigation_item_name_ar']); ?></span>
+      <?php if($item['navigation_item_is_coming_soon']): ?>
+        <span class="bottom-nav__badge" data-i18n="sidebar.soon">قريباً</span>
+      <?php endif; ?>
+    </a>
+  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
 
   <button type="button" class="bottom-nav__add" data-bs-toggle="modal" data-bs-target="#additionModal" aria-label="Add">
     <svg width="22" height="22" aria-hidden="true" focusable="false"><use href="#gm-i-plus"/></svg>
   </button>
 
-  <a href="market.html" class="bottom-nav__link bottom-nav__link--market" aria-disabled="true">
-    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
-    <span data-i18n="sidebar.market">Market</span>
-  </a>
-  <a href="profile" class="bottom-nav__link bottom-nav__link--profile active" aria-current="page">
-    <svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#gm-i-user"/></svg>
-    <span data-i18n="sidebar.profile">Profile</span>
-  </a>
+  <?php $__currentLoopData = array_slice($mobileItems, $half); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $item): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+    <a href="<?php echo e($item['navigation_item_url'] ?: '#'); ?>"
+       class="<?php echo \Illuminate\Support\Arr::toCssClasses(['bottom-nav__link', 'bottom-nav__link--'.$item['navigation_item_slug'], 'active' => $item['navigation_item_slug'] === 'profile']); ?>"
+       <?php if($item['navigation_item_slug'] === 'profile'): ?> aria-current="page" <?php endif; ?>>
+      <?php echo e(\App\Support\NavigationMenu::icon($item['navigation_item_icon'], 20)); ?>
+
+      <span data-name-ar="<?php echo e($item['navigation_item_name_ar']); ?>" data-name-en="<?php echo e($item['navigation_item_name_en']); ?>"><?php echo e($item['navigation_item_name_ar']); ?></span>
+      <?php if($item['navigation_item_is_coming_soon']): ?>
+        <span class="bottom-nav__badge" data-i18n="sidebar.soon">قريباً</span>
+      <?php endif; ?>
+    </a>
+  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
 </nav>
 
 <div class="modal-overlay" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">

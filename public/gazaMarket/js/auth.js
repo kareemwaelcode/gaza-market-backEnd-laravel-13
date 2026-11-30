@@ -47,10 +47,12 @@
           signal: controller ? controller.signal : undefined,
         };
         if (method !== "GET") {
-          headers["Content-Type"] = "application/json";
+          // FormData (رفع الصورة): المتصفح بيحط الـ Content-Type مع الـ boundary بنفسه
+          const isForm = typeof FormData === "function" && body instanceof FormData;
+          if (!isForm) headers["Content-Type"] = "application/json";
           const xsrf = getXsrfToken();
           if (xsrf) headers["X-XSRF-TOKEN"] = xsrf;
-          init.body = JSON.stringify(body || {});
+          init.body = isForm ? body : JSON.stringify(body || {});
         }
         return fetch(API_BASE + path, init);
       })
@@ -113,7 +115,17 @@
       name: d.full_name || "",
       phone: d.phone,
       avatar: d.avatar_url || "",
+      areaId: d.area_id === undefined ? undefined : d.area_id,
+      area: d.area === undefined ? undefined : d.area,
+      createdAt: d.created_at || undefined,
+      points: d.points_total === undefined ? undefined : Number(d.points_total) || 0,
+      // المساهمات بترجع من GET /me فقط (مش من ردود التعديل)
+      contributions: d.contributions === undefined ? undefined : Number(d.contributions) || 0,
     };
+  }
+
+  function userResult(res) {
+    return toResult(res, (d) => ({ user: toUser(d) }));
   }
 
   const session = {
@@ -140,6 +152,33 @@
 
     me: function () {
       return request("GET", "/me").then((res) => toResult(res, (d) => ({ user: toUser(d) })));
+    },
+
+    updateProfile: function (fields) {
+      return request("PATCH", "/me", fields).then(userResult);
+    },
+
+    uploadAvatar: function (file) {
+      const form = new FormData();
+      form.append("avatar", file);
+      return request("POST", "/me/avatar", form).then(userResult);
+    },
+
+    requestPhoneChange: function (phone) {
+      return request("POST", "/me/phone/otp", { phone: phone }).then((res) =>
+        toResult(res, (d) => ({
+          expiresIn: Number(d.expires_in) || 300,
+          resendAfter: Number(d.resend_after) || 60,
+        }))
+      );
+    },
+
+    verifyPhoneChange: function (phone, code) {
+      return request("POST", "/me/phone", { phone: phone, code: code }).then(userResult);
+    },
+
+    deleteAccount: function () {
+      return request("DELETE", "/me", {}).then((res) => toResult(res));
     },
 
     logout: function () {
@@ -174,20 +213,26 @@
       const existing = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || "null");
       const same = existing && existing.phone === user.phone ? existing : null;
       const rawRegion = typeof window.gmGetSelectedArea === "function" ? window.gmGetSelectedArea() : "";
-      const region = typeof window.gmNormalizeRegionKey === "function" ? window.gmNormalizeRegionKey(rawRegion) : rawRegion;
+      const normalize = (v) => (typeof window.gmNormalizeRegionKey === "function" ? window.gmNormalizeRegionKey(v) : v);
+      const region = normalize(rawRegion);
+      // منطقة الحساب الحقيقية (من السيرفر) إلها أولوية على اختيار المتصفح
+      const serverRegion = user.area && user.area.name_en ? normalize(user.area.name_en) : "";
 
-      localStorage.setItem(
-        AUTH_STORAGE_KEY,
-        JSON.stringify({
-          ...same,
-          id: user.id,
-          name: user.name || user.phone,
-          phone: user.phone,
-          avatar: user.avatar || "",
-          region: same?.region || region || "",
-          createdAt: same?.createdAt || new Date().toISOString(),
-        })
-      );
+      const merged = {
+        ...same,
+        id: user.id,
+        name: user.name || user.phone,
+        phone: user.phone,
+        avatar: user.avatar || "",
+        region: serverRegion || same?.region || region || "",
+      };
+
+      // حقول بتيجي من السيرفر: ما بنكتب فوقها قيمة undefined (ردود التعديل ما فيها المساهمات)
+      ["areaId", "area", "createdAt", "points", "contributions"].forEach((key) => {
+        if (user[key] !== undefined) merged[key] = user[key];
+      });
+
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(merged));
     } catch (e) {
       console.warn("[auth.js] Failed to save user:", e);
     }
@@ -353,5 +398,17 @@
   window.AuthUI = {
     refresh: refresh,
     logout: performLogout,
+    // تحديث بيانات المستخدم المحلية من رد السيرفر (البروفايل بعد التعديل)
+    setUser: function (user) {
+      if (!user || !user.phone) return;
+      saveServerUser(user);
+      render();
+    },
+    // بعد حذف الحساب: تنظيف الحالة المحلية بدون نداء logout
+    forget: function () {
+      clearUser();
+      render();
+      document.dispatchEvent(new CustomEvent("gmUserLoggedOut"));
+    },
   };
 })();

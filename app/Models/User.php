@@ -76,13 +76,13 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Area::class, 'area_id');
     }
-    
-        public function savedListings(): HasMany
+
+    public function savedListings(): HasMany
     {
         return $this->hasMany(SavedListing::class, 'user_id');
     }
-    
-        public function place(): HasOne
+
+    public function place(): HasOne
     {
         return $this->hasOne(Place::class, 'user_id');
     }
@@ -126,28 +126,6 @@ class User extends Authenticatable
             'region_name_ar' => $area->region?->region_name_ar,
             'region_name_en' => $area->region?->region_name_en,
         ];
-    }
-
-    /**
-     * رد صفحة البروفايل: الشكل الموحّد + عدد المساهمات المقبولة.
-     *
-     * @return array<string, mixed>
-     */
-    public function profilePayload(): array
-    {
-        return $this->apiPayload() + ['contributions' => $this->contributionsCount()];
-    }
-
-    /**
-     * المساهمات المقبولة من الأدمن فقط: أسعار (approved) + منتجات (active) + إعلانات (approved أو sold) + مكان (approved).
-     * الإعلان المباع بنعدّه لأنه كان مقبولاً.
-     */
-    public function contributionsCount(): int
-    {
-        return ProductPrice::where('user_id', $this->id)->where('product_price_status', 'approved')->count()
-            + Product::where('user_id', $this->id)->where('product_status', 'active')->count()
-            + Listing::where('user_id', $this->id)->whereIn('listing_status', ['approved', 'sold'])->count()
-            + Place::where('user_id', $this->id)->where('place_status', 'approved')->count();
     }
 
     public function canUseOwnerDashboard(): bool

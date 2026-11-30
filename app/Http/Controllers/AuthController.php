@@ -38,7 +38,7 @@ class AuthController extends Controller
             return $this->failure('UNAUTHENTICATED', 401);
         }
 
-        return response()->json(['data' => $user->profilePayload()]);
+        return response()->json(['data' => $user->apiPayload()]);
     }
 
     public function requestOtp(RequestOtpRequest $request): JsonResponse

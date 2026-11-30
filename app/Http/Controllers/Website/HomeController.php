@@ -45,10 +45,12 @@ class HomeController extends Controller
         return response()->view('gazamarket.market-details', $this->lookups());
     }
 
-    public function profile(Request $request)
-    {
-        return response()->view('gazamarket.profile', $this->lookups());
-    }
+public function profile(Request $request)
+{
+    $navItems = NavigationMenu::items();
+
+    return response()->view('gazamarket.profile', $this->lookups() + compact('navItems'));
+}
 
     public function places(Request $request)
     {

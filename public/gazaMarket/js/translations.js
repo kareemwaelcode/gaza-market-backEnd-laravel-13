@@ -637,7 +637,6 @@ const translations = {
 
     "stats.region":         "Region",
     "stats.points":         "Points",
-    "stats.contributions":  "Contributions",
     "stats.myListings":     "My Ads",
     "stats.memberSince":    "Member Since",
 
@@ -655,7 +654,7 @@ const translations = {
     "confirmLogout.action":  "Log Out",
 
     "confirmDelete.title":   "Delete Account",
-    "confirmDelete.message": "Are you sure you want to delete your account? Your personal data will be erased and this cannot be undone. Prices, listings and places you published will stay.",
+    "confirmDelete.message": "Are you sure you want to permanently delete your account?",
     "confirmDelete.action":  "Delete Account",
 
     "confirmModal.cancel": "Cancel",
@@ -669,6 +668,7 @@ const translations = {
     "editModal.cancel":             "Cancel",
     "editModal.save":               "Save changes",
     "editModal.saved":              "Changes saved successfully",
+        "editModal.saving":             "Saving...",
     "editModal.phoneCode":          "Verification code",
     "editModal.codeSent":           "We sent a verification code to the new number on WhatsApp. Enter it, then tap Save.",
     "editModal.codeInvalid":        "The code is wrong or expired.",
@@ -1487,7 +1487,6 @@ const translations = {
 
     "stats.region":         "المنطقة",
     "stats.points":         "النقاط",
-    "stats.contributions":  "المساهمات",
     "stats.myListings":     "إعلاناتي",
     "stats.memberSince":    "عضو منذ",
 
@@ -1505,7 +1504,7 @@ const translations = {
     "confirmLogout.action":  "تسجيل الخروج",
 
     "confirmDelete.title":   "حذف الحساب",
-    "confirmDelete.message": "هل أنت متأكد أنك تريد حذف حسابك؟ بتنمسح بياناتك الشخصية ولا يمكن التراجع، أما الأسعار والإعلانات والأماكن اللي نشرتها فبتضل.",
+    "confirmDelete.message": "هل أنت متأكد من أنك تريد حذف حسابك نهائيًا؟",  
     "confirmDelete.action":  "حذف الحساب",
 
     "confirmModal.cancel": "إلغاء",
@@ -1518,6 +1517,7 @@ const translations = {
     "editModal.regionPlaceholder":  "اختر منطقتك",
     "editModal.cancel":             "إلغاء",
     "editModal.save":               "حفظ التغييرات",
+        "editModal.saving":             "جارٍ الحفظ...",
     "editModal.saved":              "تم حفظ التغييرات بنجاح",
     "editModal.phoneCode":          "كود التحقق",
     "editModal.codeSent":           "أرسلنا كود التحقق على الرقم الجديد عبر واتساب. أدخله ثم اضغط حفظ.",

@@ -5666,6 +5666,29 @@ body.dark-mode .profile-page-layout {
   color: var(--text);
   font-family: var(--en-font);
 }
+.btn-save.is-loading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  opacity: 0.85;
+  cursor: progress;
+}
+.btn-save.is-loading::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: gm-btn-spin 0.7s linear infinite;
+}
+@keyframes gm-btn-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-save.is-loading::before { animation-duration: 2s; }
+}
 .help-card__desc {
   font-family: var(--en-font);
   font-size: 12px;

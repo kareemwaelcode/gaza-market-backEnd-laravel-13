@@ -144,13 +144,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function renderUserStats(user) {
     const pointsEl = document.getElementById('userPoints');
-    const contributionsEl = document.getElementById('userContributions');
     const joinDateEl = document.getElementById('userJoinDate');
 
     const toCount = value => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.floor(Number(value)) : 0);
 
     if (pointsEl) pointsEl.textContent = String(toCount(user.points));
-    if (contributionsEl) contributionsEl.textContent = String(toCount(user.contributions));
 
     if (joinDateEl) {
       const created = new Date(user.createdAt);
@@ -363,10 +361,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!loaded) setStatus(modalStatusEl, t('editModal.areasFailed', 'Could not load the regions list.'), 'error');
   }
 
-  function closeEditModal() {
+  function hideEditModal() {
     editModal.classList.remove('open');
     closeRegionPicker();
     if (lastFocusEl && typeof lastFocusEl.focus === 'function') lastFocusEl.focus();
+  }
+
+  // أثناء الحفظ ما بنسكّر المودال (إلغاء/Escape/ضغط الخلفية)؛ بيسكّر لحاله لما ينجح الحفظ
+  function closeEditModal() {
+    if (saving) return;
+    hideEditModal();
   }
 
   editProfileBtn.addEventListener('click', openEditModal);
@@ -514,21 +518,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     setStatus(statusEl, t('editModal.saved', 'تم حفظ التغييرات بنجاح'), 'success');
-    closeEditModal();
+    hideEditModal();
+  }
+
+  // حالة التحميل أثناء الحفظ: الزر بيعرض "جارٍ الحفظ..." وكل الحقول بتتقفل لحد ما يرد السيرفر
+  const saveBtnLabel = modalSaveBtn.textContent;
+  const lockables = [modalNameInput, modalPhoneInput, modalPhoneCodeInput, modalCancelBtn, modalCloseBtn, modalAvatarWrap, regionCurrentBtn];
+
+  function setSavingState(on) {
+    saving = on;
+    modalSaveBtn.disabled = on;
+    modalSaveBtn.classList.toggle('is-loading', on);
+    modalSaveBtn.setAttribute('aria-busy', on ? 'true' : 'false');
+    modalSaveBtn.textContent = on ? t('editModal.saving', 'Saving...') : saveBtnLabel;
+    lockables.forEach(node => {
+      if ('disabled' in node) node.disabled = on;
+      else node.style.pointerEvents = on ? 'none' : '';
+    });
+    if (on) closeRegionPicker();
   }
 
   modalSaveBtn.addEventListener('click', async () => {
     if (saving) return;
-    saving = true;
-    modalSaveBtn.disabled = true;
+    setSavingState(true);
     try {
       await saveProfile();
     } catch (err) {
       console.error('profile.js: save failed', err);
       setStatus(modalStatusEl, t('editModal.saveFailed', 'Could not save your changes. Please try again.'), 'error');
     } finally {
-      saving = false;
-      modalSaveBtn.disabled = false;
+      setSavingState(false);
     }
   });
 
@@ -610,7 +629,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (ok) window.location.href = 'home';
   });
 
-  // حذف الحساب: بيمسح بياناتك الشخصية من السيرفر، والمساهمات المنشورة بتضل
+  // حذف الحساب: بيتحذف حسابك نهائياً من السيرفر
   bindConfirmRow('settingsDeleteAccountRow', async () => {
     const res = await Session.deleteAccount();
 
