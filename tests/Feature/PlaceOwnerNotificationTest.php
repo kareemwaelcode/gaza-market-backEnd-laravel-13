@@ -194,7 +194,7 @@ class PlaceOwnerNotificationTest extends TestCase
 
     // ---------------------------------------------------------------- الـ Job
 
-    public function test_job_sends_login_link_to_the_registered_phone_in_e164(): void
+    public function test_job_sends_login_link_to_the_place_whatsapp_number_in_e164(): void
     {
         config(['owner_dashboard.base_url' => 'https://gazamarket.com/places/']);
         $sender = $this->fakeSender();
@@ -202,15 +202,54 @@ class PlaceOwnerNotificationTest extends TestCase
         $owner->user_phone = '0591234567';
         $owner->save();
         $place = $this->makePlace($owner, Place::STATUS_APPROVED);
+        $place->place_whatsapp = '972597654321';
+        $place->save();
 
         (new SendPlaceStatusMessage($place->id, Place::STATUS_APPROVED))->handle($sender);
 
         $this->assertCount(1, $sender->sent);
-        $this->assertSame('+970591234567', $sender->sent[0]['to']);
+        // الوجهة رقم واتساب المكان بمفتاحه الأصلي (972)، مش رقم الحساب.
+        $this->assertSame('+972597654321', $sender->sent[0]['to']);
         $this->assertStringContainsString($place->place_name, $sender->sent[0]['text']);
         $this->assertStringContainsString('https://gazamarket.com/places/login', $sender->sent[0]['text']);
         $this->assertStringNotContainsString('/dashboard', $sender->sent[0]['text']);
         $this->assertStringStartsWith("place-{$place->id}-approved-", $sender->sent[0]['idempotencyKey']);
+    }
+
+    public function test_job_keeps_the_970_prefix_of_the_place_whatsapp_number(): void
+    {
+        $sender = $this->fakeSender();
+        $place = $this->makePlace(null, Place::STATUS_APPROVED);
+
+        (new SendPlaceStatusMessage($place->id, Place::STATUS_APPROVED))->handle($sender);
+
+        $this->assertSame('+'.$place->place_whatsapp, $sender->sent[0]['to']);
+        $this->assertStringStartsWith('+970', $sender->sent[0]['to']);
+    }
+
+    public function test_job_falls_back_to_the_account_phone_when_the_place_whatsapp_is_unusable(): void
+    {
+        $sender = $this->fakeSender();
+        $owner = $this->makeUser();
+        $owner->user_phone = '0591234567';
+        $owner->save();
+        $place = $this->makePlace($owner, Place::STATUS_APPROVED);
+        $place->place_whatsapp = '12ab';
+        $place->save();
+
+        (new SendPlaceStatusMessage($place->id, Place::STATUS_APPROVED))->handle($sender);
+
+        $this->assertSame('+970591234567', $sender->sent[0]['to']);
+    }
+
+    public function test_approval_message_tells_the_owner_to_log_in_with_the_account_number(): void
+    {
+        $sender = $this->fakeSender();
+        $place = $this->makePlace(null, Place::STATUS_APPROVED);
+
+        (new SendPlaceStatusMessage($place->id, Place::STATUS_APPROVED))->handle($sender);
+
+        $this->assertStringContainsString('سجّل الدخول بنفس الرقم الذي سجّلت به', $sender->sent[0]['text']);
     }
 
     public function test_rejection_message_has_no_login_link(): void
@@ -221,6 +260,7 @@ class PlaceOwnerNotificationTest extends TestCase
         (new SendPlaceStatusMessage($place->id, Place::STATUS_REJECTED))->handle($sender);
 
         $this->assertCount(1, $sender->sent);
+        $this->assertSame('+'.$place->place_whatsapp, $sender->sent[0]['to']);
         $this->assertStringNotContainsString('http', $sender->sent[0]['text']);
     }
 
@@ -253,6 +293,8 @@ class PlaceOwnerNotificationTest extends TestCase
         $owner->user_phone = '12ab';
         $owner->save();
         $place = $this->makePlace($owner, Place::STATUS_APPROVED);
+        $place->place_whatsapp = '12ab';
+        $place->save();
 
         (new SendPlaceStatusMessage($place->id, Place::STATUS_APPROVED))->handle($sender);
 

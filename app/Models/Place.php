@@ -103,6 +103,12 @@ class Place extends Model
         return $query->where('place_status', self::STATUS_APPROVED);
     }
 
+    /** المكان المرفوض ما بيحجز أرقامه: بنتجاهله لما نفحص تكرار الهاتف أو الواتساب. */
+    public function scopeNotRejected(Builder $query): Builder
+    {
+        return $query->where('place_status', '!=', self::STATUS_REJECTED);
+    }
+
     public function scopePending(Builder $query): Builder
     {
         return $query->where('place_status', self::STATUS_PENDING);

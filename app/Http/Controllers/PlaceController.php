@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\PointService;
 use App\Support\ApiCache;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -82,25 +83,31 @@ public function approve(string $id)
 {
     $place = Place::findOrFail($id);
 
-    $updated = DB::transaction(function () use ($place) {
-        $updated = Place::whereKey($place->id)
-            ->whereIn('place_status', [Place::STATUS_PENDING, Place::STATUS_REJECTED])
-            ->update([
-                'place_status' => Place::STATUS_APPROVED,
-                'place_approved_at' => now(),
-                'updated_at' => now(),
-            ]);
+    try {
+        $updated = DB::transaction(function () use ($place) {
+            $updated = Place::whereKey($place->id)
+                ->whereIn('place_status', [Place::STATUS_PENDING, Place::STATUS_REJECTED])
+                ->update([
+                    'place_status' => Place::STATUS_APPROVED,
+                    'place_approved_at' => now(),
+                    'updated_at' => now(),
+                ]);
 
-        if ($updated) {
-            User::whereKey($place->user_id)->where('user_role', 'user')->update(['user_role' => 'store_owner']);
+            if ($updated) {
+                User::whereKey($place->user_id)->where('user_role', 'user')->update(['user_role' => 'store_owner']);
 
-            app(PointService::class)->award((int) $place->user_id, 'add_place', 'place', (int) $place->id);
+                app(PointService::class)->award((int) $place->user_id, 'add_place', 'place', (int) $place->id);
 
-            SendPlaceStatusMessage::dispatch($place->id, Place::STATUS_APPROVED);
-        }
+                SendPlaceStatusMessage::dispatch($place->id, Place::STATUS_APPROVED);
+            }
 
-        return $updated;
-    });
+            return $updated;
+        });
+    } catch (UniqueConstraintViolationException) {
+        // مكان مرفوض ما بيحجز أرقامه، فممكن مكان تاني ياخدها. قبول المرفوض بيرجّع الحجز، والتعارض بيطلع هون.
+        // الـ transaction اتراجعت، والرسالة (afterCommit) ما انرسلت.
+        return response()->json(['icon' => 'error', 'title' => 'Phone or WhatsApp number is already used by another active place'], 409);
+    }
 
     if (! $updated) {
         return response()->json(['icon' => 'error', 'title' => 'Only pending or rejected places can be approved'], 409);

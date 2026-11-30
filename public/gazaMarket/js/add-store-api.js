@@ -63,7 +63,6 @@ type: typeof d.type === "string" ? d.type : "",
 subCategory: typeof d.sub_category === "string" ? d.sub_category.slice(0, 60) : "",
 plan: d.plan === "paid" ? "paid" : "free",
 activated: d.activated === true,
-rejectionReason: typeof d.rejection_reason === "string" ? d.rejection_reason.slice(0, 300) : "",
 };
 }
 

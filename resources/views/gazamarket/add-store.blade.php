@@ -408,10 +408,6 @@
         <p class="gm-success-desc" id="gmStatusDesc" data-i18n="statusPendingDesc">
           Our team is reviewing your place. We will send you the activation details on WhatsApp once it is approved.
         </p>
-        <div class="gm-status-reason" id="gmStatusReason" hidden>
-          <strong data-i18n="statusReasonLabel">Reason</strong>
-          <span id="gmStatusReasonText"></span>
-        </div>
         <a href="dashboard-users/auth/login.html" class="gm-success-btn" id="gmStatusPrimary" hidden>
           <span data-i18n="btnOpenDashboard">Open dashboard</span>
         </a>

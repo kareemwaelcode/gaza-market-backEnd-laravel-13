@@ -68,16 +68,24 @@ class WhatsAppSendGuard
         return false;
     }
 
-    /** أرقام فقط بصيغة دولية: 0591234567 و +970591234567 و 00970591234567 كلها نفس الرقم. */
+    /**
+     * أرقام فقط بصيغة موحّدة. 0591234567 و +970591234567 و 00970591234567 و +972591234567 كلها نفس الرقم،
+     * لأن نفس الرقم ممكن ينكتب بمفتاح 970 أو 972 (الـ OTP بيُرسل بالمفتاح اللي كتبه المستخدم،
+     * ورسالة قبول المحل بتحوّل الرقم المحلي لـ 970).
+     */
     private function normalize(string $number): string
     {
         $digits = preg_replace('/\D+/', '', $number) ?? '';
 
         if (str_starts_with($digits, '00')) {
-            return substr($digits, 2);
+            $digits = substr($digits, 2);
         }
 
-        return str_starts_with($digits, '0') ? '970'.substr($digits, 1) : $digits;
+        if (str_starts_with($digits, '0')) {
+            return '970'.substr($digits, 1);
+        }
+
+        return str_starts_with($digits, '972') ? '970'.substr($digits, 3) : $digits;
     }
 
     private function counterKey(): string

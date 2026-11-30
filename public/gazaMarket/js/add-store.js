@@ -447,12 +447,6 @@
       nameEl.hidden = !mine.name;
     }
 
-    const reasonBox = $("#gmStatusReason");
-    const reasonText = $("#gmStatusReasonText");
-    const showReason = mine.status === "rejected" && !!mine.rejectionReason;
-    if (reasonBox) reasonBox.hidden = !showReason;
-    if (reasonText) reasonText.textContent = showReason ? mine.rejectionReason : "";
-
     const primary = $("#gmStatusPrimary");
     if (primary) {
       if (mine.status === "approved") {

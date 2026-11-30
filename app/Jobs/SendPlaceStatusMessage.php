@@ -71,8 +71,10 @@ if (
     return;
 }
 
-// تحويل رقم الهاتف إلى الصيغة الدولية.
-$to = self::toE164((string) $user->user_phone);
+// الوجهة: رقم الواتساب اللي كتبه صاحب المكان بالفورم (بيحتفظ بمفتاحه 970 أو 972).
+// لو مش صالح لأي سبب (بيانات قديمة) نرجع لرقم الحساب.
+$to = self::toE164((string) $place->place_whatsapp)
+    ?? self::toE164((string) $user->user_phone);
 
 if ($to === null) {
     Log::warning('Place status message skipped: invalid phone number.', [
@@ -150,7 +152,7 @@ if ($this->status === Place::STATUS_APPROVED) {
     return "مبروك! تم قبول محلّك \"{$place->place_name}\" على غزة ماركت 🎉\n"
         . "ادخل الى لوحة التحكم من خلال الرابط:\n"
         . self::loginUrl() . "\n"
-        . 'سنرسل لك كود تحقق على هذا الرقم عند الدخول.';
+        . 'سجّل الدخول بنفس الرقم الذي سجّلت به حسابك على المنصة، وسنرسل لك كود تحقق عليه.';
 }
 
 return "نعتذر، لم تتم الموافقة على طلب تسجيل محلّك \"{$place->place_name}\" على غزة ماركت.\n"

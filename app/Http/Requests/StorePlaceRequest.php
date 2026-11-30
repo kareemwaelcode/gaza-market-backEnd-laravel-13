@@ -35,8 +35,25 @@ class StorePlaceRequest extends FormRequest
             'address' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'regex:'.self::PHONE_REGEX],
             'whatsapp' => ['required', 'string', 'regex:'.self::WHATSAPP_REGEX],
-            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=6000,max_height=6000'],
+            'image' => [$this->imageIsRequired() ? 'required' : 'sometimes', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=6000,max_height=6000'],
         ];
+    }
+
+    /**
+     * الصورة إلزامية عند أول تسجيل. اللي مكانه مرفوض وعنده شعار قديم بيقدر يعيد التقديم بدون ما يرفع صورة جديدة.
+     */
+    private function imageIsRequired(): bool
+    {
+        $user = $this->user();
+
+        if ($user === null) {
+            return true;
+        }
+
+        return ! Place::where('user_id', $user->id)
+            ->where('place_status', Place::STATUS_REJECTED)
+            ->whereNotNull('place_logo')
+            ->exists();
     }
 
     protected function failedValidation(Validator $validator): void

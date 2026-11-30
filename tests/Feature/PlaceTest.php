@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendPlaceStatusMessage;
 use App\Models\Area;
 use App\Models\Place;
 use App\Models\PointRule;
@@ -10,9 +11,13 @@ use App\Models\Regions;
 use App\Models\StoreCategory;
 use App\Models\StoreCategoryGroup;
 use App\Models\User;
+use App\Services\ImageProcessor;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -327,6 +332,179 @@ class PlaceTest extends TestCase
         $this->actingAs($user)->getJson('/api/places/mine')
             ->assertJsonPath('data.sub_category', 'Supermarket')
             ->assertJsonPath('data.activated', true);
+    }
+
+    public function test_rejected_place_does_not_hold_its_numbers(): void
+    {
+        $rejected = $this->makePlace(null, Place::STATUS_REJECTED);
+
+        $this->actingAs($this->makeUser())
+            ->postJson('/api/places', $this->payload([
+                'phone' => $rejected->place_phone,
+                'whatsapp' => $rejected->place_whatsapp,
+            ]))
+            ->assertCreated();
+
+        $this->assertSame(2, Place::count());
+    }
+
+    public function test_numbers_taken_by_a_rejected_place_before_are_refused_to_its_owner_after_reuse(): void
+    {
+        $owner = $this->makeUser();
+        $rejected = $this->makePlace($owner, Place::STATUS_REJECTED);
+
+        $this->actingAs($this->makeUser())
+            ->postJson('/api/places', $this->payload([
+                'phone' => $rejected->place_phone,
+                'whatsapp' => $rejected->place_whatsapp,
+            ]))
+            ->assertCreated();
+
+        $this->actingAs($owner)
+            ->postJson('/api/places', $this->payload([
+                'phone' => $rejected->place_phone,
+                'whatsapp' => $rejected->place_whatsapp,
+            ]))
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'NUMBER_TAKEN')
+            ->assertJsonPath('field', 'phone');
+
+        $this->assertSame('rejected', $rejected->fresh()->place_status);
+    }
+
+    public function test_database_blocks_two_active_places_with_the_same_number_but_not_a_rejected_one(): void
+    {
+        $first = $this->makePlace(null, Place::STATUS_REJECTED);
+
+        $second = $this->makePlace();
+        $second->forceFill([
+            'place_phone' => $first->place_phone,
+            'place_whatsapp' => $first->place_whatsapp,
+        ])->save();
+
+        $third = $this->makePlace(null, Place::STATUS_APPROVED);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        $third->forceFill(['place_phone' => $first->place_phone])->save();
+    }
+
+    public function test_cms_approve_of_a_rejected_place_whose_number_was_reused_is_refused_cleanly(): void
+    {
+        Queue::fake();
+
+        $rejected = $this->makePlace(null, Place::STATUS_REJECTED);
+
+        $this->actingAs($this->makeUser())
+            ->postJson('/api/places', $this->payload([
+                'phone' => $rejected->place_phone,
+                'whatsapp' => $rejected->place_whatsapp,
+            ]))
+            ->assertCreated();
+
+        $this->postJson("/cms/admins/place_approve/{$rejected->id}")->assertStatus(409);
+
+        $this->assertSame('rejected', $rejected->fresh()->place_status);
+        Queue::assertNotPushed(SendPlaceStatusMessage::class);
+    }
+
+    public function test_rejected_place_with_a_logo_can_resubmit_without_a_new_image(): void
+    {
+        $user = $this->makeUser();
+        $place = $this->makePlace($user, Place::STATUS_REJECTED);
+        Storage::disk('public')->put("places/{$place->id}/keep.webp", 'x');
+        $place->place_logo = "places/{$place->id}/keep.webp";
+        $place->save();
+
+        $payload = $this->payload(['phone' => $place->place_phone, 'whatsapp' => $place->place_whatsapp]);
+        unset($payload['image']);
+
+        $this->actingAs($user)->postJson('/api/places', $payload)->assertOk();
+
+        $place->refresh();
+        $this->assertSame('pending', $place->place_status);
+        $this->assertSame("places/{$place->id}/keep.webp", $place->place_logo);
+        Storage::disk('public')->assertExists("places/{$place->id}/keep.webp");
+    }
+
+    public function test_rejected_place_without_a_logo_still_needs_an_image(): void
+    {
+        $user = $this->makeUser();
+        $place = $this->makePlace($user, Place::STATUS_REJECTED);
+
+        $payload = $this->payload(['phone' => $place->place_phone, 'whatsapp' => $place->place_whatsapp]);
+        unset($payload['image']);
+
+        $this->actingAs($user)->postJson('/api/places', $payload)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('image', 'errors');
+    }
+
+    public function test_logo_is_stored_as_webp(): void
+    {
+        $user = $this->makeUser();
+
+        $id = $this->actingAs($user)->postJson('/api/places', $this->payload())
+            ->assertCreated()->json('data.id');
+
+        $logo = Place::findOrFail($id)->place_logo;
+        $this->assertStringEndsWith('.webp', $logo);
+        Storage::disk('public')->assertExists($logo);
+    }
+
+    public function test_image_is_processed_before_the_transaction_and_published_inside_it(): void
+    {
+        $baseline = DB::transactionLevel();
+        $processLevel = null;
+        $publishLevel = null;
+
+        $this->partialMock(ImageProcessor::class, function ($mock) use (&$processLevel, &$publishLevel) {
+            $real = new ImageProcessor;
+
+            $mock->shouldReceive('process')->once()->andReturnUsing(function ($file, $profile) use (&$processLevel, $real) {
+                $processLevel = DB::transactionLevel();
+
+                return $real->process($file, $profile);
+            });
+
+            $mock->shouldReceive('publish')->once()->andReturnUsing(function ($path, $dir, $disk) use (&$publishLevel, $real) {
+                $publishLevel = DB::transactionLevel();
+
+                return $real->publish($path, $dir, $disk);
+            });
+        });
+
+        $this->actingAs($this->makeUser())->postJson('/api/places', $this->payload())->assertCreated();
+
+        $this->assertSame($baseline, $processLevel);
+        $this->assertSame($baseline + 1, $publishLevel);
+    }
+
+    public function test_unprocessable_image_is_a_validation_error_and_saves_nothing(): void
+    {
+        $this->mock(ImageProcessor::class, function ($mock) {
+            $mock->shouldReceive('process')->once()->andReturn(false);
+            $mock->shouldReceive('discard')->andReturnNull();
+        });
+
+        $this->actingAs($this->makeUser())->postJson('/api/places', $this->payload())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'VALIDATION')
+            ->assertJsonStructure(['errors' => ['image']]);
+
+        $this->assertSame(0, Place::count());
+    }
+
+    public function test_failed_publish_rolls_back_the_place_and_cleans_up(): void
+    {
+        $this->partialMock(ImageProcessor::class, function ($mock) {
+            $mock->shouldReceive('publish')->once()->andReturn(false);
+        });
+
+        $this->actingAs($this->makeUser())->postJson('/api/places', $this->payload())
+            ->assertStatus(500)
+            ->assertJsonPath('code', 'SERVER');
+
+        $this->assertSame(0, Place::count());
     }
 
     public function test_database_enforces_one_place_per_user(): void

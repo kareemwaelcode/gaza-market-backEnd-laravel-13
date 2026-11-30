@@ -6,6 +6,7 @@ use App\Http\Requests\StorePlaceRequest;
 use App\Models\Area;
 use App\Models\Place;
 use App\Models\StoreCategory;
+use App\Services\ImageProcessor;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,18 +14,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
-use App\Services\ImageProcessor;
 
 class MarketPlaceController extends Controller
 {
-public function store(StorePlaceRequest $request): JsonResponse
-{
-    $user = $request->user();
-    $existing = Place::where('user_id', $user->id)->first();
+    public function store(StorePlaceRequest $request, ImageProcessor $images): JsonResponse
+    {
+        $user = $request->user();
+        $existing = Place::where('user_id', $user->id)->first();
 
-    if ($existing !== null && $existing->place_status !== Place::STATUS_REJECTED) {
-        return $this->failure('ALREADY_HAS_PLACE', 409);
-}
+        if ($existing !== null && $existing->place_status !== Place::STATUS_REJECTED) {
+            return $this->failure('ALREADY_HAS_PLACE', 409);
+        }
 
         $taken = $this->takenField($request->input('phone'), $request->input('whatsapp'), $existing?->id);
 
@@ -32,11 +32,26 @@ public function store(StorePlaceRequest $request): JsonResponse
             return $this->failure('NUMBER_TAKEN', 409, ['field' => $taken]);
         }
 
+        // الشغل الثقيل (فك الصورة + تصغيرها + تحويلها WebP) قبل ما نفتح الـ transaction،
+        // وجوّاها ننسخ الملف الجاهز بس (سريع). الملف المؤقت بينحذف بالـ finally.
+        $processed = null;
+
+        if ($request->hasFile('image')) {
+            $processed = $images->process($request->file('image'), 'logo');
+
+            if ($processed === false) {
+                return response()->json([
+                    'code' => 'VALIDATION',
+                    'errors' => ['image' => ['The image could not be processed.']],
+                ], 422);
+            }
+        }
+
         $storedPath = null;
         $oldLogo = $existing?->place_logo;
 
         try {
-            $place = DB::transaction(function () use ($request, $user, $existing, &$storedPath) {
+            $place = DB::transaction(function () use ($request, $user, $existing, $images, $processed, &$storedPath) {
                 $place = $existing ?? new Place;
                 $place->fill([
                     'place_name' => trim($request->input('name')),
@@ -57,10 +72,12 @@ public function store(StorePlaceRequest $request): JsonResponse
 
                 $place->save();
 
-                if ($request->hasFile('image')) {
-                    $storedPath = app(ImageProcessor::class)->store($request->file('image'), "places/{$place->id}", 'public', 'logo');
+                if ($processed !== null) {
+                    $storedPath = $images->publish($processed, "places/{$place->id}", 'public');
 
                     if ($storedPath === false) {
+                        $storedPath = null;
+
                         throw new \RuntimeException('Failed to store place image');
                     }
 
@@ -79,6 +96,8 @@ public function store(StorePlaceRequest $request): JsonResponse
             report($e);
 
             return $this->failure('SERVER', 500);
+        } finally {
+            $images->discard($processed);
         }
 
         if ($storedPath !== null && $oldLogo !== null && $oldLogo !== $storedPath) {
@@ -125,9 +144,14 @@ public function store(StorePlaceRequest $request): JsonResponse
         return StoreCategory::where('store_category_name_en', $request->input('sub_category'))->value('id');
     }
 
+    /**
+     * الرقم محجوز بس لو عند مكان مش مرفوض. هاد فحص ودّي لرسالة أوضح؛
+     * الحماية الحقيقية من التكرار والسباق هي الـ unique على place_phone_active / place_whatsapp_active.
+     */
     private function takenField(string $phone, string $whatsapp, ?int $ignoreId): ?string
     {
-        $exists = fn (string $column, string $value) => Place::where($column, $value)
+        $exists = fn (string $column, string $value) => Place::notRejected()
+            ->where($column, $value)
             ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
             ->exists();
 
@@ -144,11 +168,11 @@ public function store(StorePlaceRequest $request): JsonResponse
 
     private function conflictResponse(int $userId, string $phone): JsonResponse
     {
-        if (Place::where('user_id', $userId)->exists()) {
+        if (Place::where('user_id', $userId)->where('place_status', '!=', Place::STATUS_REJECTED)->exists()) {
             return $this->failure('ALREADY_HAS_PLACE', 409);
         }
 
-        $field = Place::where('place_phone', $phone)->exists() ? 'phone' : 'whatsapp';
+        $field = Place::notRejected()->where('place_phone', $phone)->exists() ? 'phone' : 'whatsapp';
 
         return $this->failure('NUMBER_TAKEN', 409, ['field' => $field]);
     }

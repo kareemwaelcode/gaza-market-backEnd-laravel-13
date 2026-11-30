@@ -88,6 +88,40 @@ class WhatsAppGuardTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_970_and_972_prefixes_are_the_same_number_in_both_directions(): void
+    {
+        // القائمة بـ 972 والإرسال بـ 970 (حالة رسالة قبول المحل)
+        $guard = new WhatsAppSendGuard(0, ['972592194533']);
+        $guard->acquire('+970592194533');
+        $guard->acquire('+972592194533');
+
+        // القائمة بـ 970 والإرسال بـ 972 (حالة الـ OTP)
+        $guard = new WhatsAppSendGuard(0, ['+970597379047']);
+        $guard->acquire('+972597379047');
+        $guard->acquire('+970597379047');
+
+        // القائمة بصيغة محلية، والإرسال بأي من المفتاحين
+        $guard = new WhatsAppSendGuard(0, ['0599145431']);
+        $guard->acquire('+970599145431');
+        $guard->acquire('+972599145431');
+
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_970_972_equivalence_does_not_let_a_different_number_through(): void
+    {
+        $guard = new WhatsAppSendGuard(0, ['972592194533']);
+
+        foreach (['+970592194534', '+972592194534', '+970592194533 9', '+971592194533'] as $other) {
+            try {
+                $guard->acquire($other);
+                $this->fail("expected {$other} to be refused");
+            } catch (WhatsAppSendException $e) {
+                $this->assertFalse($e->retryable);
+            }
+        }
+    }
+
     public function test_the_blocked_message_never_contains_the_number(): void
     {
         $e = $this->sendExpectingFailure($this->sender(new WhatsAppSendGuard(0, ['0591234567'])), '+970599999999');
