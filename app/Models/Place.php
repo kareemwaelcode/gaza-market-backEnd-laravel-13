@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class Place extends Model
@@ -49,6 +50,7 @@ class Place extends Model
             'place_plan_expires_at' => 'datetime',
         ];
     }
+
     /**
      * الباقة الفعلية الآن: paid مع تاريخ انتهاء مضى تُقرأ free فوراً، فتنتهي الحدود كلها بلحظة الانتهاء
      * دون انتظار مهمة مجدولة. paid بلا تاريخ انتهاء تبقى paid (ضبط يدوي قديم).
@@ -87,7 +89,7 @@ class Place extends Model
     {
         return $this->hasMany(PlaceSubscription::class, 'place_id');
     }
-    
+
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class, 'area_id');
@@ -112,5 +114,24 @@ class Place extends Model
     public function scopePending(Builder $query): Builder
     {
         return $query->where('place_status', self::STATUS_PENDING);
+    }
+
+    /**
+     * يحذف المحل مع سجل اشتراكاته بعملية واحدة (المفتاح الأجنبي restrict يمنع حذفه وفيه اشتراكات).
+     * إذا كان المحل مقبولاً يرجع صاحبه مستخدماً عادياً، مثل الرفض. حذف الملفات مسؤولية المستدعي.
+     */
+    public function deleteWithSubscriptions(): void
+    {
+        DB::transaction(function () {
+            $locked = self::whereKey($this->id)->lockForUpdate()->firstOrFail();
+
+            PlaceSubscription::where('place_id', $locked->id)->delete();
+
+            $locked->delete();
+
+            if ($locked->place_status === self::STATUS_APPROVED) {
+                User::whereKey($locked->user_id)->where('user_role', 'store_owner')->update(['user_role' => 'user']);
+            }
+        });
     }
 }

@@ -314,17 +314,16 @@ class PlaceSubscriptionCmsTest extends TestCase
     }
 
     // ---------------------------------------------------------------- الحذف
-
-    public function test_place_with_payment_records_cannot_be_deleted(): void
+    public function test_place_with_payment_records_is_deleted_together_with_them(): void
     {
         $place = $this->makePlace();
         $this->subscribe($place)->assertOk();
+        $this->subscribe($place)->assertOk();
 
-        $this->deleteJson("/cms/admins/place/{$place->id}")
-            ->assertStatus(409)
-            ->assertJson(['icon' => 'error']);
+        $this->deleteJson("/cms/admins/place/{$place->id}")->assertOk();
 
-        $this->assertNotNull(Place::find($place->id));
+        $this->assertNull(Place::find($place->id));
+        $this->assertSame(0, PlaceSubscription::where('place_id', $place->id)->count());
     }
 
     public function test_place_without_payment_records_can_be_deleted(): void
@@ -334,5 +333,123 @@ class PlaceSubscriptionCmsTest extends TestCase
         $this->deleteJson("/cms/admins/place/{$place->id}")->assertOk();
 
         $this->assertNull(Place::find($place->id));
+    }
+
+    public function test_deleting_an_approved_place_returns_its_owner_to_the_user_role(): void
+    {
+        $place = $this->makePlace();
+        User::whereKey($place->user_id)->update(['user_role' => 'store_owner']);
+
+        $this->deleteJson("/cms/admins/place/{$place->id}")->assertOk();
+
+        $this->assertSame('user', User::find($place->user_id)->user_role);
+    }
+
+    // ---------------------------------------------------------------- حذف صف اشتراك
+
+    private function addEndedSubscription(Place $place): PlaceSubscription
+    {
+        $row = new PlaceSubscription;
+        $row->forceFill([
+            'place_id' => $place->id,
+            'subscription_amount' => 99,
+            'subscription_currency' => 'ILS',
+            'subscription_period_months' => 2,
+            'subscription_starts_at' => now()->subMonths(4),
+            'subscription_ends_at' => now()->subMonths(2),
+        ])->save();
+
+        return $row;
+    }
+
+    public function test_deleting_the_active_subscription_returns_the_place_to_free(): void
+    {
+        $place = $this->makePlace();
+        $this->subscribe($place)->assertOk();
+        $row = PlaceSubscription::where('place_id', $place->id)->sole();
+
+        $this->deleteJson("/cms/admins/place_subscription/{$row->id}")
+            ->assertOk()
+            ->assertJsonPath('redirect', route('place.show', $place->id));
+
+        $fresh = $place->fresh();
+        $this->assertSame('free', $fresh->place_plan);
+        $this->assertNull($fresh->place_plan_expires_at);
+        $this->assertSame(0, PlaceSubscription::where('place_id', $place->id)->count());
+    }
+
+    public function test_deleting_one_of_two_active_subscriptions_keeps_the_place_paid_until_the_other_ends(): void
+    {
+        $place = $this->makePlace();
+        $this->subscribe($place)->assertOk();
+        $this->subscribe($place)->assertOk();
+
+        $rows = PlaceSubscription::where('place_id', $place->id)->orderBy('id')->get();
+
+        $this->deleteJson("/cms/admins/place_subscription/{$rows[0]->id}")->assertOk();
+
+        $fresh = $place->fresh();
+        $this->assertSame('paid', $fresh->place_plan);
+        $this->assertTrue($fresh->place_plan_expires_at->equalTo($rows[1]->subscription_ends_at));
+        $this->assertSame(1, PlaceSubscription::where('place_id', $place->id)->count());
+    }
+
+    public function test_deleting_an_ended_subscription_does_not_touch_the_plan(): void
+    {
+        $place = $this->makePlace();
+        $this->subscribe($place)->assertOk();
+        $ended = $this->addEndedSubscription($place);
+        $expiresBefore = $place->fresh()->place_plan_expires_at;
+
+        $this->deleteJson("/cms/admins/place_subscription/{$ended->id}")->assertOk();
+
+        $fresh = $place->fresh();
+        $this->assertSame('paid', $fresh->place_plan);
+        $this->assertTrue($fresh->place_plan_expires_at->equalTo($expiresBefore));
+        $this->assertNull(PlaceSubscription::find($ended->id));
+    }
+
+    public function test_deleting_a_cancelled_subscription_keeps_the_place_free(): void
+    {
+        $place = $this->makePlace();
+        $this->subscribe($place)->assertOk();
+        $this->postJson("/cms/admins/place_cancel_subscription/{$place->id}")->assertOk();
+        $row = PlaceSubscription::where('place_id', $place->id)->sole();
+
+        $this->deleteJson("/cms/admins/place_subscription/{$row->id}")->assertOk();
+
+        $this->assertSame('free', $place->fresh()->place_plan);
+        $this->assertSame(0, PlaceSubscription::where('place_id', $place->id)->count());
+    }
+
+    public function test_deleting_a_subscription_does_not_affect_other_places(): void
+    {
+        $a = $this->makePlace();
+        $b = $this->makePlace();
+        $this->subscribe($a)->assertOk();
+        $this->subscribe($b)->assertOk();
+        $rowA = PlaceSubscription::where('place_id', $a->id)->sole();
+
+        $this->deleteJson("/cms/admins/place_subscription/{$rowA->id}")->assertOk();
+
+        $this->assertSame('free', $a->fresh()->place_plan);
+        $this->assertSame('paid', $b->fresh()->place_plan);
+        $this->assertSame(1, PlaceSubscription::where('place_id', $b->id)->count());
+    }
+
+    public function test_deleting_an_unknown_subscription_is_404(): void
+    {
+        $this->deleteJson('/cms/admins/place_subscription/999999')->assertNotFound();
+    }
+
+    public function test_show_page_has_a_delete_button_for_each_payment_row(): void
+    {
+        $place = $this->makePlace();
+        $this->subscribe($place)->assertOk();
+        $row = PlaceSubscription::where('place_id', $place->id)->sole();
+
+        $this->get(route('place.show', $place->id))
+            ->assertOk()
+            ->assertSee("deleteSubscription({$row->id})", false);
     }
 }

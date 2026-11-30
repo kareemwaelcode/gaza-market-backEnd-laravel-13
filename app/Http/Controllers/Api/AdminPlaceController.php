@@ -8,7 +8,7 @@ use App\Models\Place;
 use App\Models\User;
 use App\Support\ApiCache;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\QueryException;
+// use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -127,22 +127,12 @@ class AdminPlaceController extends Controller implements HasMiddleware
         ], 200);
     }
 
-    public function destroy(string $id): JsonResponse
+     public function destroy(string $id): JsonResponse
     {
         $place = Place::findOrFail($id);
 
-        try {
-            $place->delete();
-        } catch (QueryException $e) {
-            if ((string) $e->getCode() !== '23000') {
-                throw $e;
-            }
-
-            return response()->json([
-                'icon' => 'error',
-                'title' => 'Cannot delete a place that has subscription records',
-            ], 409);
-        }
+        // نفس سلوك الـ CMS: حذف المحل مع سجل اشتراكاته حتى لو مشترك.
+        $place->deleteWithSubscriptions();
 
         Storage::disk('public')->deleteDirectory("places/{$place->id}");
 

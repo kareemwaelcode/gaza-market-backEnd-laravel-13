@@ -114,6 +114,7 @@ Route::prefix('cms/admins')->middleware('auth:admins')->group(function () {
     Route::post('place_reject/{id}', [PlaceController::class, 'reject'])->name('place_reject');
     Route::post('place_subscribe/{id}', [PlaceController::class, 'subscribe'])->name('place_subscribe');
     Route::post('place_cancel_subscription/{id}', [PlaceController::class, 'cancelSubscription'])->name('place_cancel_subscription');
+    Route::delete('place_subscription/{id}', [PlaceController::class, 'destroySubscription'])->name('place_subscription_destroy');
 
     Route::resource('place_visit', PlaceVisitController::class)->only(['index']);
 

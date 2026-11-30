@@ -148,12 +148,11 @@ return '+' . $digits;
  */
 private function messageFor(Place $place): string
 {
-if ($this->status === Place::STATUS_APPROVED) {
+  if ($this->status === Place::STATUS_APPROVED) {
     return "مبروك! تم قبول محلّك \"{$place->place_name}\" على غزة ماركت 🎉\n"
-        . "ادخل الى لوحة التحكم من خلال الرابط:\n"
-        . self::loginUrl() . "\n"
-        . 'سجّل الدخول بنفس الرقم الذي سجّلت به حسابك على المنصة، وسنرسل لك كود تحقق عليه.';
-}
+        . "يمكنك الدخول إلى لوحة التحكم باستخدام رقم هاتفك المسجّل، وسيصلك كود التحقق.\n"
+        . self::loginUrl();
+    }
 
 return "نعتذر، لم تتم الموافقة على طلب تسجيل محلّك \"{$place->place_name}\" على غزة ماركت.\n"
     . 'يمكنك تعديل بياناتك وإعادة إرسال الطلب من حسابك على المنصة.';

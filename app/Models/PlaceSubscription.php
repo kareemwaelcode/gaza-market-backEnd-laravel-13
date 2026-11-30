@@ -88,6 +88,44 @@ class PlaceSubscription extends Model
         }, 3);
     }
 
+    /**
+     * يحذف صف اشتراك واحد ويرجع رقم المحل. إذا كان الصف فعّالاً وقت الحذف تُعاد باقة المحل
+     * من الاشتراكات الفعّالة الباقية: لا شيء باقٍ يعني مجاني، وإلا مدفوع حتى أبعد نهاية.
+     * حذف صف ملغى أو منتهٍ لا يمس باقة المحل. نقفل المحل أولاً كما في grantTo().
+     */
+    public static function remove(int|string $id): int
+    {
+        $placeId = (int) self::findOrFail($id)->place_id;
+
+        DB::transaction(function () use ($id, $placeId) {
+            $place = Place::whereKey($placeId)->lockForUpdate()->firstOrFail();
+            $subscription = self::where('place_id', $placeId)->findOrFail($id);
+
+            $wasActive = $subscription->subscription_cancelled_at === null
+                && $subscription->subscription_ends_at->isFuture();
+
+            $subscription->delete();
+
+            if (! $wasActive) {
+                return;
+            }
+
+            $remaining = self::where('place_id', $placeId)
+                ->whereNull('subscription_cancelled_at')
+                ->where('subscription_ends_at', '>', now())
+                ->orderByDesc('subscription_ends_at')
+                ->first();
+
+            $place->forceFill(
+                $remaining === null
+                    ? ['place_plan' => 'free', 'place_plan_expires_at' => null]
+                    : ['place_plan' => 'paid', 'place_plan_expires_at' => $remaining->subscription_ends_at]
+            )->save();
+        }, 3);
+
+        return $placeId;
+    }
+
     public function place(): BelongsTo
     {
         return $this->belongsTo(Place::class, 'place_id');
