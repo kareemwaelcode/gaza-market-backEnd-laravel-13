@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateAvatarRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Services\ImageProcessor;
+use App\Services\UserAccountService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -71,5 +74,17 @@ class ProfileController extends Controller
         }
 
         return response()->json(['data' => $user->refresh()->apiPayload()]);
+    }
+
+    /** حذف الحساب: المساهمات بتضل، والبيانات الشخصية بتنمسح، والجلسة بتنتهي. */
+    public function destroy(Request $request, UserAccountService $accounts): JsonResponse
+    {
+        $accounts->deleteOwn($request->user()->id);
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return response()->json(null, 204);
     }
 }

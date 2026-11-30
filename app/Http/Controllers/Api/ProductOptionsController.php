@@ -47,13 +47,18 @@ $data = ApiCache::lookup('product-options', fn () => [
     ])->all(),
 
 'areas' => Area::query()
+    ->with('region:id,region_name_en,region_name_ar')
     ->ordered()
-    ->get(['id', 'area_slug', 'area_name_en', 'area_name_ar'])
+    ->get(['id', 'region_id', 'area_slug', 'area_name_en', 'area_name_ar'])
     ->map(fn (Area $a) => [
         'id' => $a->id,
         'slug' => $a->area_slug,
         'name_en' => $a->area_name_en,
         'name_ar' => $a->area_name_ar,
+        // إضافة فقط (تجميع المناطق بقائمة البروفايل)، بدون تغيير الحقول القديمة
+        'region_id' => $a->region_id,
+        'region_name_en' => $a->region?->region_name_en,
+        'region_name_ar' => $a->region?->region_name_ar,
     ])->all(),
 ], paged: false);
 

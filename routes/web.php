@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\PointController as ApiPointController;
 use App\Http\Controllers\Api\PublicProductController as ApiProductController;
 use App\Http\Controllers\Api\PublicProductPriceController as ApiProductPriceController;
 use App\Http\Controllers\Api\ProductPriceHistoryController as ApiProductPriceHistoryController;
+use App\Http\Controllers\Api\PhoneChangeController;
 use App\Http\Controllers\Api\ProfileController as ApiProfileController;
 use App\Http\Controllers\Api\SubscriptionRequestController as ApiSubscriptionRequestController;
 use App\Http\Controllers\AreaController;
@@ -228,6 +229,18 @@ Route::prefix('api/auth')->name('auth.')->group(function () {
     Route::post('me/avatar', [ApiProfileController::class, 'avatar'])
         ->middleware(['auth', 'active.user', 'throttle:profile-avatar'])
         ->name('me.avatar');
+
+    Route::delete('me', [ApiProfileController::class, 'destroy'])
+        ->middleware(['auth', 'active.user', 'throttle:profile'])
+        ->name('me.destroy');
+
+    Route::post('me/phone/otp', [PhoneChangeController::class, 'request'])
+        ->middleware(['auth', 'active.user', 'throttle:phone-change'])
+        ->name('me.phone.otp');
+
+    Route::post('me/phone', [PhoneChangeController::class, 'verify'])
+        ->middleware(['auth', 'active.user', 'throttle:phone-change'])
+        ->name('me.phone.verify');
 });
 
 Route::post('api/market', [MarketListingController::class, 'store'])

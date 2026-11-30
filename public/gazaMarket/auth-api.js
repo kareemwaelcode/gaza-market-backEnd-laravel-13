@@ -1,511 +1,414 @@
 (function () {
-  'use strict';
+  "use strict";
 
-  var CONFIG = {
-    USE_MOCK: true,
-    BASE_URL: '/api/auth',
-    CSRF_URL: '/sanctum/csrf-cookie',
-    TIMEOUT_MS: 15000
-  };
+  const AUTH_STORAGE_KEY = window.GM_STORAGE_KEYS.user;
+  const SLOT_ID = "navAuthSlot";
+  const API_BASE = "/api/auth";
+  const TIMEOUT_MS = 15000;
 
-  var PASSWORD_MIN_LENGTH = 8;
-  var MOCK_SESSION_KEY = 'gmDashboardSession';
+  let slotEl = null;
+  let loginTemplateHTML = null;
+  let csrfPromise = null;
 
-  function ok(data) {
-    return { ok: true, data: data || {} };
+  function getXsrfToken() {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
   }
 
-  function fail(code, data) {
-    return { ok: false, code: code, data: data || {} };
-  }
-
-  function secureRandomInt(min, max) {
-    var range = max - min + 1;
-    var cryptoObj = window.crypto || window.msCrypto;
-    if (!cryptoObj || typeof cryptoObj.getRandomValues !== 'function') {
-      throw new Error('Secure random generator is unavailable');
+  function ensureCsrfCookie(force) {
+    if (!force && getXsrfToken()) return Promise.resolve();
+    if (!csrfPromise) {
+      csrfPromise = fetch(API_BASE + "/me", {
+        method: "GET",
+        headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
+        credentials: "same-origin",
+        cache: "no-store",
+      })
+        .then(() => {}, () => {})
+        .then(() => { csrfPromise = null; });
     }
-    var limit = Math.floor(4294967296 / range) * range;
-    var buf = new Uint32Array(1);
-    do {
-      cryptoObj.getRandomValues(buf);
-    } while (buf[0] >= limit);
-    return min + (buf[0] % range);
+    return csrfPromise;
   }
 
-  function secureRandomString(length) {
-    var alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    var out = '';
-    for (var i = 0; i < length; i++) out += alphabet.charAt(secureRandomInt(0, alphabet.length - 1));
-    return out;
-  }
+  function send(method, path, body) {
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? window.setTimeout(() => controller.abort(), TIMEOUT_MS) : null;
 
-  function isValidPassword(password) {
-    var value = String(password || '');
-    return value.length >= PASSWORD_MIN_LENGTH &&
-      /[A-Za-z\u0600-\u06FF]/.test(value) &&
-      /[0-9]/.test(value);
-  }
+    const prepare = method === "GET" ? Promise.resolve() : ensureCsrfCookie(false);
 
-  function flowPaths(purpose) {
-    return purpose === 'activate'
-      ? { request: '/activation/request-code', verify: '/activation/verify-code', set: '/activation/set-password', tokenField: 'activation_token' }
-      : { request: '/password/forgot', verify: '/password/verify-code', set: '/password/reset', tokenField: 'reset_token' };
-  }
-
-  function createLiveDriver() {
-    var csrfPromise = null;
-
-    try { window.localStorage.removeItem(MOCK_SESSION_KEY); } catch (err) {}
-
-    function getXsrfToken() {
-      var match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
-      return match ? decodeURIComponent(match[1]) : null;
-    }
-
-    function ensureCsrfCookie(force) {
-      if (!force && getXsrfToken()) return Promise.resolve();
-      if (!csrfPromise) {
-        csrfPromise = fetch(CONFIG.CSRF_URL, {
-          method: 'GET',
-          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-          credentials: 'same-origin',
-          cache: 'no-store'
-        }).then(function () {}, function () {}).then(function () { csrfPromise = null; });
-      }
-      return csrfPromise;
-    }
-
-    function send(method, path, body) {
-      var controller = typeof AbortController === 'function' ? new AbortController() : null;
-      var timer = controller
-        ? window.setTimeout(function () { controller.abort(); }, CONFIG.TIMEOUT_MS)
-        : null;
-
-      return ensureCsrfCookie(false).then(function () {
-        var headers = {
-          'Accept': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest'
-        };
-        var init = {
+    return prepare
+      .then(() => {
+        const headers = { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" };
+        const init = {
           method: method,
           headers: headers,
-          credentials: 'same-origin',
-          cache: 'no-store',
-          signal: controller ? controller.signal : undefined
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: controller ? controller.signal : undefined,
         };
-        if (method !== 'GET') {
-          headers['Content-Type'] = 'application/json';
-          var xsrf = getXsrfToken();
-          if (xsrf) headers['X-XSRF-TOKEN'] = xsrf;
-          init.body = JSON.stringify(body || {});
+        if (method !== "GET") {
+          // FormData (رفع الصورة): المتصفح بيحط الـ Content-Type مع الـ boundary بنفسه
+          const isForm = typeof FormData === "function" && body instanceof FormData;
+          if (!isForm) headers["Content-Type"] = "application/json";
+          const xsrf = getXsrfToken();
+          if (xsrf) headers["X-XSRF-TOKEN"] = xsrf;
+          init.body = isForm ? body : JSON.stringify(body || {});
         }
-        return fetch(CONFIG.BASE_URL + path, init);
-      }).then(function (response) {
-        return response.json().then(
-          function (payload) { return { status: response.status, payload: payload }; },
-          function () { return { status: response.status, payload: {} }; }
-        );
-      }).catch(function () {
-        return { status: 0, payload: {} };
-      }).then(function (result) {
+        return fetch(API_BASE + path, init);
+      })
+      .then(
+        (response) => {
+          const retryHeader = Number(response.headers.get("Retry-After")) || 0;
+          return response.json().then(
+            (payload) => ({ status: response.status, payload: payload, retryAfterHeader: retryHeader }),
+            () => ({ status: response.status, payload: {}, retryAfterHeader: retryHeader })
+          );
+        },
+        () => ({ status: 0, payload: {} })
+      )
+      .then((result) => {
         window.clearTimeout(timer);
         return result;
       });
-    }
+  }
 
-    function request(method, path, body) {
-      return send(method, path, body).then(function (res) {
-        if (res.status === 419 && method !== 'GET') {
-          return ensureCsrfCookie(true).then(function () { return send(method, path, body); });
-        }
-        return res;
-      });
-    }
-
-    function post(path, body) {
-      return request('POST', path, body);
-    }
-
-    function toResult(res, mapData) {
-      var body = res.payload || {};
-
-      if (res.status === 0) return fail('NETWORK');
-
-      if (res.status >= 200 && res.status < 300) {
-        return ok(mapData ? mapData(body.data || {}) : {});
+  function request(method, path, body) {
+    return send(method, path, body).then((res) => {
+      if (res.status === 419 && method !== "GET") {
+        return ensureCsrfCookie(true).then(() => send(method, path, body));
       }
+      return res;
+    });
+  }
 
-      var code = body.code;
-      if (!code) {
-        code = res.status === 401 ? 'UNAUTHENTICATED' : (res.status === 429 ? 'RATE_LIMITED' : 'SERVER');
-      }
-      return fail(code, { attemptsLeft: body.attempts_left, retryAfter: body.retry_after });
+  function toResult(res, mapData) {
+    const body = res.payload || {};
+
+    if (res.status === 0) return { ok: false, code: "NETWORK", status: 0, data: {} };
+
+    if (res.status >= 200 && res.status < 300) {
+      return { ok: true, status: res.status, data: mapData ? mapData(body.data || {}, res.status) : {} };
+    }
+
+    let code = body.code;
+    if (!code) {
+      if (res.status === 401) code = "UNAUTHENTICATED";
+      else if (res.status === 429) code = "RATE_LIMITED";
+      else if (res.status === 419) code = "CSRF";
+      else code = "SERVER";
     }
 
     return {
-      login: function (whatsapp, password) {
-        return post('/login', { whatsapp: whatsapp, password: password }).then(function (res) {
-          return toResult(res, function (d) {
-            return {
-              whatsapp: (d.user && d.user.whatsapp) || whatsapp
-            };
-          });
-        });
-      },
-
-      requestResetCode: function (whatsapp, purpose) {
-        return post(flowPaths(purpose).request, { whatsapp: whatsapp }).then(function (res) {
-          return toResult(res, function (d) {
-            var now = Date.now();
-            return {
-              expiresAt: now + (d.expires_in || 600) * 1000,
-              resendAt: now + (d.resend_in || 60) * 1000
-            };
-          });
-        });
-      },
-
-      verifyResetCode: function (whatsapp, code, purpose) {
-        var paths = flowPaths(purpose);
-        return post(paths.verify, { whatsapp: whatsapp, code: code }).then(function (res) {
-          return toResult(res, function (d) {
-            return {
-              token: d[paths.tokenField],
-              expiresAt: Date.now() + (d.expires_in || 900) * 1000
-            };
-          });
-        });
-      },
-
-      resetPassword: function (whatsapp, resetToken, password, passwordConfirmation, purpose) {
-        var paths = flowPaths(purpose);
-        var body = {
-          whatsapp: whatsapp,
-          password: password,
-          password_confirmation: passwordConfirmation
-        };
-        body[paths.tokenField] = resetToken;
-        return post(paths.set, body).then(function (res) {
-          return toResult(res);
-        });
-      },
-
-      me: function () {
-        return request('GET', '/me').then(function (res) {
-          return toResult(res, function (d) {
-            return { whatsapp: (d.user && d.user.whatsapp) || '' };
-          });
-        });
-      },
-
-      logout: function () {
-        return post('/logout', {}).then(function (res) {
-          if (res.status === 401) return ok();
-          return toResult(res);
-        });
-      }
+      ok: false,
+      code: code,
+      status: res.status,
+      data: body,
+      retryAfter: Number(body.retry_after) || res.retryAfterHeader || 0,
+      errors: body.errors || null,
     };
   }
 
-  function createMockDriver() {
-    var USERS_KEY = 'gmDashboardAuthUsers';
-    var MOCK_REQUEST_KEY = 'gmMockResetRequest';
-    var MOCK_TOKEN_KEY = 'gmMockResetToken';
+  function toUser(d) {
+    if (!d || !d.phone) return null;
+    return {
+      id: d.id,
+      name: d.full_name || "",
+      phone: d.phone,
+      avatar: d.avatar_url || "",
+      areaId: d.area_id === undefined ? undefined : d.area_id,
+      area: d.area === undefined ? undefined : d.area,
+      createdAt: d.created_at || undefined,
+      points: d.points_total === undefined ? undefined : Number(d.points_total) || 0,
+      // المساهمات بترجع من GET /me فقط (مش من ردود التعديل)
+      contributions: d.contributions === undefined ? undefined : Number(d.contributions) || 0,
+    };
+  }
 
-    var DELAY_MS = 600;
-    var WHATSAPP_PATTERN = /^(970|972)\d{9}$/;
-    var CODE_TTL_MS = 10 * 60 * 1000;
-    var RESEND_COOLDOWN_MS = 60 * 1000;
-    var MAX_CODE_ATTEMPTS = 5;
-    var RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
+  function userResult(res) {
+    return toResult(res, (d) => ({ user: toUser(d) }));
+  }
 
-    var LOGIN_ATTEMPTS_KEY = 'gmMockLoginAttempts';
-    var MAX_LOGIN_ATTEMPTS = 5;
-    var LOGIN_LOCK_MS = 5 * 60 * 1000;
+  const session = {
+    requestOtp: function (params) {
+      const body = { phone: params.phone, purpose: params.purpose };
+      if (params.purpose === "register") body.full_name = params.fullName || "";
+      return request("POST", "/otp/request", body).then((res) =>
+        toResult(res, (d) => ({
+          expiresIn: Number(d.expires_in) || 300,
+          resendAfter: Number(d.resend_after) || 60,
+        }))
+      );
+    },
 
-    var DEMO_USER = { whatsapp: '970591234567', password: 'Test1234' };
+    verifyOtp: function (params) {
+      return request("POST", "/otp/verify", {
+        phone: params.phone,
+        purpose: params.purpose,
+        code: params.code,
+      }).then((res) =>
+        toResult(res, (d, status) => ({ user: toUser(d), created: status === 201 }))
+      );
+    },
 
-    var APPROVED_KEY = 'gmMockApprovedBusinesses';
-    var DEMO_APPROVED = '972591111111';
+    me: function () {
+      return request("GET", "/me").then((res) => toResult(res, (d) => ({ user: toUser(d) })));
+    },
 
-    function read(store, key, fallback) {
-      try {
-        var raw = window[store].getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (err) {
-        return fallback;
-      }
-    }
+    updateProfile: function (fields) {
+      return request("PATCH", "/me", fields).then(userResult);
+    },
 
-    function write(store, key, value) {
-      try {
-        window[store].setItem(key, JSON.stringify(value));
-      } catch (err) {}
-    }
+    uploadAvatar: function (file) {
+      const form = new FormData();
+      form.append("avatar", file);
+      return request("POST", "/me/avatar", form).then(userResult);
+    },
 
-    function remove(store, key) {
-      try {
-        window[store].removeItem(key);
-      } catch (err) {}
-    }
+    requestPhoneChange: function (phone) {
+      return request("POST", "/me/phone/otp", { phone: phone }).then((res) =>
+        toResult(res, (d) => ({
+          expiresIn: Number(d.expires_in) || 300,
+          resendAfter: Number(d.resend_after) || 60,
+        }))
+      );
+    },
 
-    function getUsers() {
-      var list = read('localStorage', USERS_KEY, []);
-      return Array.isArray(list) ? list : [];
-    }
+    verifyPhoneChange: function (phone, code) {
+      return request("POST", "/me/phone", { phone: phone, code: code }).then(userResult);
+    },
 
-    function setUsers(list) {
-      write('localStorage', USERS_KEY, list);
-    }
+    deleteAccount: function () {
+      return request("DELETE", "/me", {}).then((res) => toResult(res));
+    },
 
-    function seedDemoUser() {
-      if (getUsers().length) return;
-      setUsers([{ whatsapp: DEMO_USER.whatsapp, password: DEMO_USER.password }]);
-    }
+    logout: function () {
+      return request("POST", "/logout", {}).then((res) => {
+        if (res.status === 401 || res.status === 419) return { ok: true, status: res.status, data: {} };
+        return toResult(res);
+      });
+    },
+  };
 
-    function getApproved() {
-      var list = read('localStorage', APPROVED_KEY, []);
-      return Array.isArray(list) ? list : [];
-    }
+  window.GMSession = Object.freeze(session);
 
-    function seedApproved() {
-      if (read('localStorage', APPROVED_KEY, null) !== null) return;
-      write('localStorage', APPROVED_KEY, [DEMO_APPROVED]);
-    }
-
-    function findUser(whatsapp) {
-      var users = getUsers();
-      for (var i = 0; i < users.length; i++) {
-        if (users[i].whatsapp === whatsapp) return users[i];
-      }
+  function getUser() {
+    try {
+      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.name) return null;
+      return parsed;
+    } catch (e) {
+      console.warn("[auth.js] Failed to parse user from localStorage:", e);
       return null;
     }
+  }
 
-    function generateResetCode() {
-      return String(secureRandomInt(100000, 999999));
-    }
+  function clearUser() {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+  }
 
-    function generateResetTokenValue() {
-      return 'rst_' + secureRandomString(32);
-    }
+  function saveServerUser(user) {
+    try {
+      const existing = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || "null");
+      const same = existing && existing.phone === user.phone ? existing : null;
+      const rawRegion = typeof window.gmGetSelectedArea === "function" ? window.gmGetSelectedArea() : "";
+      const normalize = (v) => (typeof window.gmNormalizeRegionKey === "function" ? window.gmNormalizeRegionKey(v) : v);
+      const region = normalize(rawRegion);
+      // منطقة الحساب الحقيقية (من السيرفر) إلها أولوية على اختيار المتصفح
+      const serverRegion = user.area && user.area.name_en ? normalize(user.area.name_en) : "";
 
-    function getLoginAttempts() {
-      var state = read('localStorage', LOGIN_ATTEMPTS_KEY, null);
-      if (!state || typeof state !== 'object') return { count: 0, lockedUntil: 0 };
-      return {
-        count: typeof state.count === 'number' ? state.count : 0,
-        lockedUntil: typeof state.lockedUntil === 'number' ? state.lockedUntil : 0
+      const merged = {
+        ...same,
+        id: user.id,
+        name: user.name || user.phone,
+        phone: user.phone,
+        avatar: user.avatar || "",
+        region: serverRegion || same?.region || region || "",
       };
+
+      // حقول بتيجي من السيرفر: ما بنكتب فوقها قيمة undefined (ردود التعديل ما فيها المساهمات)
+      ["areaId", "area", "createdAt", "points", "contributions"].forEach((key) => {
+        if (user[key] !== undefined) merged[key] = user[key];
+      });
+
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(merged));
+    } catch (e) {
+      console.warn("[auth.js] Failed to save user:", e);
+    }
+  }
+
+  function syncWithServer() {
+    session.me().then((res) => {
+      if (res.ok && res.data.user) {
+        saveServerUser(res.data.user);
+        render();
+        return;
+      }
+      if (res.code === "UNAUTHENTICATED" && getUser()) {
+        clearUser();
+        render();
+        document.dispatchEvent(new CustomEvent("gmUserLoggedOut"));
+      }
+    });
+  }
+
+  function renderLoggedOut() {
+    if (!slotEl || loginTemplateHTML === null) return;
+    slotEl.innerHTML = loginTemplateHTML;
+  }
+
+  function renderLoggedIn(user) {
+    if (!slotEl) return;
+
+    const tpl = document.getElementById("authxLoggedInTemplate");
+    if (!tpl) {
+      console.warn("[auth.js] #authxLoggedInTemplate not found in the page.");
+      return;
     }
 
-    function later(fn) {
-      return new Promise(function (resolve) {
-        window.setTimeout(function () {
-          try {
-            resolve(fn());
-          } catch (err) {
-            resolve(fail('SERVER'));
-          }
-        }, DELAY_MS);
+    const initial = user.name.trim().charAt(0).toUpperCase();
+    const fragment = tpl.content.cloneNode(true);
+
+    const avatarBtn = fragment.querySelector("#authxAvatarBtn");
+    const avatarLetter = fragment.querySelector('[data-role="avatar-letter"]');
+    const nameEl = fragment.querySelector('[data-role="user-name"]');
+    const phoneEl = fragment.querySelector('[data-role="user-phone"]');
+
+    if (avatarBtn) avatarBtn.title = user.name;
+
+    if (user.avatar && avatarLetter) {
+      const avatarImg = document.createElement("img");
+      avatarImg.className = "authx-avatar-img";
+      avatarImg.src = user.avatar;
+      avatarImg.alt = user.name;
+      avatarLetter.replaceWith(avatarImg);
+    } else if (avatarLetter) {
+      avatarLetter.textContent = initial;
+    }
+
+    if (nameEl) nameEl.textContent = user.name;
+
+    if (phoneEl) {
+      if (user.phone) {
+        phoneEl.textContent = user.phone;
+      } else {
+        phoneEl.remove();
+      }
+    }
+
+    slotEl.innerHTML = "";
+    slotEl.appendChild(fragment);
+
+    bindDropdownEvents();
+  }
+
+  function bindDropdownEvents() {
+    const avatarBtn = document.getElementById("authxAvatarBtn");
+    const dropdown = document.getElementById("authxDropdown");
+    const logoutBtn = document.getElementById("authxLogoutBtn");
+    const userMenu = slotEl.querySelector(".authx-user-menu");
+
+    if (!avatarBtn || !dropdown || !userMenu) return;
+
+    function openMenu() {
+      userMenu.classList.add("authx-open");
+      avatarBtn.setAttribute("aria-expanded", "true");
+      document.addEventListener("click", handleOutsideClick);
+      document.addEventListener("keydown", handleEscape);
+    }
+
+    function closeMenu() {
+      userMenu.classList.remove("authx-open");
+      avatarBtn.setAttribute("aria-expanded", "false");
+      document.removeEventListener("click", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    }
+
+    function handleOutsideClick(e) {
+      if (!userMenu.contains(e.target)) closeMenu();
+    }
+
+    function handleEscape(e) {
+      if (e.key === "Escape") closeMenu();
+    }
+
+    avatarBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      const isOpen = userMenu.classList.contains("authx-open");
+      isOpen ? closeMenu() : openMenu();
+    });
+
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        performLogout();
       });
     }
+  }
 
-    var SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-    var CLOCK_SKEW_MS = 5 * 60 * 1000;
-
-    function readMockSession() {
-      var s = read('localStorage', MOCK_SESSION_KEY, null);
-      if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
-      if (typeof s.whatsapp !== 'string' || !WHATSAPP_PATTERN.test(s.whatsapp)) return null;
-      if (typeof s.loggedInAt !== 'number' || !isFinite(s.loggedInAt)) return null;
-      var now = Date.now();
-      if (s.loggedInAt > now + CLOCK_SKEW_MS || now - s.loggedInAt > SESSION_MAX_AGE_MS) return null;
-      return s;
-    }
-
-    seedDemoUser();
-    seedApproved();
-
-    return {
-      login: function (whatsapp, password) {
-        return later(function () {
-          if (!WHATSAPP_PATTERN.test(whatsapp)) return fail('INVALID_PHONE');
-
-          var attempts = getLoginAttempts();
-          var now = Date.now();
-          if (attempts.lockedUntil > now) {
-            return fail('RATE_LIMITED', { retryAfter: Math.ceil((attempts.lockedUntil - now) / 1000) });
-          }
-          if (attempts.lockedUntil && attempts.lockedUntil <= now) {
-            attempts = { count: 0, lockedUntil: 0 };
-          }
-
-          var user = findUser(whatsapp);
-          if (!user || user.password !== password) {
-            attempts.count += 1;
-            if (attempts.count >= MAX_LOGIN_ATTEMPTS) {
-              attempts.lockedUntil = now + LOGIN_LOCK_MS;
-              attempts.count = 0;
-            }
-            write('localStorage', LOGIN_ATTEMPTS_KEY, attempts);
-            return fail('INVALID_CREDENTIALS');
-          }
-
-          remove('localStorage', LOGIN_ATTEMPTS_KEY);
-          write('localStorage', MOCK_SESSION_KEY, { whatsapp: user.whatsapp, loggedInAt: Date.now() });
-          return ok({ whatsapp: user.whatsapp });
-        });
-      },
-
-      requestResetCode: function (whatsapp, purpose) {
-        return later(function () {
-          if (!WHATSAPP_PATTERN.test(whatsapp)) return fail('INVALID_PHONE');
-
-          var now = Date.now();
-          var flow = purpose === 'activate' ? 'activate' : 'reset';
-          var eligible = flow === 'activate'
-            ? (getApproved().indexOf(whatsapp) !== -1 && !findUser(whatsapp))
-            : !!findUser(whatsapp);
-          var state = {
-            whatsapp: whatsapp,
-            purpose: flow,
-            code: eligible ? generateResetCode() : null,
-            expiresAt: now + CODE_TTL_MS,
-            attempts: 0
-          };
-          write('sessionStorage', MOCK_REQUEST_KEY, state);
-
-          if (window.console && console.info) {
-            console.info(eligible
-              ? '[GM mock] ' + flow + ' code for ' + whatsapp + ': ' + state.code
-              : '[GM mock] no code sent: ' + whatsapp + ' is not eligible for ' + flow);
-          }
-
-          return ok({
-            expiresAt: state.expiresAt,
-            resendAt: now + RESEND_COOLDOWN_MS
-          });
-        });
-      },
-
-      verifyResetCode: function (whatsapp, code, purpose) {
-        return later(function () {
-          var state = read('sessionStorage', MOCK_REQUEST_KEY, null);
-          var flow = purpose === 'activate' ? 'activate' : 'reset';
-
-          if (!state || state.whatsapp !== whatsapp || (state.purpose || 'reset') !== flow) {
-            return fail('REQUEST_NOT_FOUND');
-          }
-          if (Date.now() > state.expiresAt) return fail('CODE_EXPIRED');
-          if (state.attempts >= MAX_CODE_ATTEMPTS) return fail('TOO_MANY_ATTEMPTS');
-
-          if (!state.code || String(code) !== state.code) {
-            state.attempts += 1;
-            write('sessionStorage', MOCK_REQUEST_KEY, state);
-            return fail('INVALID_CODE', { attemptsLeft: MAX_CODE_ATTEMPTS - state.attempts });
-          }
-
-          var tokenData = {
-            whatsapp: whatsapp,
-            purpose: flow,
-            token: generateResetTokenValue(),
-            expiresAt: Date.now() + RESET_TOKEN_TTL_MS
-          };
-          write('sessionStorage', MOCK_TOKEN_KEY, tokenData);
-          remove('sessionStorage', MOCK_REQUEST_KEY);
-
-          return ok({ token: tokenData.token, expiresAt: tokenData.expiresAt });
-        });
-      },
-
-      resetPassword: function (whatsapp, resetToken, password, passwordConfirmation, purpose) {
-        return later(function () {
-          var stored = read('sessionStorage', MOCK_TOKEN_KEY, null);
-          var flow = purpose === 'activate' ? 'activate' : 'reset';
-
-          if (!stored || stored.token !== resetToken || stored.whatsapp !== whatsapp ||
-              (stored.purpose || 'reset') !== flow || Date.now() > stored.expiresAt) {
-            return fail('INVALID_TOKEN');
-          }
-          if (password !== passwordConfirmation) return fail('PASSWORD_MISMATCH');
-          if (!isValidPassword(password)) return fail('WEAK_PASSWORD');
-
-          var users = getUsers();
-
-          if (flow === 'activate') {
-            var approved = getApproved();
-            if (approved.indexOf(whatsapp) === -1 || findUser(whatsapp)) return fail('INVALID_TOKEN');
-            users.push({ whatsapp: whatsapp, password: password });
-            setUsers(users);
-            write('localStorage', APPROVED_KEY, approved.filter(function (n) { return n !== whatsapp; }));
-            remove('sessionStorage', MOCK_TOKEN_KEY);
-            return ok();
-          }
-
-          var found = false;
-          for (var i = 0; i < users.length; i++) {
-            if (users[i].whatsapp === whatsapp) {
-              users[i].password = password;
-              found = true;
-              break;
-            }
-          }
-          if (!found) return fail('INVALID_TOKEN');
-
-          setUsers(users);
-          remove('sessionStorage', MOCK_TOKEN_KEY);
-          return ok();
-        });
-      },
-
-      me: function () {
-        var s = readMockSession();
-        return Promise.resolve(s ? ok({ whatsapp: s.whatsapp }) : fail('UNAUTHENTICATED'));
-      },
-
-      logout: function () {
-        remove('localStorage', MOCK_SESSION_KEY);
-        return later(function () {
-          return ok();
-        });
+  function performLogout() {
+    return session.logout().then((res) => {
+      if (!res.ok) {
+        const msg = typeof i18n !== "undefined" && typeof i18n.t === "function" ? i18n.t("authErrNetwork") : "";
+        window.alert(msg && msg !== "authErrNetwork" ? msg : "Connection problem. Please try again.");
+        return false;
       }
-    };
+      clearUser();
+      renderLoggedOut();
+      document.dispatchEvent(new CustomEvent("gmUserLoggedOut"));
+      return true;
+    });
   }
 
-  function createBlockedDriver() {
-    function blocked() {
-      return Promise.resolve(fail('SERVER'));
+  function render() {
+    const user = getUser();
+    if (user) {
+      renderLoggedIn(user);
+    } else {
+      renderLoggedOut();
     }
-    return {
-      login: blocked,
-      requestResetCode: blocked,
-      verifyResetCode: blocked,
-      resetPassword: blocked,
-      me: function () { return Promise.resolve(fail('UNAUTHENTICATED')); },
-      logout: function () { return Promise.resolve(ok()); }
-    };
   }
 
-  var mockAllowed = !!(window.GM_ENV && window.GM_ENV.isMockAllowed());
-  var mockBlocked = CONFIG.USE_MOCK && !mockAllowed;
-  if (mockBlocked && window.console) {
-    console.error('[GMAuthApi] Mock auth is disabled on this host. Set USE_MOCK to false once the backend is ready.');
+  function init() {
+    slotEl = document.getElementById(SLOT_ID);
+    if (!slotEl) {
+      console.warn(`[auth.js] #${SLOT_ID} not found. Auth UI not initialized.`);
+      return;
+    }
+
+    if (loginTemplateHTML === null) {
+      loginTemplateHTML = slotEl.innerHTML;
+    }
+
+    render();
+    syncWithServer();
   }
 
-  var driver = CONFIG.USE_MOCK
-    ? (mockBlocked ? createBlockedDriver() : createMockDriver())
-    : createLiveDriver();
+  function refresh() {
+    if (!slotEl) {
+      init();
+      return;
+    }
+    render();
+  }
 
-  window.GMAuthApi = {
-    mode: CONFIG.USE_MOCK ? (mockBlocked ? 'blocked' : 'mock') : 'live',
-    passwordMinLength: PASSWORD_MIN_LENGTH,
-    isValidPassword: isValidPassword,
-    login: driver.login,
-    requestResetCode: driver.requestResetCode,
-    verifyResetCode: driver.verifyResetCode,
-    resetPassword: driver.resetPassword,
-    me: driver.me,
-    logout: driver.logout
+  document.addEventListener("DOMContentLoaded", init);
+
+  window.AuthUI = {
+    refresh: refresh,
+    logout: performLogout,
+    // تحديث بيانات المستخدم المحلية من رد السيرفر (البروفايل بعد التعديل)
+    setUser: function (user) {
+      if (!user || !user.phone) return;
+      saveServerUser(user);
+      render();
+    },
+    // بعد حذف الحساب: تنظيف الحالة المحلية بدون نداء logout
+    forget: function () {
+      clearUser();
+      render();
+      document.dispatchEvent(new CustomEvent("gmUserLoggedOut"));
+    },
   };
 })();

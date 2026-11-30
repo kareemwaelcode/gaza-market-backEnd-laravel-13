@@ -611,7 +611,7 @@ class OtpAuthTest extends TestCase
         $json = $this->actingAs($user)->getJson('/api/auth/me')->assertOk()->json('data');
 
         $this->assertSame(
-            ['area_id', 'avatar_url', 'full_name', 'id', 'phone', 'points_total', 'preferred_lang', 'role', 'theme'],
+            ['area', 'area_id', 'avatar_url', 'contributions', 'created_at', 'full_name', 'id', 'phone', 'points_total', 'preferred_lang', 'role', 'theme'],
             collect($json)->keys()->sort()->values()->all()
         );
     }

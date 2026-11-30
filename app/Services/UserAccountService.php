@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class UserAccountService
 {
@@ -87,6 +88,40 @@ class UserAccountService
 
             $this->forgetSessions($user->id);
         });
+    }
+
+    /**
+     * حذف المستخدم لحسابه بنفسه. المساهمات (أسعار/منتجات/إعلانات/أماكن) بتضل منشورة،
+     * ولأنها مربوطة بالمستخدم بـ restrictOnDelete ما بنحذف الصف، وبدل هيك بنمسح كل ما يدل عليه:
+     * الاسم والرقم (بيصير حر للتسجيل من جديد) والصورة والباسورد والمنطقة والمحفوظات والجلسات،
+     * وبنقفل الحساب بـ soft delete. بدون تغيير مخطط.
+     */
+    public function deleteOwn(int $id): void
+    {
+        $avatar = null;
+
+        DB::transaction(function () use ($id, &$avatar) {
+            $user = User::lockForUpdate()->findOrFail($id);
+
+            $avatar = $user->user_avatar;
+
+            $user->user_full_name = 'حساب محذوف';
+            $user->user_phone = 'deleted:'.$user->id;
+            $user->user_password = null;
+            $user->user_avatar = null;
+            $user->area_id = null;
+            $user->user_status = 'deleted';
+            $user->save();
+            $user->delete();
+
+            DB::table('saved_listings')->where('user_id', $user->id)->delete();
+            $this->forgetSessions($user->id);
+        });
+
+        // الملف بعد نجاح المعاملة (الروابط الخارجية https:// ما بنلمسها)
+        if ($avatar !== null && ! str_starts_with($avatar, 'https://')) {
+            Storage::disk('public')->delete($avatar);
+        }
     }
 
     private function forgetSessions(int $userId): void

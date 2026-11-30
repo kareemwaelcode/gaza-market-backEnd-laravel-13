@@ -655,7 +655,7 @@ const translations = {
     "confirmLogout.action":  "Log Out",
 
     "confirmDelete.title":   "Delete Account",
-    "confirmDelete.message": "Are you sure you want to permanently delete your account? This action cannot be undone.",
+    "confirmDelete.message": "Are you sure you want to delete your account? Your personal data will be erased and this cannot be undone. Prices, listings and places you published will stay.",
     "confirmDelete.action":  "Delete Account",
 
     "confirmModal.cancel": "Cancel",
@@ -669,6 +669,17 @@ const translations = {
     "editModal.cancel":             "Cancel",
     "editModal.save":               "Save changes",
     "editModal.saved":              "Changes saved successfully",
+    "editModal.phoneCode":          "Verification code",
+    "editModal.codeSent":           "We sent a verification code to the new number on WhatsApp. Enter it, then tap Save.",
+    "editModal.codeInvalid":        "The code is wrong or expired.",
+    "editModal.codeFormat":         "Enter the 6-digit code.",
+    "editModal.phoneInvalid":       "Enter a valid phone number (05XXXXXXXX).",
+    "editModal.phoneTaken":         "This number is already used by another account.",
+    "editModal.rateLimited":        "Too many attempts. Please wait a moment and try again.",
+    "editModal.network":            "Connection problem. Please try again.",
+    "editModal.areasFailed":        "Could not load the regions list.",
+    "profile.loadFailed":           "Could not load your profile. Please refresh the page.",
+    "profile.deleteFailed":         "Could not delete your account. Please try again.",
     "editModal.saveFailed":         "Could not save your changes. Please try again.",
     "editModal.avatarInvalid":      "Please choose a PNG, JPG or WebP image up to 5MB.",
 
@@ -1494,7 +1505,7 @@ const translations = {
     "confirmLogout.action":  "تسجيل الخروج",
 
     "confirmDelete.title":   "حذف الحساب",
-    "confirmDelete.message": "هل أنت متأكد أنك تريد حذف حسابك نهائياً؟ لا يمكن التراجع عن هذا الإجراء.",
+    "confirmDelete.message": "هل أنت متأكد أنك تريد حذف حسابك؟ بتنمسح بياناتك الشخصية ولا يمكن التراجع، أما الأسعار والإعلانات والأماكن اللي نشرتها فبتضل.",
     "confirmDelete.action":  "حذف الحساب",
 
     "confirmModal.cancel": "إلغاء",
@@ -1508,6 +1519,17 @@ const translations = {
     "editModal.cancel":             "إلغاء",
     "editModal.save":               "حفظ التغييرات",
     "editModal.saved":              "تم حفظ التغييرات بنجاح",
+    "editModal.phoneCode":          "كود التحقق",
+    "editModal.codeSent":           "أرسلنا كود التحقق على الرقم الجديد عبر واتساب. أدخله ثم اضغط حفظ.",
+    "editModal.codeInvalid":        "الكود غير صحيح أو منتهي.",
+    "editModal.codeFormat":         "أدخل الكود المكوّن من 6 أرقام.",
+    "editModal.phoneInvalid":       "أدخل رقماً صحيحاً (05XXXXXXXX).",
+    "editModal.phoneTaken":         "هذا الرقم مستخدم في حساب آخر.",
+    "editModal.rateLimited":        "محاولات كثيرة، انتظر قليلاً ثم حاول مرة ثانية.",
+    "editModal.network":            "مشكلة بالاتصال، حاول مرة ثانية.",
+    "editModal.areasFailed":        "تعذّر تحميل قائمة المناطق.",
+    "profile.loadFailed":           "تعذّر تحميل بيانات حسابك، حدّث الصفحة.",
+    "profile.deleteFailed":         "تعذّر حذف الحساب، حاول مرة ثانية.",
     "editModal.saveFailed":         "تعذّر حفظ التغييرات، حاول مرة ثانية.",
     "editModal.avatarInvalid":      "اختر صورة PNG أو JPG أو WebP بحجم أقصاه 5MB.",
 

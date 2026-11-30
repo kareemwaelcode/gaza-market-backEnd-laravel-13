@@ -192,6 +192,14 @@ class AppServiceProvider extends ServiceProvider
         );
 
         RateLimiter::for(
+            'phone-change',
+            fn(Request $request) => [
+                Limit::perMinute(5)->by('phone-change:min:' . ($request->user()?->id ?? $request->ip())),
+                Limit::perHour(20)->by('phone-change:hour:' . ($request->user()?->id ?? $request->ip())),
+            ]
+        );
+
+        RateLimiter::for(
             'profile-avatar',
             fn(Request $request) =>
                 Limit::perMinute(10)
