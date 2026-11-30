@@ -149,7 +149,6 @@ Route::prefix('gazamarket/')->group(function() {
 });
 
 
-
 Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
     ->group(function () {
         Route::get('api/points', [ApiPointController::class, 'overview'])
