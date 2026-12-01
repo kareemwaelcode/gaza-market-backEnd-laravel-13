@@ -87,12 +87,12 @@ class HomeController extends Controller
 
     private function regions(): Collection
     {
-        return $this->cached('web:regions', fn () => Regions::orderBy('created_at', 'desc')->get());
+        return $this->cached('web:regions', fn () => Regions::ordered()->get());
     }
 
     private function areas(): Collection
     {
-        return $this->cached('web:areas', fn () => Area::orderBy('created_at', 'desc')->get());
+        return $this->cached('web:areas', fn () => Area::ordered()->get());
     }
 
     /**

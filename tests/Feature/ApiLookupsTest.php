@@ -27,7 +27,7 @@ class ApiLookupsTest extends TestCase
 
     private function regionNames(): array
     {
-        return collect($this->getJson('/api/regions')->assertOk()->json('data.data'))
+        return collect($this->getJson('/api/regions')->assertOk()->json('data'))
             ->pluck('region_name_en')->all();
     }
 
@@ -121,5 +121,19 @@ class ApiLookupsTest extends TestCase
         }
 
         $this->getJson('/api/regions')->assertStatus(429);
+    }
+
+    public function test_regions_index_returns_every_region_in_sort_order(): void
+    {
+        foreach (['F' => 6, 'E' => 5, 'D' => 4, 'C' => 3, 'B' => 2, 'A' => 1] as $name => $order) {
+            Regions::create([
+                'region_slug' => strtolower($name),
+                'region_name_en' => $name,
+                'region_name_ar' => $name,
+                'region_sort_order' => $order,
+            ]);
+        }
+
+        $this->assertSame(['A', 'B', 'C', 'D', 'E', 'F'], $this->regionNames());
     }
 }

@@ -26,7 +26,7 @@ class RegionController extends Controller implements HasMiddleware
 
     public function index(): JsonResponse
     {
-        $regions = ApiCache::lookup('regions', fn () => Regions::ordered()->paginate(5)->toArray());
+        $regions = ApiCache::lookup('regions', fn () => Regions::ordered()->get()->toArray(), paged: false);
 
         return response()->json([
             'status' => true,
