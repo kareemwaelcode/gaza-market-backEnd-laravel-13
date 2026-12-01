@@ -260,4 +260,4 @@
 <?php $__env->startSection('scripts'); ?>
 <script src="<?php echo e(asset('gazamarket/js/market-details.js')); ?>" defer></script>
 <?php $__env->stopSection(); ?>
-<?php echo $__env->make('gazamarket.master', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH C:\wamp64\www\gaza-market\resources\views/gazamarket/market-details.blade.php ENDPATH**/ ?>
+<?php echo $__env->make('gazamarket.master', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH C:\wamp64\www\gaza-market\resources\views\gazamarket\market-details.blade.php ENDPATH**/ ?>

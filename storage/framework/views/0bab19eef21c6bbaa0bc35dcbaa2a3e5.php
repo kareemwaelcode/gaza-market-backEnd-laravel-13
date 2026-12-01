@@ -69,4 +69,4 @@
 <?php $__env->startSection('scripts'); ?>
 
 <?php $__env->stopSection(); ?>
-<?php echo $__env->make('gazamarket.master', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH C:\wamp64\www\gaza-market\resources\views/gazamarket/index.blade.php ENDPATH**/ ?>
+<?php echo $__env->make('gazamarket.master', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH C:\wamp64\www\gaza-market\resources\views\gazamarket\index.blade.php ENDPATH**/ ?>

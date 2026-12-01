@@ -1,34 +1,9 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3o54scuLFSA2Ohs6oKpM60iCOJjwRLVPKqDg1Ot1xw8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="referrer" content="strict-origin-when-cross-origin">
-<title>طلبات الاشتراك — سوق غزة</title>
-<script src="../js/gm-core.js" defer></script>
-<script src="auth/auth-api.js" defer></script>
-<script src="auth/auth-guard.js" defer></script>
-<link rel="stylesheet" href="../css/user-dashboard.css">
-</head>
-<body data-page="subscription-requests">
-<script>(function(){try{if(localStorage.getItem('gaza-market-dashboard-theme')==='dark'){document.body.classList.add('dark-mode');}}catch(e){}})();</script>
+@extends('user-dashboard.master')
 
-  <div id="topnav-slot"></div>
+@section('title', 'طلبات الاشتراك')
+@section('page', 'subscription-requests')
 
-  <aside class="side-panel">
-    <div id="topbar-slot"></div>
-    <div id="sidebar-slot"></div>
-  </aside>
-
-  <div class="app-shell">
-    <main class="app-main">
-
-      <button class="mobile-menu-btn" data-action="open-sidebar" aria-label="فتح القائمة">
-        <i data-lucide="menu" class="icon"></i>
-      </button>
-
-      <div class="app-content">
+@section('content')
 
         <div class="page-head">
           <div>
@@ -66,23 +41,12 @@
           <div class="title">لا يوجد طلبات اشتراك حالياً</div>
           <div class="sub">راح تظهر هون أي طلبات اشتراك جديدة توصلك من صفحة مساحتك</div>
         </div>
+@endsection
 
-      </div>
-    </main>
-  </div>
-
+@section('slots')
   <div id="prices-edit-slot"></div>
-  <div id="services-edit-slot"></div>
+@endsection
 
-  <div id="mobile-nav-slot"></div>
-
-  <script src="../js/vendor/lucide.min.js" defer></script>
-  <script src="../js/add-store-api.js" defer></script>
-  <script src="../js/store-type-config.js" defer></script>
-  <script src="../js/dashboard/core.js" defer></script>
-  <script src="../js/dashboard/shell.js" defer></script>
-  <script src="../js/dashboard/page-runner.js" defer></script>
-  <script src="../js/dashboard/common.js" defer></script>
-  <script src="../js/dashboard/pages/subscribers.js" defer></script>
-</body>
-</html>
+@push('scripts')
+  <script src="{{ asset('gazaMarket/js/dashboard/pages/subscribers.js') }}" defer></script>
+@endpush

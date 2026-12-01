@@ -1,16 +1,9 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3o54scuLFSA2Ohs6oKpM60iCOJjwRLVPKqDg1Ot1xw8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="referrer" content="strict-origin-when-cross-origin">
-<title>كلمة مرور جديدة — سوق غزة</title>
-<link rel="stylesheet" href="../../css/user-dashboard.css">
-<link rel="stylesheet" href="auth.css">
-</head>
-<body data-page="reset-password">
+@extends('user-dashboard.auth-master')
 
+@section('title', 'كلمة مرور جديدة')
+@section('page', 'reset-password')
+
+@section('content')
   <button type="button" class="icon-btn auth-theme-toggle" data-action="toggle-theme" aria-label="التبديل إلى الوضع الليلي">
     <i data-lucide="moon" class="icon"></i>
   </button>
@@ -116,10 +109,4 @@
 
     </div>
   </main>
-
-  <script src="../../js/vendor/lucide.min.js" defer></script>
-  <script src="../../js/gm-core.js" defer></script>
-  <script src="auth-api.js" defer></script>
-  <script src="dashboard-auth.js" defer></script>
-</body>
-</html>
+@endsection
