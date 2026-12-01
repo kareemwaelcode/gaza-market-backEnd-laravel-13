@@ -55,51 +55,6 @@ class ProfilePageApiTest extends TestCase
             ->assertJsonPath('data.area', null);
     }
 
-    public function test_contributions_count_only_admin_accepted_items_of_the_user(): void
-    {
-        $lookups = $this->lookups();
-        $me = $this->makeUser();
-        $other = $this->makeUser();
-
-        $product = $this->makeProduct($lookups, $me, 'active');
-        $this->makeProduct($lookups, $me, 'pending');
-        $this->makeProduct($lookups, $me, 'hidden');
-
-        $this->makePrice($product, $lookups, $me, 'approved');
-        $this->makePrice($product, $lookups, $me, 'approved');
-        $this->makePrice($product, $lookups, $me, 'pending');
-        $this->makePrice($product, $lookups, $me, 'rejected');
-        $this->makePrice($product, $lookups, $me, 'flagged');
-
-        $this->makeListing($me, Listing::STATUS_APPROVED);
-        $this->makeListing($me, Listing::STATUS_SOLD);
-        $this->makeListing($me, Listing::STATUS_PENDING);
-        $this->makeListing($me, Listing::STATUS_REJECTED);
-
-        $this->makePlace($me, Place::STATUS_APPROVED);
-
-        // مساهمات مستخدم ثاني ما بتنعدّ
-        $this->makeProduct($lookups, $other, 'active');
-        $this->makeListing($other, Listing::STATUS_APPROVED);
-
-        // 1 منتج + 2 سعر + 2 إعلان (approved وsold) + 1 مكان
-        $this->actingAs($me)->getJson('/api/auth/me')
-            ->assertOk()
-            ->assertJsonPath('data.contributions', 6);
-
-        $this->actingAs($other)->getJson('/api/auth/me')
-            ->assertOk()
-            ->assertJsonPath('data.contributions', 2);
-    }
-
-    public function test_pending_place_is_not_counted(): void
-    {
-        $me = $this->makeUser();
-        $this->makePlace($me, Place::STATUS_PENDING);
-
-        $this->actingAs($me)->getJson('/api/auth/me')->assertJsonPath('data.contributions', 0);
-    }
-
     public function test_product_options_areas_carry_region_names_for_grouping(): void
     {
         $lookups = $this->lookups();
@@ -387,5 +342,14 @@ class ProfilePageApiTest extends TestCase
 
         // المناطق بتيجي من السيرفر، مش مكتوبة يدوياً
         $this->assertStringNotContainsString('data-value="DeirBalah"', $html);
+    }
+
+    public function test_profile_page_loads_its_script_and_has_a_correct_delete_confirmation(): void
+    {
+        $html = $this->get('/gazamarket/profile')->assertOk()->getContent();
+
+        $this->assertStringContainsString('gazamarket/js/profile.js', $html);
+        $this->assertStringContainsString('permanently delete your account', $html);
+        $this->assertStringNotContainsString('saved in the database', $html);
     }
 }

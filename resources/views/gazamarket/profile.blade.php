@@ -32,7 +32,7 @@
       </div>
       @endif
 
-       <div class="help-card mb-card">
+      <div class="help-card mb-card">
         <div class="help-card__title">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -125,7 +125,7 @@
               <div class="pf-settings__title" data-i18n="settings.title">Settings</div>
               <div class="pf-settings__list">
 
-                <div class="pf-settings-row pf-settings-static" id="settingsNotificationsRow">
+                <div class="pf-settings-row pf-settings-static">
                   <div class="pf-settings-label">
                     <span data-i18n="settings.notifications">Notifications</span>
                   </div>
@@ -134,7 +134,7 @@
                   </div>
                 </div>
 
-                <div class="pf-settings-row pf-settings-static" id="settingsSoundsRow">
+                <div class="pf-settings-row pf-settings-static">
                   <div class="pf-settings-label">
                     <span id="settingsSoundsLabel" data-i18n="settings.appSounds">App Sounds</span>
                   </div>
@@ -165,7 +165,7 @@
                     data-i18n-confirm-title="confirmDelete.title"
                     data-confirm-title="Delete Account"
                     data-i18n-confirm-message="confirmDelete.message"
-                    data-confirm-message="Your account will be permanently deleted. Any changes you made to your profile are saved in the database."
+                    data-confirm-message="Are you sure you want to permanently delete your account?"
                     data-i18n-confirm-action="confirmDelete.action"
                     data-confirm-action="Delete Account">
                   <div class="pf-settings-label">
@@ -237,7 +237,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>
         </div>
       </div>
-      <input type="file" id="modalAvatarInput" accept="image/png, image/jpeg, image/webp" style="display:none;">
+      <input type="file" id="modalAvatarInput" accept="image/png, image/jpeg, image/webp" hidden>
       <p class="upload-status" id="modalStatus" role="alert" aria-live="polite"></p>
 
       <div class="modal-form-group">
@@ -298,8 +298,6 @@
 </div>
 @endsection
 
-
 @section('scripts')
 <script src="{{ asset('gazamarket/js/profile.js') }}" defer></script>
-
 @endsection

@@ -46,8 +46,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     'modalName', 'modalPhone', 'modalRegion',
     'phoneCodeGroup', 'modalPhoneCode',
     'modalAvatarWrap', 'modalAvatarInput', 'modalAvatar',
-    'regionPicker', 'regionDropdown', 'regionCurrentBtn', 'regionCurrentText',
-    'settingsSoundsToggle'
+    'regionPicker', 'regionDropdown', 'regionCurrentBtn', 'regionCurrentText'
   ];
 
   const el = {};
@@ -73,9 +72,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     modalName: modalNameInput, modalPhone: modalPhoneInput, modalRegion: modalRegionInput,
     phoneCodeGroup, modalPhoneCode: modalPhoneCodeInput,
     modalAvatarWrap, modalAvatarInput, modalAvatar: modalAvatarEl,
-    regionPicker, regionDropdown, regionCurrentBtn, regionCurrentText,
-    settingsSoundsToggle
+    regionPicker, regionDropdown, regionCurrentBtn, regionCurrentText
   } = el;
+
+  // عناصر اختيارية: غيابها ما بوقف الصفحة
+  const pointsEl = document.getElementById('userPoints');
+  const joinDateEl = document.getElementById('userJoinDate');
+  const listingsCountEl = document.getElementById('userListingsCount');
+  const settingsSoundsToggle = document.getElementById('settingsSoundsToggle');
 
   const modalStatusEl = document.getElementById('modalStatus') || statusEl;
 
@@ -119,7 +123,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function setAvatarImage(target, src) {
     target.textContent = '';
-    if (typeof src !== 'string' || !/^(data:image\/|blob:|https?:\/\/|\/|assets\/)/i.test(src)) return false;
+    if (typeof src !== 'string' || !/^(data:image\/|blob:|https?:\/\/|\/(?!\/)|assets\/)/i.test(src)) return false;
     const img = document.createElement('img');
     img.src = src;
     img.alt = 'avatar';
@@ -138,14 +142,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       avatarEl.textContent = (user.name || '').trim().charAt(0).toUpperCase() || '؟';
     }
 
-    userRegionEl.removeAttribute('data-i18n');
     userRegionEl.textContent = user.area ? areaName(user.area) : '\u2014';
   }
 
   function renderUserStats(user) {
-    const pointsEl = document.getElementById('userPoints');
-    const joinDateEl = document.getElementById('userJoinDate');
-
     const toCount = value => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.floor(Number(value)) : 0);
 
     if (pointsEl) pointsEl.textContent = String(toCount(user.points));
@@ -157,8 +157,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function loadListingsCount() {
-    const countEl = document.getElementById('userListingsCount');
-    if (!countEl) return;
+    if (!listingsCountEl) return;
     try {
       const res = await fetch('/api/market/mine/count', {
         method: 'GET',
@@ -168,7 +167,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!res.ok) return;
       const json = await res.json();
       const total = Number(json && json.data && json.data.total);
-      countEl.textContent = String(Number.isFinite(total) && total > 0 ? Math.floor(total) : 0);
+      listingsCountEl.textContent = String(Number.isFinite(total) && total > 0 ? Math.floor(total) : 0);
     } catch (err) {
       console.warn('profile.js: failed to load listings count', err);
     }
@@ -291,7 +290,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const selected = areas.find(a => String(a.id) === String(value));
 
     regionCurrentText.removeAttribute('data-i18n');
-    regionCurrentText.textContent = selected ? areaName(selected) : t('editModal.regionPlaceholder', 'اختر منطقتك');
+    regionCurrentText.textContent = selected ? areaName(selected) : t('editModal.regionPlaceholder', 'Choose your region');
     regionCurrentText.classList.toggle('placeholder', !selected);
 
     regionDropdown.querySelectorAll('.region-option').forEach(opt => {
@@ -316,6 +315,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.addEventListener('click', e => {
     if (!regionPicker.contains(e.target)) closeRegionPicker();
+  });
+
+  // تبديل اللغة: نعيد رسم أسماء المناطق بدون refresh
+  document.addEventListener('languageChanged', () => {
+    renderUserData(currentUser);
+    if (areas.length) buildRegionDropdown();
+    setRegionValue(modalRegionInput.value);
   });
 
   // ------------------------------------------------------------------ مودال التعديل
@@ -387,10 +393,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (e.target === editModal) closeEditModal();
   });
 
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && editModal.classList.contains('open')) closeEditModal();
-  });
-
   modalAvatarWrap.addEventListener('click', () => modalAvatarInput.click());
 
   modalAvatarInput.addEventListener('change', () => {
@@ -421,12 +423,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function saveProfile() {
     const newName = modalNameInput.value.trim();
-    if (!newName) {
+    if (newName.length < 2 || newName.length > 45) {
+      setStatus(modalStatusEl, t('editModal.nameInvalid', 'Enter a name between 2 and 45 characters.'), 'error');
       modalNameInput.focus();
-      return;
-    }
-    if (newName.length > 45) {
-      setStatus(modalStatusEl, t('editModal.saveFailed', 'Could not save your changes. Please try again.'), 'error');
       return;
     }
 
@@ -555,13 +554,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const SOUNDS_STORAGE_KEY = 'appSoundsEnabled';
 
-  let savedSoundsSetting = null;
-  try { savedSoundsSetting = localStorage.getItem(SOUNDS_STORAGE_KEY); } catch (err) { }
-  settingsSoundsToggle.checked = savedSoundsSetting !== 'false';
+  if (settingsSoundsToggle) {
+    let savedSoundsSetting = null;
+    try { savedSoundsSetting = localStorage.getItem(SOUNDS_STORAGE_KEY); } catch (err) { }
+    settingsSoundsToggle.checked = savedSoundsSetting !== 'false';
 
-  settingsSoundsToggle.addEventListener('change', () => {
-    try { localStorage.setItem(SOUNDS_STORAGE_KEY, settingsSoundsToggle.checked ? 'true' : 'false'); } catch (err) { }
-  });
+    settingsSoundsToggle.addEventListener('change', () => {
+      try { localStorage.setItem(SOUNDS_STORAGE_KEY, settingsSoundsToggle.checked ? 'true' : 'false'); } catch (err) { }
+    });
+  }
 
   // ------------------------------------------------------------------ تأكيد الخروج والحذف
 
@@ -604,8 +605,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (e.target === confirmModal) closeConfirmModal();
   });
 
+  // Escape: يسكّر التأكيد أولاً، وإلا مودال التعديل
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && confirmModal.classList.contains('open')) closeConfirmModal();
+    if (e.key !== 'Escape') return;
+    if (confirmModal.classList.contains('open')) closeConfirmModal();
+    else if (editModal.classList.contains('open')) closeEditModal();
   });
 
   function bindConfirmRow(rowId, onConfirm) {

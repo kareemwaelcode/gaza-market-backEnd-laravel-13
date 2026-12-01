@@ -682,6 +682,7 @@ const translations = {
     "profile.deleteFailed":         "Could not delete your account. Please try again.",
     "editModal.saveFailed":         "Could not save your changes. Please try again.",
     "editModal.avatarInvalid":      "Please choose a PNG, JPG or WebP image up to 5MB.",
+    "editModal.nameInvalid":        "Enter a name between 2 and 45 characters.",
 
 
 
@@ -1532,8 +1533,7 @@ const translations = {
     "profile.deleteFailed":         "تعذّر حذف الحساب، حاول مرة ثانية.",
     "editModal.saveFailed":         "تعذّر حفظ التغييرات، حاول مرة ثانية.",
     "editModal.avatarInvalid":      "اختر صورة PNG أو JPG أو WebP بحجم أقصاه 5MB.",
-
-
+    "editModal.nameInvalid":        "اكتب اسماً من 2 إلى 45 حرفاً.",
 
     "places.title":             "أماكن",
     "places.subtitle":          "مطاعم وكافيهات وأكثر في أنحاء غزة",

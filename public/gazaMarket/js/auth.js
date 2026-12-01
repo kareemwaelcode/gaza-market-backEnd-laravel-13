@@ -119,8 +119,6 @@
       area: d.area === undefined ? undefined : d.area,
       createdAt: d.created_at || undefined,
       points: d.points_total === undefined ? undefined : Number(d.points_total) || 0,
-      // المساهمات بترجع من GET /me فقط (مش من ردود التعديل)
-      contributions: d.contributions === undefined ? undefined : Number(d.contributions) || 0,
     };
   }
 
@@ -228,7 +226,7 @@
       };
 
       // حقول بتيجي من السيرفر: ما بنكتب فوقها قيمة undefined (ردود التعديل ما فيها المساهمات)
-      ["areaId", "area", "createdAt", "points", "contributions"].forEach((key) => {
+      ["areaId", "area", "createdAt", "points"].forEach((key) => {
         if (user[key] !== undefined) merged[key] = user[key];
       });
 
