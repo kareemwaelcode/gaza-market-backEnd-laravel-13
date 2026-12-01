@@ -24,8 +24,6 @@ class MarketListingController extends Controller
 
     private const OWNER_PER_PAGE = 50;
 
-    private const VISIBLE_TO_OWNER = [Listing::STATUS_PENDING, Listing::STATUS_APPROVED];
-
     public function store(StoreListingRequest $request): JsonResponse
     {
         $user = $request->user();
@@ -71,8 +69,7 @@ class MarketListingController extends Controller
     public function count(Request $request): JsonResponse
     {
         $byStatus = Listing::query()
-            ->where('user_id', $request->user()->id)
-            ->whereIn('listing_status', self::VISIBLE_TO_OWNER)
+            ->visibleToOwner($request->user()->id)
             ->selectRaw('listing_status, COUNT(*) as aggregate')
             ->groupBy('listing_status')
             ->pluck('aggregate', 'listing_status');
@@ -326,8 +323,7 @@ class MarketListingController extends Controller
     private function ownerQuery(int $userId)
     {
         return Listing::query()
-            ->where('user_id', $userId)
-            ->whereIn('listing_status', self::VISIBLE_TO_OWNER)
+            ->visibleToOwner($userId)
             ->with(['area:id,area_slug,area_name_en,area_name_ar', 'category:id,listing_category_slug,listing_category_name_en,listing_category_name_ar', 'images']);
     }
 

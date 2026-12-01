@@ -42,8 +42,7 @@
             <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/>
           </svg>
         </div>
-                  <span data-i18n="help.title">How Can You Help?</span>
-
+          <span data-i18n="help.title">How Can You Help?</span>
         <p class="help-card__desc" data-i18n="help.desc">
           Help update local market prices! Add the prices you find to help others know the cost of basic food staples in the area.
         </p>
