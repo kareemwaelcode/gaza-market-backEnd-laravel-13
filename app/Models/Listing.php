@@ -99,6 +99,14 @@ class Listing extends Model
         return $query->where('listing_status', self::STATUS_PENDING);
     }
 
+    // إعلانات صاحبها: قيد المراجعة + المعتمدة فقط (مرفوض/مباع ما بيظهر)
+    public function scopeVisibleToOwner(Builder $query, int $userId): Builder
+    {
+        return $query
+            ->where('user_id', $userId)
+            ->whereIn('listing_status', [self::STATUS_PENDING, self::STATUS_APPROVED]);
+    }
+
     public function scopeLatestPublished(Builder $query): Builder
     {
         return $query->orderByDesc('listing_published_at')->orderByDesc('id');
