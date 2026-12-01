@@ -790,7 +790,7 @@
           <div class="add-listing-field">
             <label class="add-listing-label" for="listingWhatsapp" data-i18n="addListing.whatsapp">WhatsApp Number</label>
             <input type="tel" class="add-listing-input" id="listingWhatsapp" name="listingWhatsapp" autocomplete="tel"
-              data-i18n-placeholder="addListing.whatsappPlaceholder" placeholder="+972 5XX XXX XXX" />
+              data-i18n-placeholder="addListing.whatsappPlaceholder" placeholder="972 5XX XXX XXX" />
             <span class="gm-field-err" id="listingWhatsappErr" data-i18n="addListing.errPhoneInvalid">Enter a valid phone number</span>
           </div>
         </section>

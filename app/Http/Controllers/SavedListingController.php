@@ -20,7 +20,11 @@ class SavedListingController extends Controller
             ->join('saved_listings', 'saved_listings.listing_id', '=', 'listings.id')
             ->where('saved_listings.user_id', $request->user()->id)
             ->select('listings.*')
-            ->with(['area:id,area_name_ar,area_name_en', 'images'])
+            ->with([
+                'area:id,area_slug,area_name_ar,area_name_en',
+                'category:id,listing_category_slug,listing_category_name_ar,listing_category_name_en',
+                'images',
+            ])
             ->orderByDesc('saved_listings.saved_listing_created_at')
             ->orderByDesc('saved_listings.id')
             ->paginate(self::PER_PAGE);
@@ -32,12 +36,19 @@ class SavedListingController extends Controller
             'condition' => $listing->listing_condition,
             'price' => $listing->listing_price,
             'is_negotiable' => $listing->listing_is_negotiable,
+            'region' => $listing->area?->area_slug,
             'area' => $listing->area ? [
                 'name_ar' => $listing->area->area_name_ar,
                 'name_en' => $listing->area->area_name_en,
             ] : null,
+            'category' => $listing->category ? [
+                'slug' => $listing->category->listing_category_slug,
+                'name_ar' => $listing->category->listing_category_name_ar,
+                'name_en' => $listing->category->listing_category_name_en,
+            ] : null,
             'cover' => $listing->images->first()?->url,
             'published_at' => $listing->listing_published_at?->toJSON(),
+            'is_saved' => true,
         ])->values();
 
         return response()->json([
@@ -47,8 +58,21 @@ class SavedListingController extends Controller
                 'last_page' => $page->lastPage(),
                 'per_page' => $page->perPage(),
                 'total' => $page->total(),
+                'has_more' => $page->hasMorePages(),
             ],
         ]);
+    }
+
+    // أرقام كل إعلانات المستخدم المحفوظة: الفرونت بيعلّم فيها القلب بالـ feed والتفاصيل
+    public function ids(Request $request): JsonResponse
+    {
+        $ids = SavedListing::query()
+            ->where('user_id', $request->user()->id)
+            ->pluck('listing_id')
+            ->map(fn ($id) => (string) $id)
+            ->values();
+
+        return response()->json(['data' => $ids]);
     }
 
     // حفظ إعلان معتمد. القيد الفريد في الجدول هو الحماية الحقيقية من التكرار حتى مع طلبين متزامنين

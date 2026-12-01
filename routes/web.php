@@ -251,6 +251,7 @@ Route::middleware(['auth', 'active.user', 'throttle:saved-listings'])
     ->prefix('api/market')
     ->name('market.saved.')
     ->group(function () {
+        Route::get('saved/ids', [SavedListingController::class, 'ids'])->name('ids');   // <-- جديد
         Route::get('saved', [SavedListingController::class, 'index'])->name('index');
         Route::post('{listing}/save', [SavedListingController::class, 'store'])->where('listing', '[0-9]{1,18}')->name('store');
         Route::delete('{listing}/save', [SavedListingController::class, 'destroy'])->where('listing', '[0-9]{1,18}')->name('destroy');

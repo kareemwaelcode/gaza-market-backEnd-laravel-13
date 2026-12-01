@@ -32,8 +32,7 @@ const TRANSLATIONS = {
     "addListing.phone":            "رقم هاتف المعلن",
     "addListing.phonePlaceholder": "05XX XXX XXX",
     "addListing.whatsapp":         "رقم الواتساب",
-    "addListing.whatsappPlaceholder": "+972 5XX XXX XXX",
-    "addListing.cardPhoneTitle":   "رقم الهاتف",
+    "addListing.whatsappPlaceholder": "972 5XX XXX XXX",    "addListing.cardPhoneTitle":   "رقم الهاتف",
     "addListing.cardPhoneSub":     "سيستخدم المشترون هذا الرقم للتواصل معك",
     "addListing.errRequired":      "هذا الحقل مطلوب",
 

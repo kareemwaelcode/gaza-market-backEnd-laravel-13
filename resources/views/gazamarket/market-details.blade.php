@@ -198,6 +198,28 @@
   </div>
 </div>
 
+<div class="modal fade" id="marketConfirmModal" tabindex="-1" aria-labelledby="marketConfirmTitle" aria-hidden="true" role="dialog">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3 text-center">
+      <div class="mb-2">
+        <svg id="marketConfirmIconDelete" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden>
+          <path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+        </svg>
+        <svg id="marketConfirmIconSold" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden>
+          <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <h2 class="h5" id="marketConfirmTitle"></h2>
+      <p id="marketConfirmDesc" class="mb-3"></p>
+      <p id="marketConfirmErr" class="text-danger" role="alert" hidden></p>
+      <div class="d-flex gap-2 justify-content-center">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-i18n="marketDetails.cancel">إلغاء</button>
+        <button type="button" class="btn btn-primary" id="marketConfirmYes"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
 @php($mobileItems = array_values(array_filter($navItems, fn ($item) => $item['navigation_item_is_mobile'])))
 @php($half = (int) ceil(count($mobileItems) / 2))
 <nav class="bottom-nav" aria-label="Mobile navigation">

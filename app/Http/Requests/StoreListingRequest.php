@@ -18,6 +18,32 @@ class StoreListingRequest extends FormRequest
         return true;
     }
 
+    // رقم الواتساب بيوصل بأي شكل (972592194533 أو +972... أو 00972...) وبينحفظ دايمًا بصيغة +972...
+    protected function prepareForValidation(): void
+    {
+        $whatsapp = $this->input('listing_whatsapp');
+
+        if (is_string($whatsapp)) {
+            $this->merge(['listing_whatsapp' => self::normalizeWhatsapp($whatsapp)]);
+        }
+    }
+
+    public static function normalizeWhatsapp(string $value): ?string
+    {
+        $digits = preg_replace('/\D+/', '', $value) ?? '';
+
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+
+        // رقم محلي (يبدأ بصفر): بنتركه كما هو ليرفضه الـ regex
+        return str_starts_with($digits, '0') ? $value : '+'.$digits;
+    }
+
     public function rules(): array
     {
         return [

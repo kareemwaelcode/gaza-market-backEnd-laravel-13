@@ -825,7 +825,7 @@
   editBtn.addEventListener('click', openEdit);
   deleteBtn.addEventListener('click', function () { openConfirm('delete'); });
   soldBtn.addEventListener('click', function () { openConfirm('sold'); });
-  confirmYes.addEventListener('click', runConfirm);
+  if (confirmYes) confirmYes.addEventListener('click', runConfirm);
   if (confirmModal) {
     confirmModal.addEventListener('hidden.bs.modal', function () {
       confirmAction = null;

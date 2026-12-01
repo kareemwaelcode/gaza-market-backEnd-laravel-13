@@ -91,6 +91,14 @@ const text = value.trim();
 return (text.charAt(0) === "+" ? "+" : "") + text.replace(/\D/g, "");
 }
 
+// رقم الواتساب: بنضيف + تلقائيًا (972592194533 أو 970... أو 00972...)
+// الرقم المحلي اللي بيبدأ بصفر بنتركه كما هو ليرفضه الفحص
+function cleanWhatsapp(value) {
+const digits = cleanPhone(value).replace(/^\+/, "").replace(/^00/, "");
+if (!digits) return "";
+return digits.charAt(0) === "0" ? digits : "+" + digits;
+}
+
 function phoneValid(value) {
 return PHONE_RE.test(value);
 }
@@ -170,7 +178,7 @@ const phone = cleanPhone(src.phone);
 if (!phone) errors.phone = "required";
 else if (!phoneValid(phone)) errors.phone = "invalid";
 
-const whatsapp = cleanPhone(src.whatsapp);
+const whatsapp = cleanWhatsapp(src.whatsapp);
 if (whatsapp && !whatsappValid(whatsapp)) errors.whatsapp = "invalid";
 
 const images = Array.isArray(src.images) ? src.images : [];
@@ -453,15 +461,16 @@ const hit = options.areas.find((a) => a.code === code);
 return hit ? hit.slug : code;
 }
 
+// تاب المحفوظات بيروح على /market/saved، والباقي على الـ feed العام
 function apiFetchPage(p) {
 const query = new URLSearchParams();
+if (p.cursor) query.set("page", p.cursor);
+query.set("limit", String(p.limit));
+if (p.saved) return request("GET", "/market/saved?" + query.toString());
 if (p.region) query.set("region", areaSlugOfCode(p.region));
 if (p.category) query.set("category", p.category);
 if (p.condition) query.set("condition", p.condition);
 if (p.q) query.set("q", p.q);
-if (p.saved) query.set("saved", "1");
-if (p.cursor) query.set("page", p.cursor);
-query.set("limit", String(p.limit));
 return request("GET", "/market?" + query.toString());
 }
 
@@ -469,23 +478,21 @@ function apiFetchMine() {
 return request("GET", "/market/mine");
 }
 
+// الطلب العام وطلب "إعلاناتي" بيشتغلوا بنفس الوقت بدل ما يستنى واحد التاني
 async function apiFetchOne(id) {
 const path = encodeURIComponent(id);
-try {
-    return await request("GET", "/market/" + path);
-} catch (err) {
-    if (!err || err.code !== "not_found") throw err;
-    let own;
-    try {
-    own = await request("GET", "/market/mine/" + path);
-    } catch (ownErr) {
-    if (ownErr && (ownErr.code === "unauthorized" || ownErr.code === "not_found" || ownErr.code === "forbidden")) throw err;
-    throw ownErr;
-    }
-    const body = own && own.data && typeof own.data === "object" ? own.data : null;
-    if (!body) throw err;
-    return { data: Object.assign({}, body, { is_owner: true }) };
-}
+const settle = (p) => p.then((v) => ({ ok: true, v: v }), (e) => ({ ok: false, e: e }));
+const pubP = settle(request("GET", "/market/" + path));
+const ownP = currentUser() ? settle(request("GET", "/market/mine/" + path)) : Promise.resolve(null);
+
+const pub = await pubP;
+if (pub.ok) return pub.v;
+if (!pub.e || pub.e.code !== "not_found") throw pub.e;
+
+const own = await ownP;
+const body = own && own.ok && own.v && own.v.data && typeof own.v.data === "object" ? own.v.data : null;
+if (!body) throw pub.e;
+return { data: Object.assign({}, body, { is_owner: true }) };
 }
 
 function apiFetchSimilar(id, limit) {
@@ -623,11 +630,51 @@ function throwIfInvalid(check) {
 if (!check.valid) throw GMMarketError("validation", "Invalid listing", 422, check.errors);
 }
 
+// الإعلانات المحفوظة للمستخدم الحالي: بنجيبها مرة وحدة وبنعلّم فيها الـ feed والتفاصيل
+const savedIds = new Set();
+let savedIdsPromise = null;
+let savedIdsOwner = null;
+
+function loadSavedIds() {
+const user = currentUser();
+if (!user) {
+    savedIds.clear();
+    savedIdsPromise = null;
+    savedIdsOwner = null;
+    return Promise.resolve(savedIds);
+}
+if (savedIdsOwner !== user.phone) {
+    savedIds.clear();
+    savedIdsPromise = null;
+    savedIdsOwner = user.phone;
+}
+if (!savedIdsPromise) {
+    savedIdsPromise = request("GET", "/market/saved/ids")
+    .then((json) => {
+        savedIds.clear();
+        (json && Array.isArray(json.data) ? json.data : []).forEach((id) => savedIds.add(String(id)));
+        return savedIds;
+    })
+    .catch(() => {
+        savedIdsPromise = null;
+        return savedIds;
+    });
+}
+return savedIdsPromise;
+}
+
 async function fetchPage(params) {
 await loadOptions();
 const p = cleanParams(params);
 const json = await apiFetchPage(p);
-return normalizePage(json);
+const page = normalizePage(json);
+if (p.saved) {
+    page.items.forEach((i) => { i.is_saved = true; });
+} else {
+    await loadSavedIds();
+    page.items.forEach((i) => { i.is_saved = savedIds.has(i.listing_id); });
+}
+return page;
 }
 
 async function fetchMine() {
@@ -637,10 +684,12 @@ return normalizeList(json);
 }
 
 async function fetchOne(id) {
-await loadOptions();
 const cleaned = cleanId(id);
-const json = await apiFetchOne(cleaned);
-return normalizeSingle(json);
+const results = await Promise.all([loadOptions(), apiFetchOne(cleaned)]);
+const item = normalizeSingle(results[1]);
+await loadSavedIds();
+item.is_saved = savedIds.has(item.listing_id);
+return item;
 }
 
 async function fetchSimilar(id, limit) {
@@ -680,7 +729,10 @@ return true;
 async function setSaved(id, saved) {
 const cleaned = cleanId(id);
 const json = await apiSetSaved(cleaned, !!saved);
-return normalizeSaved(json);
+const result = normalizeSaved(json);
+if (result.saved) savedIds.add(cleaned);
+else savedIds.delete(cleaned);
+return result;
 }
 
 const warmCategories = () => { loadCategories(); };
