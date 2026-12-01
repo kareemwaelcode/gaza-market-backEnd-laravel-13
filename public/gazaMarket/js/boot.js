@@ -7,14 +7,6 @@
     user: 'user'
   });
 
-  if (!window.GM_ENV) {
-    if (window.console) console.error('[GM] gm-core.js is missing; mock mode is disabled.');
-    window.GM_ENV = Object.freeze({
-      isLocalDevHost: function () { return false; },
-      isMockAllowed: function () { return false; }
-    });
-  }
-
   try {
     localStorage.removeItem('gm_token');
   } catch (e) {}

@@ -2,7 +2,6 @@
 
 (function () {
 const DEFAULTS = {
-USE_MOCK: true,
 API_BASE: '/api',
 TIMEOUT_MS: 15000,
 CREDENTIALS: 'same-origin',
@@ -10,7 +9,6 @@ RETRY: 1,
 };
 
 const CONFIG = Object.assign({}, DEFAULTS, window.GM_CONFIG || {});
-const USE_MOCK = window.GM_ENV.isMockAllowed();
 const API_BASE = String(CONFIG.API_BASE).replace(/\/+$/, '');
 
 const CACHE_KEY = 'gm_places_cache_v6';
@@ -34,8 +32,6 @@ const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const SLUG_RE = /^[a-z0-9-]{1,80}$/i;
 const SUB_MAX_DAYS = 60;
 const SUB_DURATIONS = ['day', 'week', 'month'];
-const SUB_STORAGE_KEY = 'gmDashboardSubscriptionRequests:workspace';
-const SUB_STORAGE_MAX = 200;
 const TIME_RE = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 const SERVICE_ID_RE = /^[a-z][a-z_]{0,31}$/;
 
@@ -117,14 +113,6 @@ try {
 
 function delay(ms) {
 return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function getTestMode() {
-try {
-    return new URLSearchParams(window.location.search).get('gm_test') || '';
-} catch (err) {
-    return '';
-}
 }
 
 function safeImageUrl(value) {
@@ -317,133 +305,10 @@ query.set('limit', String(params.limit));
 return requestWithRetry('/places?' + query.toString());
 }
 
-const MOCK_PLACES = [
-{ id: 1, slug: 'batikha', name_ar: 'بطيخة', name_en: 'Batikha', type: 'restaurant', region: 'Nuseirat', address_ar: 'مفترق ابو صرار', address_en: 'Abu Sarar Junction', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000001', has_menu: true },
-{ id: 2, slug: 'al-asema', name_ar: 'العاصمة', name_en: 'Al Asema', type: 'cafe', region: 'Nuseirat', address_ar: 'بجانب مجمع الرازي الطبي', address_en: 'Next to Al-Razi Medical Complex', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000002', has_menu: true },
-{ id: 3, slug: 'roof-cafe', name_ar: 'الرووف', name_en: 'Roof Cafe', type: 'restaurant', region: 'Nuseirat', address: 'الشارع الرئيسي', image_url: null, is_open: false, whatsapp: '972590000003', has_menu: true },
-{ id: 4, slug: 'jeneen', name_ar: 'جنين', name_en: 'Jeneen', type: 'restaurant', region: 'DeirBalah', address: 'وسط المدينة', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000004', has_menu: true },
-{ id: 5, slug: 'sama-cafe', name_ar: 'سما كافيه', name_en: 'Sama Cafe', type: 'cafe', region: 'DeirBalah', address: 'قرب الكورنيش', image_url: null, is_open: false, whatsapp: '972590000005', has_menu: true },
-{ id: 6, slug: 'saada-shafout', name_ar: 'السعادة شفاعوط', name_en: "Al-Sa'ada Shaf'out", type: 'restaurant-cafe', region: 'Nuseirat', address: 'مفترق النصيرات', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000006', has_menu: true },
-{ id: 7, slug: 'bahr-restaurant', name_ar: 'مطعم البحر', name_en: 'Al Bahr Restaurant', type: 'restaurant', region: 'Alrimal', address: 'شارع الوحدة', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000007', has_menu: true },
-{ id: 8, slug: 'qahwa-w-kteb', name_ar: 'قهوة وكتاب', name_en: 'Coffee & Books', type: 'cafe', region: 'Alrimal', address: 'قرب الجامعة', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000008', has_menu: true },
-{ id: 9, slug: 'tal-hawa-grill', name_ar: 'مشويات تل الهوا', name_en: 'Tal Al-Hawa Grill', type: 'restaurant', region: 'TalHawa', address: 'الشارع العام', image_url: null, is_open: false, whatsapp: '972590000009', has_menu: false },
-{ id: 10, slug: 'khan-yunis-mandi', name_ar: 'مندي خان يونس', name_en: 'Khan Yunis Mandi', type: 'restaurant', region: 'KhanYunis', address: 'قرب دوار الأمم', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000010', has_menu: true },
-{ id: 11, slug: 'rafah-sweets', name_ar: 'حلويات رفح', name_en: 'Rafah Sweets', type: 'cafe', region: 'Rafah', address: 'السوق القديم', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000011', has_menu: true },
-{ id: 12, slug: 'mawasi-kitchen', name_ar: 'مطبخ المواصي', name_en: 'Mawasi Kitchen', type: 'restaurant-cafe', region: 'MawasiKhanYunis', address: 'شارع البحر', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000012', has_menu: true },
-{ id: 13, slug: 'jabalia-shawarma', name_ar: 'شاورما جباليا', name_en: 'Jabalia Shawarma', type: 'restaurant', region: 'Jabalia', address: 'دوار الصفطاوي', image_url: null, is_open: false, whatsapp: '972590000013', has_menu: false },
-{ id: 14, slug: 'beit-lahia-cafe', name_ar: 'كافيه بيت لاهيا', name_en: 'Beit Lahia Cafe', type: 'cafe', region: 'BeitLahia', address: 'الشارع الرئيسي', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000014', has_menu: true },
-{ id: 15, slug: 'work-corner', name_ar: 'ركن العمل', name_en: 'Work Corner', type: 'workspace', region: 'Alrimal', address: 'قرب الجامعة', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000015', has_menu: false },
-{ id: 18, slug: 'vibe-hub', name_ar: 'فايب هب', name_en: 'Vibe Hub', type: 'workspace', region: 'Alrimal', address_ar: 'عمارة كاظم، الطابق الثاني', address_en: 'Kazem Building, 2nd floor', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000018', has_menu: false },
-{ id: 17, slug: 'al-nour-clothes', name_ar: 'ملابس النور', name_en: 'Al Nour Clothing', type: 'store', category_ar: 'ملابس', category_en: 'Clothing', region: 'KhanYunis', address_ar: 'السوق الرئيسي', address_en: 'Main Market', image_url: null, is_open: true, whatsapp: '972590000017', has_menu: false },
-{ id: 19, slug: 'al-shifa-clinic', name_ar: 'عيادة الشفاء', name_en: 'Al Shifa Clinic', type: 'store', category_ar: 'عيادة وطب', category_en: 'Clinic & Medicine', region: 'KhanYunis', address_ar: 'شارع الجلاء', address_en: 'Al Jalaa Street', image_url: 'assets/img/demo.webp', is_open: true, whatsapp: '972590000019', has_menu: false },
-{ id: 16, slug: 'al-amal-market', name_ar: 'سوبرماركت الأمل', name_en: 'Al Amal Supermarket', type: 'store', category_ar: 'سوبرماركت', category_en: 'Supermarket', region: 'Nuseirat', address: 'الشارع الرئيسي', image_url: 'assets/img/demo.webp', is_open: false, whatsapp: '972590000016', has_menu: false },
-];
-
-const MENU_FREE_LIMITS = { categories: 5, items: 10 };
 const MENU_ATTR_KEYS = ['unit', 'brand', 'size', 'color', 'season', 'age_group', 'gender'];
 const MENU_ATTR_MAX = 8;
 const MENU_ATTR_VALUE_MAX = 40;
 const MENU_DETAILS_MAX = 160;
-
-function mockItemImage() {
-return 'assets/img/demo.webp';
-}
-
-function mockMenu(plan, groups) {
-const categories = [];
-const items = [];
-groups.forEach((group, gi) => {
-    const categoryId = 'c' + (gi + 1);
-    categories.push({ id: categoryId, name: group[0] });
-    group[1].forEach((row, ri) => {
-    const extra = row[4] || {};
-    items.push({ id: categoryId + '-' + (ri + 1), categoryId, name: row[0], price: row[1], image: extra.noImage === true ? null : mockItemImage(), available: row[2] !== false, discount: row[3] === true, details: extra.details || '', attributes: extra.attributes || [] });
-    });
-});
-return { plan, categories, items };
-}
-
-const MOCK_MENUS = {
-'jeneen': mockMenu('paid', [
-    ['الشاورما (دجاج)', [['أساور العروس', 50], ['المنظوم أفندي', 50], ['المنظومة خانم', 45], ['حمص بالشاورما', 40], ['شاورما اسطنبولي', 45], ['شاورما سوري', 45], ['شاورما صاروخ', 50], ['صفيحة شاورما', 50], ['فتة شاورما', 45], ['فرشوحة دبل', 32], ['فرشوحة دبل دبل', 38], ['فرشوحة دبل لحمة', 37], ['فرشوحة عادي', 30]]],
-    ['البيتزا', [['بيتزا خضار', 25], ['بيتزا ذرة', 25], ['بيتزا شاورما', 50], ['بيتزا مارغريتا', 20], ['بيتزا مشروم', 25], ['شطورة', 55, false]]],
-    ['السلطات', [['بطاطا', 10], ['ذرة بالمايونيز', 10], ['سلطة تركية', 10], ['كريم ثوم', 10], ['كول سلو', 10], ['ملفوف أحمر', 10]]],
-    ['الحلويات', [['آيس كيك', 15], ['براونيز', 15], ['بفاريا', 15], ['تشيز كيك بأنواعه', 15], ['تيراميسو', 15], ['حلاوة الجبن', 15], ['كيك بأنواعه', 12], ['مفروكة بالقشطة', 15], ['موس شوكليت', 15]]],
-    ['العصائر', [['أفوكادو بالقشطة والمكسرات', 20], ['أناناس', 12], ['برتقال', 12], ['كوكتيل فواكه', 15], ['ليمون بالنعناع', 12]]],
-    ['المشروبات الساخنة', [['قهوة', 7], ['نسكافيه', 7]]],
-]),
-'al-asema': mockMenu('free', [
-    ['المشروبات الساخنة', [['إسبريسو', 8], ['أمريكانو', 9], ['كابتشينو', 12], ['لاتيه', 13], ['شاي', 5]]],
-    ['المشروبات الباردة', [['آيس لاتيه', 14], ['آيس موكا', 15], ['فرابيه', 16]]],
-    ['العصائر', [['برتقال', 10], ['ليمون بالنعناع', 10], ['فراولة', 12]]],
-    ['الحلويات', [['كيك شوكولاتة', 14], ['تشيز كيك', 15], ['وافل', 16]]],
-    ['الساندويتشات', [['ساندويتش جبنة', 12], ['ساندويتش دجاج', 15]]],
-    ['الأراجيل', [['أرجيلة تفاحتين', 25], ['أرجيلة نعنع', 25]]],
-]),
-'al-amal-market': mockMenu('paid', [
-    ['فواكه', [['خوخ', 16], ['بطيخ', 7], ['شمام', 8, true, true], ['انجاص', 15], ['كيوي', 16], ['ليمون', 9], ['أفوكادو', 12]]],
-    ['تسالي', [['شيبس تاكس', 3], ['كراكر مالح', 1.5, true, true], ['شيبس جبنة', 2], ['شيبس قرطيس', 3], ['شيبس ستاكس', 8], ['شيبس بونكي', 3, false]]],
-    ['مخللات', [['مخلل خيار مواسم 1 كغ', 16], ['فلفل أحمر 660 غ', 18], ['فلفل أحمر 350 غ', 10, true, true], ['فلفل أصفر 660 غ', 12]]],
-]),
-'al-shifa-clinic': mockMenu('paid', [
-    ['الخدمات المتاحة', [['كشفية', null], ['تحاليل مخبرية', null], ['أشعة', null], ['تطعيمات', null]]],
-]),
-'al-nour-clothes': mockMenu('free', [
-    ['قمصان', [
-    ['قميص قطن رجالي', 60, true, false, { details: 'قطن 100% بقصة عادية', attributes: [{ key: 'brand', value: 'النور' }, { key: 'size', value: 'M - XL' }, { key: 'color', value: 'أبيض' }, { key: 'season', value: 'صيفي' }] }],
-    ['قميص كلاسيك', 85, true, true, { details: 'قماش ناعم مناسب للدوام والمناسبات', attributes: [{ key: 'brand', value: 'النور' }, { key: 'size', value: 'L - XXL' }, { key: 'color', value: 'سماوي' }] }],
-    ]],
-    ['بناطيل', [
-    ['بنطلون جينز', 90, true, false, { details: 'جينز مرن بقصة مستقيمة', attributes: [{ key: 'brand', value: 'دنم برو' }, { key: 'size', value: '30 - 38' }, { key: 'color', value: 'أزرق غامق' }] }],
-    ['بنطلون قماش', 75, false, false, { details: 'قماش قطني خفيف', attributes: [{ key: 'size', value: '32 - 40' }, { key: 'color', value: 'رمادي' }, { key: 'season', value: 'صيفي' }] }],
-    ]],
-    ['ملابس أطفال', [
-    ['بيجامة أطفال', 35, true, false, { details: 'قطن ناعم بدون خياطات خشنة', attributes: [{ key: 'size', value: '4 - 8' }, { key: 'age_group', value: '2 - 6 سنوات' }, { key: 'color', value: 'أزرق' }] }],
-    ['طقم أطفال صيفي', 45, true, true, { attributes: [{ key: 'age_group', value: '1 - 4 سنوات' }, { key: 'season', value: 'صيفي' }], noImage: true }],
-    ]],
-    ['أحذية', [
-    ['حذاء رياضي', 120, true, false, { details: 'نعل طبي مريح للمشي', attributes: [{ key: 'brand', value: 'سبورت لاين' }, { key: 'size', value: '40 - 45' }, { key: 'color', value: 'أسود' }] }],
-    ['صندل جلد', 65, true, false, { attributes: [{ key: 'size', value: '39 - 44' }, { key: 'color', value: 'بني' }, { key: 'season', value: 'صيفي' }] }],
-    ]],
-    ['جاكيتات', [
-    ['جاكيت شتوي', 150, true, true, { details: 'بطانة داخلية دافئة ومقاوم للمطر', attributes: [{ key: 'brand', value: 'النور' }, { key: 'size', value: 'M - XXL' }, { key: 'color', value: 'كحلي' }, { key: 'season', value: 'شتوي' }] }],
-    ['جاكيت جلد', 220, true, false, { attributes: [{ key: 'size', value: 'L - XL' }, { key: 'color', value: 'أسود' }, { key: 'season', value: 'شتوي' }] }],
-    ]],
-]),
-'saada-shafout': mockMenu('paid', [
-    ['الوجبات', [['شفاعوط بالدجاج', 28], ['شفاعوط باللحمة', 32], ['وجبة عائلية', 90]]],
-    ['المشروبات', [['قهوة عربية', 6], ['شاي بالنعناع', 5], ['عصير ليمون', 10]]],
-]),
-};
-
-function mockApplyPlan(menu) {
-if (menu.plan === 'paid') return menu;
-const categories = menu.categories.slice(0, MENU_FREE_LIMITS.categories);
-const kept = new Set(categories.map((c) => c.id));
-const items = menu.items
-    .filter((it) => it.categoryId === null || kept.has(it.categoryId))
-    .slice(0, MENU_FREE_LIMITS.items);
-return { plan: menu.plan, categories, items };
-}
-
-async function mockGetPlace(slug) {
-const mode = getTestMode();
-await delay(mode === 'slow' ? 2500 : 250);
-if (mode === 'error') throw GMPlacesError('server', 'Mock server error', 500);
-const raw = MOCK_PLACES.find((p) => p.slug === slug);
-if (!raw) throw GMPlacesError('not_found', 'Place not found', 404);
-return { data: Object.assign({ phone: raw.whatsapp }, raw, mode === 'closed' ? { booking_available: false } : {}) };
-}
-
-async function mockGetMenu(slug) {
-const mode = getTestMode();
-await delay(mode === 'slow' ? 2500 : 250);
-if (mode === 'error') throw GMPlacesError('server', 'Mock server error', 500);
-const menu = MOCK_MENUS[slug];
-if (!menu || mode === 'empty') return { data: { categories: [], items: [] } };
-const visible = mockApplyPlan(menu);
-return { data: { categories: visible.categories, items: visible.items } };
-}
 
 function cleanMenuText(value, max) {
 if (typeof value === 'number' && isFinite(value)) value = String(value);
@@ -500,8 +365,6 @@ const detailCache = new Map();
 const detailInflight = new Map();
 
 function memoDetail(key, loader) {
-if (USE_MOCK && getTestMode()) return loader();
-
 const hit = detailCache.get(key);
 if (hit && Date.now() - hit.savedAt < DETAIL_TTL_MS) return Promise.resolve(hit.json);
 
@@ -526,7 +389,7 @@ return typeof slug === 'string' && SLUG_RE.test(slug) ? slug : '';
 async function getPlace(slug) {
 const clean = safeSlug(slug);
 if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
-const json = await memoDetail('place:' + clean, () => (USE_MOCK ? mockGetPlace(clean) : requestWithRetry('/places/' + encodeURIComponent(clean))));
+const json = await memoDetail('place:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean)));
 const place = normalizePlace(json && json.data);
 if (!place) throw GMPlacesError('invalid_response', 'Invalid place response');
 return place;
@@ -535,47 +398,8 @@ return place;
 async function getMenu(slug) {
 const clean = safeSlug(slug);
 if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
-const json = await memoDetail('menu:' + clean, () => (USE_MOCK ? mockGetMenu(clean) : requestWithRetry('/places/' + encodeURIComponent(clean) + '/menu')));
+const json = await memoDetail('menu:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/menu'));
 return normalizeMenu(json);
-}
-
-const MOCK_TABLES = {
-'jeneen': [
-    { id: 'jn-1', name: 'طاولة 1', seats: 2, status: 'available' },
-    { id: 'jn-2', name: 'طاولة 2', seats: 4, status: 'available' },
-    { id: 'jn-3', name: 'طاولة 3', seats: 4, status: 'occupied' },
-    { id: 'jn-4', name: 'طاولة 4', seats: 6, status: 'available' },
-    { id: 'jn-5', name: 'طاولة VIP', seats: 8, status: 'available' },
-],
-'al-asema': [
-    { id: 'as-1', name: 'طاولة 1', seats: 2, status: 'available' },
-    { id: 'as-2', name: 'طاولة 2', seats: 4, status: 'available' },
-    { id: 'as-3', name: 'الجلسة الخارجية', seats: 6, status: 'available' },
-],
-'saada-shafout': [
-    { id: 'sa-1', name: 'طاولة 1', seats: 4, status: 'available' },
-    { id: 'sa-2', name: 'طاولة 2', seats: 4, status: 'occupied' },
-],
-};
-
-async function mockGetTables(slug) {
-const mode = getTestMode();
-await delay(mode === 'slow' ? 2500 : 300);
-if (mode === 'error') throw GMPlacesError('server', 'Mock server error', 500);
-return { data: MOCK_TABLES[slug] || [] };
-}
-
-async function mockSubmitReservation(slug, payload) {
-const mode = getTestMode();
-await delay(mode === 'slow' ? 2500 : 700);
-if (mode === 'error') throw GMPlacesError('server', 'Mock server error', 500);
-if (mode === 'limit') throw GMPlacesError('forbidden', 'Plan limit reached', 403, null, 'plan_limit_reached');
-if (mode === 'invalid') {
-    throw GMPlacesError('validation', 'Invalid reservation', 422, normalizeServerErrors({ name: 'book.errName', whatsapp: 'book.errWhatsapp', peopleCount: 'book.errPeople' }));
-}
-const table = (MOCK_TABLES[slug] || []).find((t) => t.id === payload.tableId);
-if (mode === 'taken' || !table || table.status === 'occupied') throw GMPlacesError('conflict', 'Table is not available', 409, null, 'table_unavailable');
-return { data: { id: 'mock-' + Date.now().toString(36), status: 'pending' } };
 }
 
 function normalizeTables(json) {
@@ -702,7 +526,7 @@ return {
 async function getTables(slug) {
 const clean = safeSlug(slug);
 if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
-const json = await memoDetail('tables:' + clean, () => (USE_MOCK ? mockGetTables(clean) : requestWithRetry('/places/' + encodeURIComponent(clean) + '/tables')));
+const json = await memoDetail('tables:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/tables'));
 return normalizeTables(json);
 }
 
@@ -712,9 +536,7 @@ if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
 const result = validateReservation(raw);
 if (result.errors) throw GMPlacesError('validation', 'Invalid reservation', 422, result.errors);
 try {
-    const json = USE_MOCK
-    ? await mockSubmitReservation(clean, result.payload)
-    : await request('/places/' + encodeURIComponent(clean) + '/reservations', { method: 'POST', body: result.payload });
+    const json = await request('/places/' + encodeURIComponent(clean) + '/reservations', { method: 'POST', body: result.payload });
     const data = json && json.data;
     return { id: data && data.id !== undefined && data.id !== null ? String(data.id) : '', status: 'pending' };
 } catch (err) {
@@ -723,54 +545,6 @@ try {
 } finally {
     detailCache.delete('tables:' + clean);
 }
-}
-
-const MOCK_WORKSPACES = {
-'vibe-hub': {
-    plan: 'paid',
-    pricesHours: { priceHour: 5, priceHalfDay: 20, priceFullDay: 35, priceWeek: 150, priceMonth: 500, openTime: '08:00', closeTime: '20:00', seatsTotal: 100, seatsAvailable: 42 },
-    services: {
-    drinks: { enabled: true, details: 'موجود كافي كورنر بأسعار رمزية جدا' },
-    electricity: { enabled: true, details: 'متواصلة دون انقطاع أبدا' },
-    printing: { enabled: true, details: 'طباعة باسعار رمزية' },
-    wifi: { enabled: true, details: 'انترنت فائق السرعة' },
-    screens: { enabled: true, details: 'موجود في قاعات الاجتماعات' },
-    private_rooms: { enabled: true, details: 'غرف منفصلة من شخص الى 8 اشخاص' },
-    },
-},
-'work-corner': {
-    plan: 'free',
-    pricesHours: { priceHour: 4, priceHalfDay: null, priceFullDay: 25, priceWeek: null, priceMonth: 300, openTime: '09:00', closeTime: '21:00', seatsTotal: 30, seatsAvailable: 10 },
-    services: {
-    wifi: { enabled: true, details: '' },
-    electricity: { enabled: true, details: '' },
-    printing: { enabled: false, details: '' },
-    },
-},
-};
-
-const MOCK_OWNER_PLAN_KEY = 'gm-store-plan';
-
-function mockWorkspacePlan(slug) {
-if (slug === window.GM_ENV.mockOwnerSlug) {
-    try {
-    return localStorage.getItem(MOCK_OWNER_PLAN_KEY) === 'paid' ? 'paid' : 'free';
-    } catch (err) {
-    return 'free';
-    }
-}
-const ws = MOCK_WORKSPACES[slug];
-return ws && ws.plan === 'paid' ? 'paid' : 'free';
-}
-
-async function mockGetWorkspace(slug) {
-const mode = getTestMode();
-await delay(mode === 'slow' ? 2500 : 250);
-if (mode === 'error') throw GMPlacesError('server', 'Mock server error', 500);
-const ws = MOCK_WORKSPACES[slug];
-const plan = mockWorkspacePlan(slug);
-if (!ws || mode === 'empty') return { data: { plan: plan, pricesHours: {}, services: {} } };
-return { data: Object.assign({}, ws, { plan: plan }) };
 }
 
 function optionalNumber(value) {
@@ -813,7 +587,7 @@ return {
 async function getWorkspace(slug) {
 const clean = safeSlug(slug);
 if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
-const json = await memoDetail('workspace:' + clean, () => (USE_MOCK ? mockGetWorkspace(clean) : requestWithRetry('/places/' + encodeURIComponent(clean) + '/workspace')));
+const json = await memoDetail('workspace:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/workspace'));
 return normalizeWorkspace(json);
 }
 
@@ -863,80 +637,14 @@ return {
 };
 }
 
-function mockSaveSubscriptionRequest(slug, payload) {
-try {
-    const raw = localStorage.getItem(SUB_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    const list = Array.isArray(parsed) ? parsed : [];
-    const record = {
-    id: window.GM_ID.generate('req'),
-    slug: slug,
-    name: payload.name,
-    countryCode: payload.countryCode,
-    whatsapp: payload.whatsapp,
-    duration: payload.duration,
-    startDate: payload.startDate,
-    note: payload.note,
-    createdAt: Date.now(),
-    };
-    list.unshift(record);
-    localStorage.setItem(SUB_STORAGE_KEY, JSON.stringify(list.slice(0, SUB_STORAGE_MAX)));
-    return record.id;
-} catch (err) {
-    throw GMPlacesError('server', 'Could not save the mock request', 500);
-}
-}
-
-async function mockSubmitSubscriptionRequest(slug, payload) {
-const mode = getTestMode();
-await delay(mode === 'slow' ? 2500 : 700);
-if (mode === 'error') throw GMPlacesError('server', 'Mock server error', 500);
-if (mode === 'limit' || mockWorkspacePlan(slug) !== 'paid') {
-    throw GMPlacesError('forbidden', 'Plan does not allow requests', 403, null, 'plan_not_allowed');
-}
-return { data: { id: mockSaveSubscriptionRequest(slug, payload), status: 'pending' } };
-}
-
 async function submitSubscriptionRequest(slug, raw) {
 const clean = safeSlug(slug);
 if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
 const result = validateSubscriptionRequest(raw);
 if (result.errors) throw GMPlacesError('validation', 'Invalid subscription request', 422, result.errors);
-const json = USE_MOCK
-    ? await mockSubmitSubscriptionRequest(clean, result.payload)
-    : await request('/places/' + encodeURIComponent(clean) + '/subscription-requests', { method: 'POST', body: result.payload });
+const json = await request('/places/' + encodeURIComponent(clean) + '/subscription-requests', { method: 'POST', body: result.payload });
 const data = json && json.data;
 return { id: data && data.id !== undefined && data.id !== null ? String(data.id) : '', status: 'pending' };
-}
-
-function mockMatches(place, params) {
-if (params.type) {
-    const t = params.type;
-    const ok = t === place.type || (place.type === 'restaurant-cafe' && (t === 'restaurant' || t === 'cafe'));
-    if (!ok) return false;
-}
-if (params.region && place.region !== params.region) return false;
-if (params.open && !place.is_open) return false;
-return true;
-}
-
-async function mockFetchPage(params) {
-const mode = getTestMode();
-await delay(mode === 'slow' ? 2500 : 350);
-if (mode === 'error') throw GMPlacesError('server', 'Mock server error', 500);
-if (mode === 'empty') return { data: [], next_cursor: null, has_more: false, total: 0 };
-
-const rows = MOCK_PLACES.filter((p) => mockMatches(p, params));
-const offset = params.cursor ? Math.max(0, Number(params.cursor) || 0) : 0;
-const pageRows = rows.slice(offset, offset + params.limit);
-const hasMore = offset + params.limit < rows.length;
-
-return {
-    data: pageRows,
-    next_cursor: hasMore ? String(offset + params.limit) : null,
-    has_more: hasMore,
-    total: rows.length,
-};
 }
 
 const memory = new Map();
@@ -1013,7 +721,6 @@ if (firstPage) writePersisted(key, page);
 }
 
 function peekPage(params) {
-if (USE_MOCK && getTestMode()) return null;
 const clean = cleanParams(params);
 const hit = lookup(pageKey(clean), !clean.cursor);
 if (!hit || Date.now() - hit.savedAt > STALE_MS) return null;
@@ -1041,31 +748,28 @@ const opts = options || {};
 const clean = cleanParams(params);
 const key = pageKey(clean);
 const firstPage = !clean.cursor;
-const bypass = USE_MOCK && !!getTestMode();
 
-if (!bypass && !opts.refresh) {
+if (!opts.refresh) {
     const hit = lookup(key, firstPage);
     if (hit && Date.now() - hit.savedAt < FRESH_MS) return hit.page;
 }
 
-let pending = bypass ? null : inflight.get(key);
+let pending = inflight.get(key);
 if (!pending) {
-    pending = (USE_MOCK ? mockFetchPage(clean) : apiFetchPage(clean)).then((json) => {
+    pending = apiFetchPage(clean).then((json) => {
     const page = normalizePage(json);
-    if (!bypass) remember(key, page, firstPage);
+    remember(key, page, firstPage);
     return page;
     });
-    if (!bypass) {
     inflight.set(key, pending);
     const done = () => { inflight.delete(key); };
     pending.then(done, done);
-    }
 }
 
 try {
     return await withSignal(pending, opts.signal);
 } catch (err) {
-    if (err && err.code !== 'aborted' && !bypass) {
+    if (err && err.code !== 'aborted') {
     const stale = lookup(key, firstPage);
     if (stale && Date.now() - stale.savedAt <= STALE_MS) return Object.assign({}, stale.page, { stale: true });
     }
@@ -1091,7 +795,6 @@ try {
 });
 
 window.GMPlaces = {
-isMock: USE_MOCK,
 defaultLimit: DEFAULT_LIMIT,
 filterTypes: FILTER_TYPES,
 normalizeRegion,

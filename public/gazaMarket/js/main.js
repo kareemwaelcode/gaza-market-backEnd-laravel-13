@@ -2238,9 +2238,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const market = window.GMMarket;
       const opts = market && typeof market.options === "function" ? market.options() : null;
       if (opts && opts.areas.length) return opts.areas;
-      if (market && market.isMock && window.GMRegions && typeof window.GMRegions.list === "function") {
-        return window.GMRegions.list();
-      }
       return [];
     }
 

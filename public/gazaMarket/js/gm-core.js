@@ -1,38 +1,6 @@
 (function () {
   'use strict';
 
-  if (window.GM_ENV) return;
-
-  function isLocalDevHost() {
-    var host = window.location.hostname;
-    return host === '' ||
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '[::1]' ||
-      /\.localhost$/.test(host) ||
-      /\.local$/.test(host) ||
-      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(host) ||
-      /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
-      /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(host);
-  }
-
-  function isMockAllowed() {
-    var cfg = window.GM_CONFIG || {};
-    return cfg.USE_MOCK !== false && (isLocalDevHost() || cfg.ALLOW_MOCK_ON_ANY_HOST === true);
-  }
-
-  var MOCK_OWNER_SLUG = 'vibe-hub';
-
-  window.GM_ENV = Object.freeze({
-    isLocalDevHost: isLocalDevHost,
-    isMockAllowed: isMockAllowed,
-    mockOwnerSlug: MOCK_OWNER_SLUG
-  });
-})();
-
-(function () {
-  'use strict';
-
   var ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
   var RANDOM_LENGTH = 10;
   var PREFIX_PATTERN = /^[a-z][a-z0-9]{0,11}$/;

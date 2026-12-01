@@ -10,24 +10,10 @@ CSRF_URL: "/api/auth/me",
 
 const CONFIG = Object.assign({}, DEFAULTS, window.GM_CONFIG || {});
 const API_BASE = String(CONFIG.API_BASE).replace(/\/+$/, "");
-const USE_MOCK = CONFIG.USE_MOCK === true && !!(window.GM_ENV && window.GM_ENV.isMockAllowed());
-
-const STORE_KEY = "gm_mock_market_v1";
-const SAVED_KEY = "gm_mock_market_saved_v1";
 const USER_KEY = (window.GM_STORAGE_KEYS && window.GM_STORAGE_KEYS.user) || "user";
 
 const CATEGORIES = [];
 
-const MOCK_CATEGORIES = [
-    { id: 1, slug: "electronics", name_en: "Electronics", name_ar: "إلكترونيات" },
-    { id: 2, slug: "clothing", name_en: "Clothing", name_ar: "ملابس" },
-    { id: 3, slug: "furniture", name_en: "Furniture", name_ar: "أثاث" },
-    { id: 4, slug: "food", name_en: "Food", name_ar: "طعام" },
-    { id: 5, slug: "books", name_en: "Books", name_ar: "كتب" },
-    { id: 6, slug: "tools", name_en: "Tools", name_ar: "أدوات" },
-    { id: 7, slug: "toys", name_en: "Toys", name_ar: "ألعاب" },
-    { id: 8, slug: "other", name_en: "Other", name_ar: "أخرى" },
-];
 const PHONE_RE = /^05[69]\d{7}$/;
 const WHATSAPP_RE = /^\+\d{3}[1-9]\d{6,10}$/;
 
@@ -40,8 +26,6 @@ const STATUSES = Object.freeze(["pending", "approved"]);
 const MAX_IMAGES = 3;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = Object.freeze(["image/jpeg", "image/png", "image/webp"]);
-const IMAGE_MAX_SIDE = 1280;
-const IMAGE_QUALITY = 0.8;
 
 const PAGE_DEFAULT = 12;
 const PAGE_MAX = 48;
@@ -80,49 +64,8 @@ if (status === 429) return "rate_limited";
 return "server";
 }
 
-function readJson(key, fallback) {
-try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-} catch (err) {
-    return fallback;
-}
-}
-
-function writeJson(key, value) {
-try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-} catch (err) {
-    return false;
-}
-}
-
-function delay(ms) {
-return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function getTestMode() {
-try {
-    return new URLSearchParams(window.location.search).get("gm_test") || "";
-} catch (err) {
-    return "";
-}
-}
-
 function clamp(value, min, max) {
 return Math.min(max, Math.max(min, value));
-}
-
-function squash(value) {
-return String(value)
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[\u064B-\u065F\u0640]/g, "")
-    .replace(/[\u0622\u0623\u0625]/g, "\u0627")
-    .replace(/\u0649/g, "\u064A")
-    .replace(/\u0629/g, "\u0647")
-    .replace(/[^\p{L}\p{N}]/gu, "");
 }
 
 function safeUrl(value) {
@@ -194,10 +137,6 @@ try {
 } catch (err) {
     return null;
 }
-}
-
-function ownerKeyOf(phone) {
-return String(phone).replace(/\D/g, "").slice(-9);
 }
 
 function validate(payload) {
@@ -573,377 +512,6 @@ function apiSetSaved(id, saved) {
 return request(saved ? "POST" : "DELETE", "/market/" + encodeURIComponent(id) + "/save");
 }
 
-const MOCK_BASE_TIME = Math.floor(Date.now() / 60000) * 60000;
-const HOUR = 3600000;
-const DAY = 24 * HOUR;
-
-const MOCK_SEEDS = [
-{
-    listing_id: "mkt_seed_tv",
-    title: "تلفاز سامسونج 43 بوصة",
-    category: "electronics",
-    condition: "used",
-    description: "تلفاز سامسونج فل اتش دي، مقاس 43 بوصة، الشاشة سليمة 100% وبدون أي خدوش. تم استخدامه بشكل خفيف داخل المنزل فقط، ويأتي مع الريموت الأصلي وكابل الطاقة.",
-    price: 1800,
-    negotiable: true,
-    region: "KhanYunis",
-    phone: "0599123456",
-    whatsapp: "+970599123456",
-    images: ["https://picsum.photos/seed/gm-tv-1/800/600", "https://picsum.photos/seed/gm-tv-2/800/600", "https://picsum.photos/seed/gm-tv-3/800/600"],
-    status: "approved",
-    created_at: new Date(MOCK_BASE_TIME - 2 * DAY).toISOString(),
-    approved_at: new Date(MOCK_BASE_TIME - 2 * DAY + HOUR).toISOString(),
-    owner_key: "seed00001",
-    seller: { name: "أبو محمود", avatar: null, member_since: new Date(MOCK_BASE_TIME - 400 * DAY).toISOString() },
-},
-{
-    listing_id: "mkt_seed_iphone",
-    title: "آيفون 12 برو",
-    category: "electronics",
-    condition: "urgent",
-    description: "آيفون 12 برو بحالة ممتازة، البطارية جيدة والشاشة بدون خدوش، مع الشاحن الأصلي.",
-    price: 2600,
-    negotiable: false,
-    region: "Rafah",
-    phone: "0599000002",
-    whatsapp: "",
-    images: ["https://picsum.photos/seed/gm-iphone-1/800/600", "https://picsum.photos/seed/gm-iphone-2/800/600"],
-    status: "approved",
-    created_at: new Date(MOCK_BASE_TIME - 30 * HOUR).toISOString(),
-    approved_at: new Date(MOCK_BASE_TIME - 29 * HOUR).toISOString(),
-    owner_key: "seed00002",
-    seller: { name: "سامر", avatar: null, member_since: new Date(MOCK_BASE_TIME - 200 * DAY).toISOString() },
-},
-{
-    listing_id: "mkt_seed_shirt",
-    title: "قميص شتوي رجالي",
-    category: "clothing",
-    condition: "new",
-    description: "قميص شتوي رجالي جديد لم يستخدم، مقاس لارج، قماش سميك ودافئ.",
-    price: 60,
-    negotiable: true,
-    region: "DeirBalah",
-    phone: "0599000003",
-    whatsapp: "0599000003",
-    images: ["https://picsum.photos/seed/gm-shirt-1/800/600"],
-    status: "approved",
-    created_at: new Date(MOCK_BASE_TIME - 20 * HOUR).toISOString(),
-    approved_at: new Date(MOCK_BASE_TIME - 19 * HOUR).toISOString(),
-    owner_key: "seed00003",
-    seller: { name: "ليلى", avatar: null, member_since: new Date(MOCK_BASE_TIME - 90 * DAY).toISOString() },
-},
-{
-    listing_id: "mkt_seed_bedroom",
-    title: "طقم غرفة نوم كاملة",
-    category: "furniture",
-    condition: "used",
-    description: "طقم غرفة نوم كامل يشمل السرير وخزانة وتسريحة وكومودينو، بحالة جيدة جداً.",
-    price: 2500,
-    negotiable: true,
-    region: "Jabalia",
-    phone: "0599000004",
-    whatsapp: "",
-    images: [],
-    status: "approved",
-    created_at: new Date(MOCK_BASE_TIME - 8 * HOUR).toISOString(),
-    approved_at: new Date(MOCK_BASE_TIME - 7 * HOUR).toISOString(),
-    owner_key: "seed00004",
-    seller: { name: "أم خالد", avatar: null, member_since: new Date(MOCK_BASE_TIME - 150 * DAY).toISOString() },
-},
-];
-
-function loadUserRows() {
-const stored = readJson(STORE_KEY, null);
-return stored && Array.isArray(stored.rows) ? stored.rows : [];
-}
-
-function saveUserRows(rows) {
-if (!writeJson(STORE_KEY, { rows: rows })) throw GMMarketError("storage_full", "Storage is full");
-}
-
-function allRows() {
-return MOCK_SEEDS.concat(loadUserRows());
-}
-
-function readSaved() {
-const list = readJson(SAVED_KEY, []);
-return Array.isArray(list) ? list : [];
-}
-
-function writeSaved(list) {
-writeJson(SAVED_KEY, list);
-}
-
-function isOwnerRow(row, user) {
-return !!user && row.owner_key === ownerKeyOf(user.phone);
-}
-
-function canSee(row, user) {
-return row.status === "approved" || isOwnerRow(row, user);
-}
-
-function toView(row, user, saved) {
-return Object.assign({}, row, {
-    is_owner: isOwnerRow(row, user),
-    is_saved: saved.indexOf(row.listing_id) !== -1,
-});
-}
-
-function sortKey(row) {
-return row.approved_at || row.created_at;
-}
-
-function compareNewestFirst(a, b) {
-const ka = sortKey(a);
-const kb = sortKey(b);
-if (ka !== kb) return ka < kb ? 1 : -1;
-return a.listing_id < b.listing_id ? 1 : -1;
-}
-
-function encodeCursor(row) {
-return sortKey(row) + "|" + row.listing_id;
-}
-
-function decodeCursor(cursor) {
-const index = String(cursor).lastIndexOf("|");
-if (index < 1) return null;
-return { key: cursor.slice(0, index), id: cursor.slice(index + 1) };
-}
-
-async function mockGate(ms) {
-const mode = getTestMode();
-await delay(mode === "slow" ? 3000 : ms);
-if (navigator.onLine === false || mode === "error") throw GMMarketError("network", "mock network error");
-return mode;
-}
-
-function requireUser() {
-const user = currentUser();
-if (!user) throw GMMarketError("unauthorized", "Login required", 401);
-return user;
-}
-
-function findVisible(id, user) {
-const row = allRows().find((item) => item.listing_id === id);
-if (!row || !canSee(row, user)) throw GMMarketError("not_found", "Listing not found", 404);
-return row;
-}
-
-function findOwned(id, user) {
-const row = findVisible(id, user);
-if (!isOwnerRow(row, user)) throw GMMarketError("forbidden", "Not the owner", 403);
-return row;
-}
-
-function fileToDataUrl(file) {
-return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-    URL.revokeObjectURL(url);
-    const scale = Math.min(1, IMAGE_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    resolve(canvas.toDataURL("image/jpeg", IMAGE_QUALITY));
-    };
-    img.onerror = () => {
-    URL.revokeObjectURL(url);
-    reject(GMMarketError("validation", "Invalid image", 422, { images: "invalid" }));
-    };
-    img.src = url;
-});
-}
-
-async function mockResolveImages(images, keepable) {
-const kept = images.filter((item) => typeof item === "string");
-kept.forEach((url) => {
-    if (keepable.indexOf(url) === -1) throw GMMarketError("validation", "Invalid image", 422, { images: "invalid" });
-});
-const added = await Promise.all(images.filter(isFile).map(fileToDataUrl));
-return kept.concat(added);
-}
-
-async function mockFetchPage(p) {
-const mode = await mockGate(300);
-if (mode === "empty") return { data: [], next_cursor: null, has_more: false, total: 0 };
-
-const user = currentUser();
-const saved = readSaved();
-
-let rows = allRows().filter((row) => row.status === "approved");
-if (p.saved) rows = rows.filter((row) => saved.indexOf(row.listing_id) !== -1);
-if (p.region) rows = rows.filter((row) => row.region === p.region);
-if (p.category) rows = rows.filter((row) => row.category === p.category);
-if (p.condition) rows = rows.filter((row) => row.condition === p.condition);
-if (p.q) {
-    const needle = squash(p.q);
-    if (needle) rows = rows.filter((row) => squash(row.title).indexOf(needle) !== -1);
-}
-rows.sort(compareNewestFirst);
-
-const total = rows.length;
-const cursor = p.cursor ? decodeCursor(p.cursor) : null;
-if (cursor) {
-    rows = rows.filter((row) => sortKey(row) < cursor.key || (sortKey(row) === cursor.key && row.listing_id < cursor.id));
-}
-
-const pageRows = rows.slice(0, p.limit);
-const hasMore = rows.length > p.limit;
-
-return {
-    data: pageRows.map((row) => toView(row, user, saved)),
-    next_cursor: hasMore ? encodeCursor(pageRows[pageRows.length - 1]) : null,
-    has_more: hasMore,
-    total: total,
-};
-}
-
-async function mockFetchMine() {
-await mockGate(250);
-const user = requireUser();
-const saved = readSaved();
-const rows = loadUserRows().filter((row) => isOwnerRow(row, user));
-rows.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
-return { data: rows.map((row) => toView(row, user, saved)) };
-}
-
-async function mockFetchOne(id) {
-await mockGate(250);
-const user = currentUser();
-return { data: toView(findVisible(id, user), user, readSaved()) };
-}
-
-async function mockFetchSimilar(id, limit) {
-await mockGate(250);
-const user = currentUser();
-const base = findVisible(id, user);
-const saved = readSaved();
-const rows = allRows()
-    .filter((row) => row.status === "approved" && row.listing_id !== base.listing_id && row.category === base.category)
-    .sort((a, b) => {
-    const ra = a.region === base.region ? 0 : 1;
-    const rb = b.region === base.region ? 0 : 1;
-    return ra !== rb ? ra - rb : compareNewestFirst(a, b);
-    })
-    .slice(0, limit);
-return { data: rows.map((row) => toView(row, user, saved)) };
-}
-
-async function mockCreate(value) {
-await mockGate(500);
-const user = requireUser();
-const images = await mockResolveImages(value.images, []);
-const now = new Date().toISOString();
-const id = window.GM_ID && typeof window.GM_ID.generate === "function"
-    ? window.GM_ID.generate("mkt")
-    : "mkt_" + Date.now().toString(36);
-
-const row = {
-    listing_id: id,
-    title: value.title,
-    category: value.category,
-    condition: value.condition,
-    description: value.description,
-    price: value.price,
-    negotiable: value.negotiable,
-    region: value.region,
-    phone: value.phone,
-    whatsapp: value.whatsapp,
-    images: images,
-    status: "pending",
-    created_at: now,
-    approved_at: null,
-    owner_key: ownerKeyOf(user.phone),
-    seller: { name: user.name, avatar: user.avatar, member_since: now },
-};
-
-const rows = loadUserRows();
-rows.push(row);
-saveUserRows(rows);
-return { data: toView(row, user, readSaved()) };
-}
-
-async function mockUpdate(id, value) {
-await mockGate(500);
-const user = requireUser();
-const row = findOwned(id, user);
-if (row.status !== "pending") throw GMMarketError("forbidden", "listing_locked", 403);
-
-const images = await mockResolveImages(value.images, row.images);
-const rows = loadUserRows();
-const index = rows.findIndex((item) => item.listing_id === id);
-if (index === -1) throw GMMarketError("not_found", "Listing not found", 404);
-
-rows[index] = Object.assign({}, rows[index], {
-    title: value.title,
-    category: value.category,
-    condition: value.condition,
-    description: value.description,
-    price: value.price,
-    negotiable: value.negotiable,
-    region: value.region,
-    phone: value.phone,
-    whatsapp: value.whatsapp,
-    images: images,
-});
-saveUserRows(rows);
-return { data: toView(rows[index], user, readSaved()) };
-}
-
-async function mockRemoveOwned(id, requiredStatus, lockedMessage) {
-await mockGate(300);
-const user = requireUser();
-const row = findOwned(id, user);
-if (row.status !== requiredStatus) throw GMMarketError("forbidden", lockedMessage, 403);
-saveUserRows(loadUserRows().filter((item) => item.listing_id !== id));
-writeSaved(readSaved().filter((savedId) => savedId !== id));
-return {};
-}
-
-async function mockSetSaved(id, saved) {
-await mockGate(200);
-const user = requireUser();
-const row = findVisible(id, user);
-const list = readSaved().filter((savedId) => savedId !== row.listing_id);
-if (saved) list.push(row.listing_id);
-writeSaved(list);
-return { saved: !!saved };
-}
-
-function devApprove(id) {
-const rows = loadUserRows();
-const index = rows.findIndex((row) => row.listing_id === id);
-if (index === -1 || rows[index].status !== "pending") return false;
-rows[index] = Object.assign({}, rows[index], { status: "approved", approved_at: new Date().toISOString() });
-saveUserRows(rows);
-return true;
-}
-
-function devReject(id) {
-const rows = loadUserRows();
-const next = rows.filter((row) => row.listing_id !== id);
-if (next.length === rows.length) return false;
-saveUserRows(next);
-return true;
-}
-
-function devReset() {
-try {
-    localStorage.removeItem(STORE_KEY);
-    localStorage.removeItem(SAVED_KEY);
-} catch (err) {}
-return true;
-}
-
-function devList() {
-return loadUserRows().map((row) => ({ listing_id: row.listing_id, title: row.title, status: row.status }));
-}
-
 function codeOfArea(area) {
 const norm = window.GMRegions && typeof window.GMRegions.normalize === "function" ? window.GMRegions.normalize : null;
 const matched = norm ? (norm(area.slug) || norm(area.name_en) || norm(area.name_ar)) : null;
@@ -1028,14 +596,6 @@ return areasPromise;
 }
 
 function loadOptions() {
-if (USE_MOCK) {
-    if (!options.ready) {
-    setCategories(MOCK_CATEGORIES.map((c) => Object.assign({}, c)));
-    options.categoriesState = "ok";
-    notifyOptions();
-    }
-    return Promise.resolve(true);
-}
 if (options.ready && options.areas.length) return Promise.resolve(true);
 return Promise.all([loadCategories(), loadAreas()]).then(() => options.ready);
 }
@@ -1066,27 +626,27 @@ if (!check.valid) throw GMMarketError("validation", "Invalid listing", 422, chec
 async function fetchPage(params) {
 await loadOptions();
 const p = cleanParams(params);
-const json = USE_MOCK ? await mockFetchPage(p) : await apiFetchPage(p);
+const json = await apiFetchPage(p);
 return normalizePage(json);
 }
 
 async function fetchMine() {
 await loadOptions();
-const json = USE_MOCK ? await mockFetchMine() : await apiFetchMine();
+const json = await apiFetchMine();
 return normalizeList(json);
 }
 
 async function fetchOne(id) {
 await loadOptions();
 const cleaned = cleanId(id);
-const json = USE_MOCK ? await mockFetchOne(cleaned) : await apiFetchOne(cleaned);
+const json = await apiFetchOne(cleaned);
 return normalizeSingle(json);
 }
 
 async function fetchSimilar(id, limit) {
 const cleaned = cleanId(id);
 const size = clamp(Math.floor(Number(limit)) || SIMILAR_DEFAULT, 1, SIMILAR_MAX);
-const json = USE_MOCK ? await mockFetchSimilar(cleaned, size) : await apiFetchSimilar(cleaned, size);
+const json = await apiFetchSimilar(cleaned, size);
 return normalizeList(json);
 }
 
@@ -1094,7 +654,6 @@ async function create(payload) {
 await loadOptions();
 const check = validate(payload);
 throwIfInvalid(check);
-if (USE_MOCK) return normalizeSingle(await mockCreate(check.value));
 return normalizeWritten(await apiCreate(check.value), check.value);
 }
 
@@ -1103,38 +662,32 @@ await loadOptions();
 const cleaned = cleanId(id);
 const check = validate(payload);
 throwIfInvalid(check);
-if (USE_MOCK) return normalizeSingle(await mockUpdate(cleaned, check.value));
 return normalizeWritten(await apiUpdate(cleaned, check.value), check.value);
 }
 
 async function remove(id) {
 const cleaned = cleanId(id);
-if (USE_MOCK) await mockRemoveOwned(cleaned, "pending", "listing_locked");
-else await apiRemove(cleaned);
+await apiRemove(cleaned);
 return true;
 }
 
 async function markSold(id) {
 const cleaned = cleanId(id);
-if (USE_MOCK) await mockRemoveOwned(cleaned, "approved", "listing_not_approved");
-else await apiMarkSold(cleaned);
+await apiMarkSold(cleaned);
 return true;
 }
 
 async function setSaved(id, saved) {
 const cleaned = cleanId(id);
-const json = USE_MOCK ? await mockSetSaved(cleaned, !!saved) : await apiSetSaved(cleaned, !!saved);
+const json = await apiSetSaved(cleaned, !!saved);
 return normalizeSaved(json);
 }
 
-if (!USE_MOCK) {
 const warmCategories = () => { loadCategories(); };
 if (document.readyState === "complete") warmCategories();
 else window.addEventListener("load", warmCategories, { once: true });
-}
 
 window.GMMarket = Object.freeze({
-isMock: USE_MOCK,
 categories: CATEGORIES,
 conditions: CONDITIONS,
 maxImages: MAX_IMAGES,
@@ -1155,8 +708,5 @@ update: update,
 remove: remove,
 markSold: markSold,
 setSaved: setSaved,
-dev: USE_MOCK
-? Object.freeze({ approve: devApprove, reject: devReject, reset: devReset, list: devList })
-: null,
 });
 })();

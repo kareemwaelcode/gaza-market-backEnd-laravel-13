@@ -37,12 +37,12 @@ class HomeController extends Controller
 
     public function market(Request $request)
     {
-        return response()->view('gazamarket.market', $this->lookups());
+        return response()->view('gazamarket.market', $this->lookups() + ['navItems' => NavigationMenu::items()]);
     }
 
     public function marketDetails(Request $request)
     {
-        return response()->view('gazamarket.market-details', $this->lookups());
+        return response()->view('gazamarket.market-details', $this->lookups() + ['navItems' => NavigationMenu::items()]);
     }
 
     public function profile(Request $request)
@@ -53,12 +53,12 @@ class HomeController extends Controller
 
     public function places(Request $request)
     {
-        return response()->view('gazamarket.places', $this->lookups());
+        return response()->view('gazamarket.places', $this->lookups() + ['navItems' => NavigationMenu::items()]);
     }
 
     public function menu(Request $request)
     {
-        return response()->view('gazamarket.menu', $this->lookups());
+        return response()->view('gazamarket.menu', $this->lookups() + ['navItems' => NavigationMenu::items()]);
     }
 
     public function addStore(Request $request)

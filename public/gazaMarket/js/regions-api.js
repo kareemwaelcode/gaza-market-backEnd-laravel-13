@@ -7,7 +7,6 @@
 
   const CONFIG = Object.assign({}, DEFAULTS, window.GM_CONFIG || {});
   const API_BASE = String(CONFIG.API_BASE).replace(/\/+$/, "");
-  const USE_MOCK = !!(window.GM_ENV && window.GM_ENV.isMockAllowed());
 
   const CACHE_KEY = "gm_regions_cache_v1";
   const FRESH_MS = 60 * 60 * 1000;
@@ -127,12 +126,10 @@
     lookup = map;
   }
 
-  if (!USE_MOCK) {
-    const cached = readCache();
-    if (cached) {
-      current = cached.list;
-      cacheTime = cached.t;
-    }
+  const cached = readCache();
+  if (cached) {
+    current = cached.list;
+    cacheTime = cached.t;
   }
   buildLookup();
 
@@ -185,7 +182,6 @@
   }
 
   function refresh() {
-    if (USE_MOCK) return Promise.resolve(false);
     if (inflight) return inflight;
     inflight = fetchList()
       .then((fresh) => {
@@ -205,10 +201,9 @@
     return inflight;
   }
 
-  if (!USE_MOCK && Date.now() - cacheTime > FRESH_MS) refresh();
+  if (Date.now() - cacheTime > FRESH_MS) refresh();
 
   window.GMRegions = Object.freeze({
-    mode: USE_MOCK ? "mock" : "live",
     groups: GROUPS,
     list: list,
     grouped: grouped,

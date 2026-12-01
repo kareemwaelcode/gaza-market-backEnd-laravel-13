@@ -1351,7 +1351,7 @@ body.dark-mode .region-selector-section {
   align-items: center;
   justify-content: center;
   gap: 0;
-  padding: 0 20px;
+  padding: 15px 20px;
   transition: background var(--t-smooth);
 }
 .gm-si-item {

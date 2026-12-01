@@ -41,7 +41,7 @@
 </div>
 <nav class="navbar navbar-expand-lg nav-bar shadow-sm">
   <div class="container">
-    <a class="navbar-brand" href="home.html">
+    <a class="navbar-brand" href="<?php echo e(route('gazamarket.home')); ?>">
       <img src="assets/img/logo.gazamarket.png" alt="Gaza Market">
     </a>
 <button class="navbar-toggler" type="button"
@@ -135,7 +135,7 @@
         <span class="authx-dropdown-name" data-role="user-name"></span>
         <span class="authx-dropdown-email" data-role="user-phone"></span>
       </div>
-      <a href="profile" class="authx-dropdown-item" role="menuitem">
+      <a href="<?php echo e(route('gazamarket.profile')); ?>" class="authx-dropdown-item" role="menuitem">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-pen-icon lucide-user-pen authx-dropdown-profile"><path d="M11.5 15H7a4 4 0 0 0-4 4v2"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="7" r="4"/></svg>
         <span data-i18n="navProfile">Profile</span>
       </a>
@@ -342,7 +342,7 @@
             <em data-i18n="addition.listingExample">Example: Buying or selling furniture, clothing, electronics, and more.</em>
           </div>
         </div>
-        <div class="addition-option" data-action="add-store" data-link="add-store.html" role="button" tabindex="0">
+        <div class="addition-option" data-action="add-store" data-link="<?php echo e(route('gazamarket.add-store')); ?>" role="button" tabindex="0">
           <div class="addition-option-icon" aria-hidden="true">
             <svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#gm-i-map-pin"/></svg>
           </div>
@@ -1174,7 +1174,7 @@
       <h5 id="priceSuccessModalLabel" class="fw-bold mb-2" data-i18n="priceSuccess.title">Price added successfully</h5>
       <p class="text-muted mb-4 fs-15" data-i18n="priceSuccess.desc">Thank you — your contribution has been received and will help the people of Gaza know real prices and make better decisions.</p>
       <div class="price-success-actions">
-        <a href="home.html" class="btn btn-primary" data-i18n="priceSuccess.backHome">Back to Home</a>
+        <a href="<?php echo e(route('gazamarket.home')); ?>" class="btn btn-primary" data-i18n="priceSuccess.backHome">Back to Home</a>
         <a href="#" class="btn btn-outline-primary" id="addSomethingElseBtn" data-i18n="priceSuccess.addAnother">Add Something Else</a>
       </div>
     </div>
@@ -1193,7 +1193,7 @@
       <h5 id="newProductSuccessModalLabel" class="fw-bold mb-2" data-i18n="npwSuccess.title">Product suggestion sent successfully</h5>
       <p class="text-muted mb-4 fs-15" data-i18n="npwSuccess.desc">Thanks for your contribution. The new product will be reviewed and added to the market soon.</p>
       <div class="price-success-actions">
-        <a href="home.html" class="btn btn-primary" data-i18n="npwSuccess.backHome">Back to Home</a>
+        <a href="<?php echo e(route('gazamarket.home')); ?>" class="btn btn-primary" data-i18n="npwSuccess.backHome">Back to Home</a>
         <a href="#" class="btn btn-outline-primary" id="npwAddAnotherBtn" data-i18n="npwSuccess.addAnother">Suggest Another Product</a>
       </div>
     </div>

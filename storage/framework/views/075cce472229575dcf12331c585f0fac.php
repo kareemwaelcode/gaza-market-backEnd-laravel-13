@@ -386,7 +386,7 @@
         <p class="gm-success-desc" data-i18n="successDesc">
           Our team will review your details and send a dashboard link via WhatsApp within 24 hours.
         </p>
-        <a href="home.html" class="gm-success-btn">
+        <a href="<?php echo e(route('gazamarket.home')); ?>" class="gm-success-btn">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left-icon lucide-arrow-left"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
           <span data-i18n="btnBackHome">Back To Home</span>
         </a>
@@ -411,7 +411,7 @@
         <a href="dashboard-users/auth/login.html" class="gm-success-btn" id="gmStatusPrimary" hidden>
           <span data-i18n="btnOpenDashboard">Open dashboard</span>
         </a>
-        <a href="home.html" class="gm-status-secondary">
+        <a href="<?php echo e(route('gazamarket.home')); ?>" class="gm-status-secondary">
           <span data-i18n="btnBackHome">Back To Home</span>
         </a>
       </div>
