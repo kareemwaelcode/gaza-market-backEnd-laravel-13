@@ -45,7 +45,6 @@
         </div>
 
         <div id="tbl-data-wrap" style="display:none;">
-
           <div class="card card-pad" id="tbl-table-card">
             <div class="table-wrap" id="tbl-table-wrap">
               <table class="data-table">
