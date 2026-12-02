@@ -98,25 +98,74 @@ php artisan queue:work --tries=1
 
 
 
+1. اللي مؤكد من الكود (أساس الخطة)
+المشروع: Laravel 13 على فرع main. الاختبارات PHPUnit على SQLite، ومجلد vendor مش موجود فلازم composer install قبل أي تشغيل.
+جدول sessions موجود في migration الـ users. ما في حاجة لتغيير قاعدة بيانات.
+API اللوحة جاهز تحت api/dashboard/* (ملف routes/dashboard.php)، ومحمي بـ active.user وstore.owner وthrottle:dashboard. المحل دايماً بيتحدد من user_id في الجلسة، وما في id محل بأي رابط.
+السيرفر بيفرض النوع بنفسه:
+المنيو: place_type من (restaurant, cafe, restaurant-cafe)، وغيرها 403.
+الطاولات والحجوزات: cafe وrestaurant-cafe فقط (dashboard_plan.tables.place_types)، وغيرها 404.
+المنتجات: place_type = store وvariant مش ضمن no_product_variants.
+الخدمات: store وvariant ضمن service_items.variants.
+المواعيد وساعات الدوام: store وvariant = clinic.
+الأسعار والمشتركين: workspace فقط.
+الإعلانات: بتختلف حسب النوع (DashboardAd)، وللمحل العام (general) مش متاحة.
+نوع المحل: place_type (workspace, cafe, restaurant, restaurant-cafe, store)، ومعه للمحلات store_categories.store_category_variant_key. قيم الـ variant في App\Enums\StoreCategoryVariant.
+الواجهات: 38 ملف في resources/views/user-dashboard. الـ sidebar فيه مكتوب لمساحة العمل فقط وروابطه dashboard.html وpackages.html (يعني ما بتشتغل كـ routes). وlogin.blade.php بيعمل @extends('user-dashboard.auth-master') بينما الملف اسمه auth.master.blade.php.
+رسالة القبول: بتبعت رابط ثابت = config('owner_dashboard.base_url') + login_path، يعني /places/login. ما في تغيير مطلوب فيها.
+2. وين الراوتات
+الملف	الشغل
+routes/owner-pages.php (جديد)	كل صفحات اللوحة تحت /places، وبنفس نمط routes/dashboard.php
+routes/web.php	سطر require للملف الجديد
+bootstrap/app.php	توجيه الزائر لـ /places/login للمسارات places/* (الحين بيتوجه لصفحة الأدمن لـ cms/* فقط)
 
+الصفحات:
 
-ل مشترك وبتروح حدود الخطة المجانية.
-من اللوحة كمان بيدير المشتركين وطلبات الاشتراك والإعلانات والإشعارات وإحصائيات الزيارات.
+عامة (زائر فقط): GET /places/login
+محمية بـ ['active.user','store.owner']: /places/dashboard ثم /places/{feature} لكل ميزة: menu, tables, reservations, products, services, appointments, clinic-hours, prices, amenities, subscribers, subscription-requests, ads, packages, profile, settings
 
+القواعد:
 
-السيناريو: كيف ماشي
+أسماء الـ routes بنمط places.page.{feature}.
+صفحات الـ Blade بتستدعي API الموجود وما بتكرر منطقه.
+ما في /api/* جديدة، إلا إضافة الحقول في الفقرة 3.
+كنترولر واحد صغير OwnerPageController يرجّع الـ view فقط.
+3. كيف كل نشاط يشوف محتواه
 
-المستخدم بود تحقق بالواتساب وبيدخله.
-بعد الدخول بيضل مسجّل. لو طفى اللابتوب ودخل تاني يوم بيفتح اللوحة مباشرة بدون تسجيل دخول. وإذا غاب 3 أيام بيطلب منه تسجيل دخول من جديد.
-اللوحة بتعرض محتوى نشاطه بس:
-كافيه أو مطعم: منيو وأطباق وتصنيفات وطاولات وحجوزات.
-سوبرماركت أو ملابس: منتجات بأسعار وصور وخصومات.
-عيادة: خدمات ومواعيد وساعات دوام.يسجّل محله من المنصة (صفحة add-store)، وبيختار نوع النشاط: كافيه، مطعم، سوبرماركت، عيادة، ملابس، مساحة عمل...
-المحل بيكون قيد المراجعة عند الأدمن.
-الأدمن بيقبل المحل من لوحة التحكم (CMS).
-عند القبول بينبعت للمستخدم رسالة واتساب فيها رابط واحد للوحة التحكم.
-المستخدم بيفتح الرابط وبيكتب رقمه المسجّل بالمنصة. أول مرة أو من جهاز جديد بيوصله ك
-مساحة عمل: أسعار ومرافق.
-أي خدمة أو سعر أو منتج بيضيفه من اللوحة بيتحفظ بقاعدة البيانات وبيظهر تلقائياً بصفحة محله على المنصة.
-المحل بالبداية على الخطة المجانية ولها حدود.
-لما أنت بتفعّل الباقة المدفوعة من الـ CMS بيصير المح
+طبقة 1، مصدر واحد للصلاحيات: كلاس App\Support\OwnerCapabilities::for(Place $place): array بيرجع قائمة مفاتيح الصفحات المسموحة. بيستدعي نفس الشروط الموجودة (supportsPlace في الموديلات وconfig الـ dashboard_plan)، بدون خريطة ثانية بتتكرر. في هاي المرحلة ما بنعدّل الكنترولرز الموجودة.
+
+طبقة 2، الـ sidebar: Blade partial واحد بيقرأ OwnerCapabilities ويعرض فقط الصفحات المسموحة لمحل المستخدم (بدل الـ sidebar الثابت).
+
+طبقة 3، حارس الصفحة: ميدلوير جديد owner.feature:{key} (بتسجيل alias في bootstrap/app.php) بيرجع 404 لو المستخدم كتب رابط صفحة مش لنشاطه.
+
+طبقة 4، الـ API: بتضل زي ما هي، هي خط الدفاع الأخير.
+
+إضافة payload: GET /api/dashboard/place بيرجع الحين type وsub_category (الاسم الإنجليزي فقط). بنضيف variant وcapabilities. هاد إضافة حقول ما بتكسر الموجود، بس هي تغيير بعقد API فبحتاج موافقتك.
+
+الخريطة (مؤكدة من الكود إلا ما انذكر)
+النشاط	الصفحات
+cafe / restaurant-cafe	menu، item-categories، tables، reservations، ads
+restaurant	menu، item-categories، ads (بدون طاولات وحجوزات، حسب قرارك)
+store عادي (بقالة، ملابس، أحذية...)	products، item-categories، وخصومات إذا الـ variant ضمن discount_variants. الإعلانات فقط إذا الـ variant مش general
+store خدمي (tailoring، salonmen، salonwomen، repair، laundry، photography، garage، ironalu، solar، vet)	services. وبعضها كمان products (solar وironalu وvet مش ضمن no_product_variants)
+store + clinic	appointments، clinic-hours. بدون products (clinic ضمن no_product_variants)
+workspace	prices (التسعير)، subscribers، subscription-requests، ads. المرافق (amenities) ما أكدتها
+لكل الأنواع	dashboard، profile، packages/subscription، notifications، settings
+4. المراحل (بالترتيب)
+composer install وتشغيل php artisan test لتسجيل خط أساس قبل أي تعديل.
+بقاء الدخول: SESSION_LIFETIME=4320 (3 أيام خمول، بيتجدد مع كل طلب)، مع تحديث .env.example. للإنتاج: SESSION_SECURE_COOKIE=true. جهاز جديد أو جلسة منتهية يعني OTP، وأول دخول ناجح بيفعّل المحل (موجود أصلاً).
+OwnerCapabilities + إضافة variant/capabilities للـ payload + اختبار اتساق (يمر على كل نوع وvariant ويقارن القائمة مع ردود الـ API: مسموح يعني 200، ممنوع يعني 403 أو 404).
+ملف الراوتات والكنترولر والميدلوير وتعديل bootstrap/app.php.
+الواجهات: إصلاح auth-master، حذف forgot-password وreset-password (الدخول OTP فقط)، sidebar ديناميكي، واستبدال روابط .html بـ route().
+اختبارات Feature بصيغة PHPUnit (بدون Pest): كل نوع بيشوف صفحاته فقط، الصفحة الممنوعة 404، الزائر يتحول للـ login، الجلسة تضل 3 أيام وتنتهي بعدها، وصاحب محل ما يوصل لبيانات محل تاني.
+تقرير بالنتائج، ومعه الاختبارات اللي ما انشغّلت.
+5. قواعد لمن يكمل على النمط
+ما تعمل خريطة صلاحيات ثانية: كل نوع جديد بينضاف في dashboard_plan.php وفي OwnerCapabilities بس.
+ما تغيّر مسار API أو عقده بدون موافقة. ما تضيف حزم أو migrations.
+كل صفحة جديدة لازم: route باسم places.page.* + مفتاح capability + اختبار 200 للنوع المسموح و404 لغيره.
+.env الحقيقي وبيانات الإنتاج ما بنلمسها.
+6. اللي لسا مش محسوم
+العيادة والخدمات: طلبك بيقول العيادة عندها "خدمات"، لكن clinic مش ضمن service_items.variants فالـ API بيرجع 403. هل بنضيفها لقائمة الخدمات (تعديل config + اختبار) ولا العيادة بمواعيد وساعات دوام بس؟
+المرافق (amenities): ما أكدت لأي أنواع بتشتغل. بتحقق منها بالمرحلة 2.
+store-type-config.js: الـ config بيشير لملف JS بالفرونت لازم يطابقه. ما تأكدت إذا هو بالمستودع. لو في نسخة منه لازم تتحدّث مع أي variant بنعدّله.
+Redis والواتساب: .env.example على WHATSAPP_DRIVER=log. لازم تتفعّل wuapi فعلياً بالإنتاج، وما بقدر أتحقق من بيئة السيرفر.
