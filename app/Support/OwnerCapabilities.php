@@ -68,8 +68,9 @@ final class OwnerCapabilities
             'prices' => DashboardWorkspacePricing::supportsPlace($place),
             'subscribers' => $workspaceSubscribers,
             'subscription-requests' => $workspaceSubscribers,
-            // المرافق: workspace فقط (قرار مؤقت إلى أن يُحسم؛ الـ API لا يفرضه بعد).
-            'amenities' => $type === 'workspace',
+            // الخدمات والمزايا (التوصيل، الدفع، الضمان...): كل الأنشطة. الـ API لا يقيّد النوع،
+            // و store-type-config.js يعرّف قائمة services لكل نوع، بما فيه الكافيه والمتجر والعيادة.
+            'amenities' => true,
             'ads' => DashboardAd::allowedTypes($place) !== [],
         ];
 

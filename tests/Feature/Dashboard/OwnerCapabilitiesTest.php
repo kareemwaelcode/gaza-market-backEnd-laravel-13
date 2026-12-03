@@ -13,6 +13,7 @@ class OwnerCapabilitiesTest extends TestCase
     use MakesClinicPlaces;
     use RefreshDatabase;
 
+    /** الميزة => مسار قراءة الـ API الذي يفرض شرطها على الخادم. */
     private const GUARDED_ENDPOINTS = [
         'menu' => '/api/dashboard/menu-items',
         'products' => '/api/dashboard/store-products',
@@ -23,6 +24,7 @@ class OwnerCapabilitiesTest extends TestCase
         'clinic-hours' => '/api/dashboard/clinic-hours',
         'prices' => '/api/dashboard/workspace-pricing',
         'subscribers' => '/api/dashboard/subscribers',
+        'amenities' => '/api/dashboard/amenities',
     ];
 
     protected function setUp(): void
@@ -32,19 +34,24 @@ class OwnerCapabilitiesTest extends TestCase
         $this->setUpPlaces();
     }
 
+    /**
+     * [نوع النشاط, تصنيف المتجر (null = بلا تصنيف), الميزات المتوقعة بعد استبعاد ALWAYS]
+     *
+     * @return array<string, array{0: string, 1: ?string, 2: list<string>}>
+     */
     public static function activities(): array
     {
         return [
-            'cafe' => ['cafe', null, ['menu', 'item-categories', 'tables', 'reservations', 'ads']],
-            'restaurant-cafe' => ['restaurant-cafe', null, ['menu', 'item-categories', 'tables', 'reservations', 'ads']],
-            'restaurant' => ['restaurant', null, ['menu', 'item-categories', 'ads']],
+            'cafe' => ['cafe', null, ['menu', 'item-categories', 'tables', 'reservations', 'ads', 'amenities']],
+            'restaurant-cafe' => ['restaurant-cafe', null, ['menu', 'item-categories', 'tables', 'reservations', 'ads', 'amenities']],
+            'restaurant' => ['restaurant', null, ['menu', 'item-categories', 'ads', 'amenities']],
             'workspace' => ['workspace', null, ['prices', 'subscribers', 'subscription-requests', 'amenities', 'ads']],
-            'store general' => ['store', null, ['products', 'item-categories', 'ads']],
-            'store grocery' => ['store', 'grocery', ['products', 'item-categories', 'ads']],
-            'store menswear' => ['store', 'menswear', ['products', 'discounts', 'item-categories', 'ads']],
-            'store tailoring' => ['store', 'tailoring', ['services', 'item-categories', 'ads']],
-            'store solar' => ['store', 'solar', ['products', 'discounts', 'services', 'item-categories', 'ads']],
-            'store clinic' => ['store', 'clinic', ['appointments', 'clinic-hours', 'ads']],
+            'store general' => ['store', null, ['products', 'item-categories', 'ads', 'amenities']],
+            'store grocery' => ['store', 'grocery', ['products', 'item-categories', 'ads', 'amenities']],
+            'store menswear' => ['store', 'menswear', ['products', 'discounts', 'item-categories', 'ads', 'amenities']],
+            'store tailoring' => ['store', 'tailoring', ['services', 'item-categories', 'ads', 'amenities']],
+            'store solar' => ['store', 'solar', ['products', 'discounts', 'services', 'item-categories', 'ads', 'amenities']],
+            'store clinic' => ['store', 'clinic', ['appointments', 'clinic-hours', 'ads', 'amenities']],
         ];
     }
 
@@ -63,8 +70,11 @@ class OwnerCapabilitiesTest extends TestCase
         $this->assertSame([], array_diff($actual, OwnerCapabilities::FEATURES));
     }
 
+    /**
+     * القدرة المعلنة لا تخالف الـ API: مدعومة تعني 200، وغير مدعومة تعني 403 أو 404.
+     */
     #[DataProvider('activities')]
-    public function test_capabilities_match_api_guards(string $type, ?string $variant, array $expected): void
+    public function test_capabilities_match_api_guards(string $type, ?string $variant, array $expected = []): void
     {
         $owner = $this->makeOwner($variant, 'free', $type);
         $place = $this->placeOf($owner);
