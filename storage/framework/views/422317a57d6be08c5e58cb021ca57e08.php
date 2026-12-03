@@ -141,6 +141,9 @@
                     <div class="pkg-pay-step">
                       <span class="pkg-pay-step-no" aria-hidden="true">1</span>
                       <span>حوّل المبلغ(بأسم: كريم وائل ابو عويمر)</span>
+                      <img src="<?php echo e(asset('gazamarket/assets/img/bank_of_palestine_icon (1).png')); ?>" alt="">
+                      <img src="<?php echo e(asset('gazamarket/assets/img/palpay_icon (1).png')); ?>" alt="">
+                      <img src="<?php echo e(asset('gazamarket/assets/img/pay_icon (1).png')); ?>" alt="">
                     </div>
                     <div class="pkg-pay-number-row">
                       <span class="pkg-pay-number" data-bank-number>0592194533</span>
