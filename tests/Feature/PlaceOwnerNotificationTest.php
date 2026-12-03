@@ -81,7 +81,6 @@ class PlaceOwnerNotificationTest extends TestCase
         return $place;
     }
 
-    /** مرسل وهمي يسجّل ما أُرسل ويمكن جعله يفشل. */
     private function fakeSender(?WhatsAppSendException $failWith = null): object
     {
         $sender = new class implements WhatsAppSender
@@ -104,8 +103,6 @@ class PlaceOwnerNotificationTest extends TestCase
 
         return $sender;
     }
-
-    // ---------------------------------------------------------------- القبول والرفض
 
     public function test_approve_promotes_user_and_dispatches_one_message(): void
     {
@@ -183,7 +180,6 @@ class PlaceOwnerNotificationTest extends TestCase
 
     public function test_whatsapp_failure_does_not_undo_the_approval(): void
     {
-        // طابور sync: الـ Job يعمل داخل الطلب، والإرسال يفشل بشكل دائم.
         $this->fakeSender(WhatsAppSendException::permanent('boom'));
         $place = $this->makePlace();
 
@@ -191,8 +187,6 @@ class PlaceOwnerNotificationTest extends TestCase
 
         $this->assertSame(Place::STATUS_APPROVED, $place->fresh()->place_status);
     }
-
-    // ---------------------------------------------------------------- الـ Job
 
     public function test_job_sends_login_link_to_the_place_whatsapp_number_in_e164(): void
     {
@@ -208,7 +202,7 @@ class PlaceOwnerNotificationTest extends TestCase
         (new SendPlaceStatusMessage($place->id, Place::STATUS_APPROVED))->handle($sender);
 
         $this->assertCount(1, $sender->sent);
-        // الوجهة رقم واتساب المكان بمفتاحه الأصلي (972)، مش رقم الحساب.
+
         $this->assertSame('+972597654321', $sender->sent[0]['to']);
         $this->assertStringContainsString($place->place_name, $sender->sent[0]['text']);
         $this->assertStringContainsString('https://gazamarket.com/places/login', $sender->sent[0]['text']);
@@ -249,7 +243,7 @@ class PlaceOwnerNotificationTest extends TestCase
 
         (new SendPlaceStatusMessage($place->id, Place::STATUS_APPROVED))->handle($sender);
 
-        $this->assertStringContainsString('سجّل الدخول بنفس الرقم الذي سجّلت به', $sender->sent[0]['text']);
+        $this->assertStringContainsString('باستخدام رقم هاتفك المسجّل', $sender->sent[0]['text']);
     }
 
     public function test_rejection_message_has_no_login_link(): void
@@ -353,8 +347,6 @@ class PlaceOwnerNotificationTest extends TestCase
         $this->assertNull(SendPlaceStatusMessage::toE164('0591'));
     }
 
-    // ---------------------------------------------------------------- المشغّلون
-
     public function test_driver_binding_follows_config(): void
     {
         config(['whatsapp.driver' => 'log']);
@@ -450,8 +442,6 @@ class PlaceOwnerNotificationTest extends TestCase
             $this->assertTrue($e->retryable);
         }
     }
-
-    // ---------------------------------------------------------------- التسجيل
 
     public function test_registration_without_whatsapp_is_a_validation_error_not_a_server_error(): void
     {

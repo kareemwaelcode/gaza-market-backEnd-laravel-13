@@ -53,8 +53,6 @@ class OtpAuthTest extends TestCase
         $this->app->instance(WhatsAppSender::class, $this->sender);
     }
 
-    // ---------------------------------------------------------------- helpers
-
     private function requestOtp(string $purpose, string $phone = self::PHONE, array $extra = [])
     {
         return $this->postJson('/api/auth/otp/request', array_merge(['purpose' => $purpose, 'phone' => $phone], $extra));
@@ -106,8 +104,6 @@ class OtpAuthTest extends TestCase
 
         return $place;
     }
-
-    // ---------------------------------------------------------------- التسجيل
 
     public function test_register_flow_creates_a_verified_user_and_logs_in(): void
     {
@@ -191,12 +187,10 @@ class OtpAuthTest extends TestCase
         }
     }
 
-    // ---------------------------------------------------------------- صيغ الأرقام (056/059 + 970/972)
-
     public function test_every_accepted_phone_format_registers_with_the_canonical_number_and_the_right_destination(): void
     {
         $cases = [
-            // المدخل => [المخزّن بقاعدة البيانات, رقم الإرسال E.164]
+
             '0597379047' => ['0597379047', '+970597379047'],
             '+970567883165' => ['0567883165', '+970567883165'],
             '++972592194533' => ['0592194533', '+972592194533'],
@@ -334,8 +328,6 @@ class OtpAuthTest extends TestCase
         $guard->acquire((string) SendPlaceStatusMessage::toE164('0599145431'));
     }
 
-    // ---------------------------------------------------------------- الدخول
-
     public function test_login_flow_for_an_existing_user(): void
     {
         $user = $this->makeUser();
@@ -383,8 +375,6 @@ class OtpAuthTest extends TestCase
         $this->verifyOtp('login', $code)->assertStatus(422)->assertJsonPath('code', 'INVALID_CODE');
         $this->getJson('/api/auth/me')->assertUnauthorized()->assertJsonPath('code', 'UNAUTHENTICATED');
     }
-
-    // ---------------------------------------------------------------- قواعد الكود
 
     public function test_wrong_code_is_rejected_and_five_misses_invalidate_the_code(): void
     {
@@ -448,8 +438,6 @@ class OtpAuthTest extends TestCase
         $this->assertContains(ShouldBeEncrypted::class, class_implements(SendOtpMessage::class));
     }
 
-    // ---------------------------------------------------------------- الفاصل والسقف
-
     public function test_resend_cooldown_then_a_new_code_replaces_the_old_one(): void
     {
         $this->makeUser();
@@ -499,8 +487,6 @@ class OtpAuthTest extends TestCase
         $this->requestOtp('login')->assertStatus(429);
     }
 
-    // ---------------------------------------------------------------- الكود الثابت للتطوير
-
     public function test_fixed_code_works_in_testing_but_is_ignored_in_production(): void
     {
         config(['otp.fixed_code' => '123456', 'otp.resend_cooldown' => 0]);
@@ -509,7 +495,6 @@ class OtpAuthTest extends TestCase
         $this->requestOtp('login')->assertStatus(202);
         $this->assertSame('123456', $this->sender->lastCode());
 
-        // خارج local/testing نستدعي الخدمة مباشرة (طلب HTTP بالإنتاج يفعّل CSRF فيصبح الاختبار غير ممثّل).
         $this->app->detectEnvironment(fn () => 'production');
 
         app(OtpService::class)->request(self::PHONE, 'login', true);
@@ -517,8 +502,6 @@ class OtpAuthTest extends TestCase
 
         $this->app->detectEnvironment(fn () => 'testing');
     }
-
-    // ---------------------------------------------------------------- لوحة صاحب المحل
 
     public function test_dashboard_login_for_an_owner_with_an_approved_place_activates_it(): void
     {
@@ -556,7 +539,7 @@ class OtpAuthTest extends TestCase
     {
         $pending = $this->makeUser(['user_phone' => '0591111111', 'user_role' => 'store_owner']);
         $this->makePlace($pending, Place::STATUS_PENDING);
-        $this->makeUser(['user_phone' => '0592222222']); // مستخدم عادي بلا محل
+        $this->makeUser(['user_phone' => '0592222222']);
         $rejected = $this->makeUser(['user_phone' => '0593333333', 'user_role' => 'user']);
         $this->makePlace($rejected, Place::STATUS_REJECTED);
 
@@ -582,8 +565,6 @@ class OtpAuthTest extends TestCase
         $this->getJson('/api/auth/me')->assertUnauthorized()->assertJsonPath('code', 'UNAUTHENTICATED');
     }
 
-    // ---------------------------------------------------------------- الجلسة
-
     public function test_me_is_unauthorized_for_guests_and_logout_ends_the_session(): void
     {
         $this->getJson('/api/auth/me')->assertUnauthorized()->assertJsonPath('code', 'UNAUTHENTICATED');
@@ -598,7 +579,6 @@ class OtpAuthTest extends TestCase
 
     public function test_me_unauthorized_response_still_sets_the_xsrf_cookie(): void
     {
-        // الفرونت يستدعي /me كأول طلب ليأخذ XSRF cookie قبل أي POST، ويجب أن تنزل مع رد الـ 401 أيضاً.
         $response = $this->getJson('/api/auth/me')->assertUnauthorized();
 
         $this->assertNotNull($response->getCookie('XSRF-TOKEN', false));
@@ -611,7 +591,7 @@ class OtpAuthTest extends TestCase
         $json = $this->actingAs($user)->getJson('/api/auth/me')->assertOk()->json('data');
 
         $this->assertSame(
-            ['area', 'area_id', 'avatar_url', 'contributions', 'created_at', 'full_name', 'id', 'phone', 'points_total', 'preferred_lang', 'role', 'theme'],
+            ['area', 'area_id', 'avatar_url', 'created_at', 'full_name', 'id', 'phone', 'points_total', 'preferred_lang', 'role', 'theme'],
             collect($json)->keys()->sort()->values()->all()
         );
     }
@@ -626,8 +606,6 @@ class OtpAuthTest extends TestCase
         Queue::assertPushed(SendOtpMessage::class, 1);
     }
 
-    // ---------------------------------------------------------------- CORS
-
     public function test_cors_allows_only_configured_frontend_origins_with_credentials(): void
     {
         config(['cors.allowed_origins' => ['https://gazamarket.com']]);
@@ -636,8 +614,6 @@ class OtpAuthTest extends TestCase
             ->assertHeader('Access-Control-Allow-Origin', 'https://gazamarket.com')
             ->assertHeader('Access-Control-Allow-Credentials', 'true');
 
-        // مع origin واحد مسموح تُرجع المكتبة ذلك الـ origin دائماً، والمتصفح يرفض غير المطابق؛
-        // المهم ألّا يُسمح أبداً للـ origin الغريب نفسه ولا بـ "*".
         $evil = $this->withHeaders(['Origin' => 'https://evil.example'])->getJson('/api/auth/me');
         $this->assertNotSame('https://evil.example', $evil->headers->get('Access-Control-Allow-Origin'));
         $this->assertNotSame('*', $evil->headers->get('Access-Control-Allow-Origin'));

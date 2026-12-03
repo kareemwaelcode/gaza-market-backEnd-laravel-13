@@ -4,6 +4,7 @@ namespace Tests\Feature\Dashboard;
 
 use App\Support\OwnerCapabilities;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Dashboard\Concerns\MakesClinicPlaces;
 use Tests\TestCase;
 
@@ -12,7 +13,6 @@ class OwnerCapabilitiesTest extends TestCase
     use MakesClinicPlaces;
     use RefreshDatabase;
 
-    /** الميزة => مسار قراءة الـ API الذي يفرض شرطها على الخادم. */
     private const GUARDED_ENDPOINTS = [
         'menu' => '/api/dashboard/menu-items',
         'products' => '/api/dashboard/store-products',
@@ -32,11 +32,6 @@ class OwnerCapabilitiesTest extends TestCase
         $this->setUpPlaces();
     }
 
-    /**
-     * [نوع النشاط, تصنيف المتجر (null = بلا تصنيف), الميزات المتوقعة بعد استبعاد ALWAYS]
-     *
-     * @return array<string, array{0: string, 1: ?string, 2: list<string>}>
-     */
     public static function activities(): array
     {
         return [
@@ -53,7 +48,7 @@ class OwnerCapabilitiesTest extends TestCase
         ];
     }
 
-    /** @dataProvider activities */
+    #[DataProvider('activities')]
     public function test_capabilities_per_activity(string $type, ?string $variant, array $expected): void
     {
         $place = $this->placeOf($this->makeOwner($variant, 'free', $type));
@@ -68,12 +63,8 @@ class OwnerCapabilitiesTest extends TestCase
         $this->assertSame([], array_diff($actual, OwnerCapabilities::FEATURES));
     }
 
-    /**
-     * القدرة المعلنة لا تخالف الـ API: مدعومة تعني 200، وغير مدعومة تعني 403 أو 404.
-     *
-     * @dataProvider activities
-     */
-    public function test_capabilities_match_api_guards(string $type, ?string $variant): void
+    #[DataProvider('activities')]
+    public function test_capabilities_match_api_guards(string $type, ?string $variant, array $expected): void
     {
         $owner = $this->makeOwner($variant, 'free', $type);
         $place = $this->placeOf($owner);

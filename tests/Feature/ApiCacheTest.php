@@ -51,7 +51,6 @@ class ApiCacheTest extends TestCase
         return $queries;
     }
 
-
     public function test_second_feed_request_is_served_from_cache_with_no_queries(): void
     {
         [, , , $price] = $this->warm();
@@ -110,9 +109,13 @@ class ApiCacheTest extends TestCase
     {
         config(['prices.cache.empty_ttl' => 30]);
 
+        $lookups = $this->lookups();
+        $owner = $this->makeUser();
+
         $this->assertSame([], $this->feedIds());
 
-        [, , , $price] = $this->warm();
+        $product = $this->makeProduct($lookups, $owner);
+        $price = $this->makePrice($product, $lookups, $owner);
         $this->assertSame([], $this->feedIds());
 
         $this->travel(2)->minutes();
@@ -131,7 +134,6 @@ class ApiCacheTest extends TestCase
         $this->assertSame($guest, $asUser);
         $this->assertStringNotContainsString('my_vote', $asUser);
     }
-
 
     public function test_a_new_user_price_stays_out_of_the_feed_until_it_is_approved(): void
     {
@@ -221,7 +223,6 @@ class ApiCacheTest extends TestCase
         $this->assertSame(1, $this->getJson('/api/prices')->json('data.0.confirm_count'));
     }
 
-
     public function test_second_search_is_served_from_cache_and_the_term_is_normalized(): void
     {
         [, , $product] = $this->warm();
@@ -262,7 +263,6 @@ class ApiCacheTest extends TestCase
         $this->assertSame([$product->id], $this->searchIds('zzzz'));
     }
 
-
     public function test_ticker_uses_the_configured_cache_store(): void
     {
         config(['cache.stores.second' => ['driver' => 'array'], 'prices.cache.store' => 'second']);
@@ -273,7 +273,6 @@ class ApiCacheTest extends TestCase
         $this->assertTrue(Cache::store('second')->has(PriceTicker::KEY));
         $this->assertFalse(Cache::store('array')->has(PriceTicker::KEY));
     }
-
 
     public function test_the_feed_and_search_still_work_when_the_cache_store_is_down(): void
     {
@@ -309,7 +308,6 @@ class ApiCacheTest extends TestCase
 
         $this->assertSame('rejected', $price->refresh()->product_price_status);
     }
-
 
     public function test_bump_only_invalidates_keys_that_depend_on_the_bumped_group(): void
     {

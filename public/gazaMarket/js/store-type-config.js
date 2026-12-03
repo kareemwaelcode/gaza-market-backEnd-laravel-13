@@ -1122,6 +1122,12 @@ window.GMStoreTypeConfig = (function () {
   };
 
   var SIZED_VARIANT_KEYS = ['menswear', 'womenswear', 'kidswear', 'shoes'];
+  var DISCOUNT_VARIANT_KEYS = [
+    'menswear', 'womenswear', 'kidswear', 'shoes', 'accessories', 'furniture', 'furnishings',
+    'household', 'appliances', 'plumbing', 'mobile', 'computers', 'electronics', 'solar',
+    'paintsdecor', 'wood', 'tiles', 'stationery', 'toys', 'artsupplies', 'autoparts',
+    'tires', 'agritools'
+  ];
 
   Object.keys(STORE_VARIANTS).forEach(function (variantKey) {
     var variant = STORE_VARIANTS[variantKey];
@@ -1132,7 +1138,7 @@ window.GMStoreTypeConfig = (function () {
     if (oldHints.name) hints.name = oldHints.name;
     if (oldHints.details) hints.details = oldHints.details;
     if (sized && oldHints.size) hints.size = oldHints.size;
-    variant.hasDiscounts = true;
+    variant.hasDiscounts = DISCOUNT_VARIANT_KEYS.indexOf(variantKey) !== -1;
     variant.productFields = sized ? ['details', 'size'] : ['details'];
     variant.productExtraFields = [];
     variant.productHints = hints;
@@ -1487,7 +1493,7 @@ window.GMStoreTypeConfig = (function () {
       label: label,
       fallbackAvatarLetter: 'ن',
       hasTableBooking: hasTableBooking,
-      
+
       sidebar: sidebar,
       mobileNav: mobileNav,
       services: [
@@ -1966,7 +1972,7 @@ window.GMStoreTypeConfig = (function () {
     if (value === '' || value === '#') return '#';
     var match = /^([a-z][a-z-]*)\.html$/.exec(value);
     if (!match || FILE_LOOKUP[match[1]] !== true) return '#';
-    // اسم الملف القديم => مسار صفحة اللوحة /places/{feature} (prices.html هي صفحة المنتجات).
+
     var routes = { 'dashboard-menu': 'menu', 'dashboard-profile': 'profile', prices: 'products' };
     return '/places/' + (routes[match[1]] || match[1]);
   }
