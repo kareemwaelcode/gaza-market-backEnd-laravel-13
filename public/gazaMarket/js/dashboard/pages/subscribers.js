@@ -721,7 +721,7 @@
       '<i data-lucide="lock" class="icon"></i>' +
       '<div class="title">طلبات الاشتراك متاحة في الباقة المدفوعة</div>' +
       '<div class="sub">اشترك بالباقة المدفوعة ليظهر زر «اطلب اشتراك» في صفحة مساحتك وتوصلك الطلبات هون.</div>' +
-      '<a href="packages.html" class="btn btn-primary btn-sm">اشترك بالباقة المدفوعة</a>';
+      '<a href="/places/packages" class="btn btn-primary btn-sm">اشترك بالباقة المدفوعة</a>';
     bootIcons();
   }
 

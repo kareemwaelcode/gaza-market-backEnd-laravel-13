@@ -323,3 +323,4 @@ Route::middleware(['active.user', 'store.owner', 'throttle:dashboard'])
     });
 
 require __DIR__ . '/dashboard.php';
+require __DIR__ . '/owner-pages.php';

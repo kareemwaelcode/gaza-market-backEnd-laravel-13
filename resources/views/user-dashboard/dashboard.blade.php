@@ -42,7 +42,7 @@
             <span class="text-muted">الباقة:</span>
             <span class="plan-chip">مجاني</span>
           </div>
-          <a href="packages.html" class="mobile-plan-upgrade">
+          <a href="{{ route('places.page.packages') }}" class="mobile-plan-upgrade">
             <span>ترقية</span>
             <i data-lucide="arrow-left" class="icon"></i>
           </a>
@@ -63,14 +63,14 @@
               <div class="sub">أسعار، مواعيد</div>
             </div>
           </div>
-          <a href="subscription-requests.html" class="card quick-card" data-locked-feature="subscriptionRequests">
+          <a href="{{ route('places.page.subscription-requests') }}" class="card quick-card" data-locked-feature="subscriptionRequests">
             <div class="icon-wrap"><i data-lucide="thumbs-up" class="icon"></i></div>
             <div>
               <div class="title">طلبات الاشتراك</div>
               <div class="sub">للموافقة أونلاين</div>
             </div>
           </a>
-          <a href="subscribers.html" class="card quick-card">
+          <a href="{{ route('places.page.subscribers') }}" class="card quick-card">
             <div class="icon-wrap"><i data-lucide="users" class="icon"></i></div>
             <div>
               <div class="title">المشتركين</div>
@@ -79,7 +79,7 @@
           </a>
         </div>
 
-        <a href="ads.html" class="card quick-card mobile-ads-card">
+        <a href="{{ route('places.page.ads') }}" class="card quick-card mobile-ads-card">
           <div class="icon-wrap"><i data-lucide="megaphone" class="icon"></i></div>
           <div>
             <div class="title">الإعلانات</div>

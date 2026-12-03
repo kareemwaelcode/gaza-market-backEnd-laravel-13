@@ -6,10 +6,7 @@
   var MIN_RECHECK_GAP_MS = 5 * 1000;
   var SIGNAL_KEY = 'gmAuthSignal';
 
-  var scriptEl = document.currentScript;
-  var LOGIN_PAGE_URL = scriptEl && scriptEl.src
-    ? new URL('login.html', scriptEl.src).href
-    : 'auth/login.html';
+  var LOGIN_PAGE_URL = new URL('/places/login', window.location.href).href;
 
   var root = document.documentElement;
   var session = null;

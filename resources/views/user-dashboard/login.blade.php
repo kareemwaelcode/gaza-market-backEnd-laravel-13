@@ -1,4 +1,4 @@
-@extends('user-dashboard.auth-master')
+@extends('user-dashboard.auth.master')
 
 @section('title', 'تسجيل الدخول')
 @section('page', 'login')

@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="{{ asset('gazaMarket/css/user-dashboard.css') }}">
 @stack('styles')
 </head>
-<body data-page="@yield('page')">
+<body data-page="@yield('page')"@isset($capabilities) data-capabilities="{{ implode(',', $capabilities) }}"@endisset>
 <script>(function(){try{if(localStorage.getItem('gaza-market-dashboard-theme')==='dark'){document.body.classList.add('dark-mode');}}catch(e){}})();</script>
 
   <div id="topnav-slot"></div>

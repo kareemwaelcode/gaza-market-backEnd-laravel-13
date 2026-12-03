@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\EnsureOwnerFeature;
 use App\Http\Middleware\EnsureStoreOwner;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'active.user' => EnsureActiveUser::class,
             'store.owner' => EnsureStoreOwner::class,
+            'owner.feature' => EnsureOwnerFeature::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
@@ -40,10 +42,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // زائر غير مسجّل على مسارات الـ CMS يروح لصفحة دخول الأدمن (مافي route اسمه login).
+        // وزائر غير مسجّل على صفحات لوحة صاحب المحل (places/*) يروح لـ /places/login.
         $middleware->redirectGuestsTo(fn (Request $request) =>
             $request->is('cms/*')
                 ? route('view.login', ['guard' => 'admins'])
-                : null
+                : ($request->is('places/*') ? route('places.login') : null)
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {

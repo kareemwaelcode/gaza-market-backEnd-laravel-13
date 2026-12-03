@@ -6,12 +6,9 @@
   var PROFILE_STORAGE_KEY = 'gmDashboardProfile';
   var PUBLIC_BASE_URL = 'https://gazaprice.com';
   var CURRENT_SCRIPT_URL = document.currentScript ? document.currentScript.src : null;
-  var PARTIALS_BASE_URL = CURRENT_SCRIPT_URL
-    ? new URL('../../dashboard-users/partials/', CURRENT_SCRIPT_URL).href
-    : null;
-  var DASHBOARD_USERS_BASE_URL = CURRENT_SCRIPT_URL
-    ? new URL('../../dashboard-users/', CURRENT_SCRIPT_URL).href
-    : null;
+  // صفحات اللوحة وأجزاؤها تخدمها Laravel تحت /places (routes/owner-pages.php).
+  var DASHBOARD_USERS_BASE_URL = new URL('/places/', window.location.href).href;
+  var PARTIALS_BASE_URL = new URL('partials/', DASHBOARD_USERS_BASE_URL).href;
   var LOGO_URL = CURRENT_SCRIPT_URL
     ? new URL('../../assets/img/logo.gazamarket.2.png', CURRENT_SCRIPT_URL).href
     : '../../assets/img/logo.gazamarket.2.png';
@@ -21,12 +18,10 @@
   var SW_SCOPE = CURRENT_SCRIPT_URL
     ? new URL('../../', CURRENT_SCRIPT_URL).href
     : null;
-  var PROFILE_PAGE_URL = DASHBOARD_USERS_BASE_URL
-    ? new URL('dashboard-profile.html', DASHBOARD_USERS_BASE_URL).href
-    : 'dashboard-profile.html';
-  var PACKAGES_PAGE_URL = DASHBOARD_USERS_BASE_URL
-    ? new URL('packages.html', DASHBOARD_USERS_BASE_URL).href
-    : 'packages.html';
+  var PROFILE_PAGE_URL = new URL('profile', DASHBOARD_USERS_BASE_URL).href;
+  var PACKAGES_PAGE_URL = new URL('packages', DASHBOARD_USERS_BASE_URL).href;
+  var DASHBOARD_PAGE_URL = new URL('dashboard', DASHBOARD_USERS_BASE_URL).href;
+  var LOGIN_PAGE_URL = new URL('login', DASHBOARD_USERS_BASE_URL).href;
   var PARTIAL_CACHE_PREFIX = 'gmPartial:';
   var iconsQueued = false;
   var GAZA_TZ = 'Asia/Gaza';
@@ -88,9 +83,39 @@
     }
   }
 
+  // قدرات المحل من الخادم (OwnerCapabilities) مطبوعة على <body data-capabilities="a,b,c">.
+  // null = غير متوفرة (الصفحة لم تأتِ من OwnerPageController).
+  function getCapabilities() {
+    var body = document.body;
+    var raw = body ? body.getAttribute('data-capabilities') : null;
+    if (raw === null) return null;
+    return raw.split(',').filter(Boolean);
+  }
+
+  // اسم data-page => مفتاح القدرة، حين يختلفان (صفحة prices هي صفحة المنتجات).
+  var PAGE_FEATURE = { prices: 'products' };
+
+  function isPageAllowedByCapabilities(page) {
+    var caps = getCapabilities();
+    if (caps === null || !page) return true;
+    return caps.indexOf(PAGE_FEATURE[page] || page) !== -1;
+  }
+
+  function filterNavByCapabilities(list) {
+    return (list || []).filter(function (item) {
+      return !item || !item.page || isPageAllowedByCapabilities(item.page);
+    });
+  }
+
   function getStoreTypeConfig() {
     if (window.GMStoreTypeConfig && typeof window.GMStoreTypeConfig.getConfig === 'function') {
-      return window.GMStoreTypeConfig.getConfig();
+      var config = window.GMStoreTypeConfig.getConfig();
+      if (!config || getCapabilities() === null) return config;
+      return Object.assign({}, config, {
+        sidebar: filterNavByCapabilities(config.sidebar),
+        mobileNav: filterNavByCapabilities(config.mobileNav),
+        dashboardCards: filterNavByCapabilities(config.dashboardCards)
+      });
     }
     return null;
   }
@@ -452,6 +477,10 @@
   GM.PUBLIC_BASE_URL = PUBLIC_BASE_URL;
   GM.CURRENT_SCRIPT_URL = CURRENT_SCRIPT_URL;
   GM.PARTIALS_BASE_URL = PARTIALS_BASE_URL;
+  GM.DASHBOARD_PAGE_URL = DASHBOARD_PAGE_URL;
+  GM.LOGIN_PAGE_URL = LOGIN_PAGE_URL;
+  GM.getCapabilities = getCapabilities;
+  GM.isPageAllowedByCapabilities = isPageAllowedByCapabilities;
   GM.DASHBOARD_USERS_BASE_URL = DASHBOARD_USERS_BASE_URL;
   GM.LOGO_URL = LOGO_URL;
   GM.SW_URL = SW_URL;

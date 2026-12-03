@@ -1,28 +1,5 @@
 <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
-  <a href="dashboard.html" class="mobile-nav-item" data-page="dashboard">
-    <i data-lucide="layout-grid" class="icon"></i>
-    <span>الرئيسية</span>
-  </a>
-  <a href="#" class="mobile-nav-item" data-action="open-prices-edit">
-    <i data-lucide="tag" class="icon"></i>
-    <span>الأسعار والأوقات</span>
-  </a>
-  <a href="#" class="mobile-nav-item" data-action="open-services-edit">
-    <i data-lucide="wrench" class="icon"></i>
-    <span>الخدمات المتاحة</span>
-  </a>
-  <a href="subscribers.html" class="mobile-nav-item" data-page="subscribers">
-    <i data-lucide="users" class="icon"></i>
-    <span>المشتركين</span>
-  </a>
-  <a href="subscription-requests.html" class="mobile-nav-item" data-page="subscription-requests">
-    <i data-lucide="thumbs-up" class="icon"></i>
-    <span>طلبات الاشتراك</span>
-  </a>
-  <a href="ads.html" class="mobile-nav-item" data-page="ads">
-    <i data-lucide="megaphone" class="icon"></i>
-    <span>الإعلانات</span>
-  </a>
+  {{-- عناصر التنقل يملؤها JS (renderMobileNav) من قدرات المحل --}}
   <button type="button" class="mobile-nav-item" data-action="open-mobile-more">
     <i data-lucide="menu" class="icon"></i>
     <span>المزيد</span>

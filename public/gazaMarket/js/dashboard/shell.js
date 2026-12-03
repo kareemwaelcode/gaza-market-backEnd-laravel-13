@@ -980,6 +980,8 @@
 
   function isPageAllowedForType(page) {
     if (!page || SHARED_PAGES.indexOf(page) !== -1) return true;
+    // الخادم هو المرجع: إن وُجدت القدرات على <body> فهي التي تحكم.
+    if (GM.getCapabilities() !== null) return GM.isPageAllowedByCapabilities(page);
     var config = getStoreTypeConfig();
     if (!config) return true;
     var lists = [config.sidebar, config.mobileNav, config.dashboardCards];
@@ -995,7 +997,7 @@
   function guardPageForStoreType() {
     var page = document.body.getAttribute('data-page');
     if (isPageAllowedForType(page)) return true;
-    window.location.replace('dashboard.html');
+    window.location.replace(GM.DASHBOARD_PAGE_URL);
     return false;
   }
 
@@ -1031,8 +1033,8 @@
     ['#mobile-nav-slot', 'mobile-nav.html']
   ];
 
-  var ADD_STORE_PAGE_URL = new URL('../add-store.html', PROFILE_PAGE_URL).href;
-  var LOGIN_PAGE_URL = new URL('auth/login.html', PROFILE_PAGE_URL).href;
+  var ADD_STORE_PAGE_URL = new URL('/gazamarket/add-store', window.location.href).href;
+  var LOGIN_PAGE_URL = GM.LOGIN_PAGE_URL;
   var MOCK_ALLOWS_NO_PLACE = true;
 
   function waitForPlaceRetry() {

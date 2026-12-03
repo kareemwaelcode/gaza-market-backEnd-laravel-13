@@ -1965,7 +1965,10 @@ window.GMStoreTypeConfig = (function () {
     var value = typeof href === 'string' ? href : '';
     if (value === '' || value === '#') return '#';
     var match = /^([a-z][a-z-]*)\.html$/.exec(value);
-    return match && FILE_LOOKUP[match[1]] === true ? value : '#';
+    if (!match || FILE_LOOKUP[match[1]] !== true) return '#';
+    // اسم الملف القديم => مسار صفحة اللوحة /places/{feature} (prices.html هي صفحة المنتجات).
+    var routes = { 'dashboard-menu': 'menu', 'dashboard-profile': 'profile', prices: 'products' };
+    return '/places/' + (routes[match[1]] || match[1]);
   }
 
   return Object.freeze({
