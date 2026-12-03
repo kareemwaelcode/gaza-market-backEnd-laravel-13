@@ -1,4 +1,4 @@
-@extends('user-dashboard.auth.master')
+{{--  @extends('user-dashboard.auth.master')
 
 @section('title', 'كلمة مرور جديدة')
 @section('page', 'reset-password')
@@ -109,4 +109,4 @@
 
     </div>
   </main>
-@endsection
+@endsection  --}}

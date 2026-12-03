@@ -1,8 +1,7 @@
 (function () {
   "use strict";
 
-  const AUTH_STORAGE_KEY = window.GM_STORAGE_KEYS.user;
-  const SLOT_ID = "navAuthSlot";
+  const AUTH_STORAGE_KEY = (window.GM_STORAGE_KEYS && window.GM_STORAGE_KEYS.user) || "user";  const SLOT_ID = "navAuthSlot";
   const API_BASE = "/api/auth";
   const TIMEOUT_MS = 15000;
 
@@ -190,7 +189,7 @@
   };
 
   window.GMSession = Object.freeze(session);
-
+  window.GMAuthApi = window.GMSession;
   function getUser() {
     try {
       const raw = localStorage.getItem(AUTH_STORAGE_KEY);

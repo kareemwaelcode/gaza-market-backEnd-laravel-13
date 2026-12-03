@@ -46,14 +46,15 @@
     checking = verify().then(function (res) {
       checking = null;
       if (res.ok) {
-        session = { whatsapp: res.data.whatsapp, verified: true };
+        session = { phone: res.data.user ? res.data.user.phone : '', verified: true };
+
         return session;
       }
       if (res.code === 'UNAUTHENTICATED') {
         redirectToLogin();
         return null;
       }
-      if (!session) session = { whatsapp: '', verified: false };
+      if (!session) session = { phone: '', verified: false };
       return session;
     });
     return checking;

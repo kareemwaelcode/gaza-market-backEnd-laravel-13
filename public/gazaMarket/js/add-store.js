@@ -402,8 +402,8 @@
   }
 
   const STATUS_CHECK_TIMEOUT_MS = 4000;
-  const ACTIVATE_URL = "dashboard-users/auth/forgot-password.html?mode=activate";
-  const LOGIN_URL = "dashboard-users/auth/login.html";
+  const ACTIVATE_URL = "/places/login";
+  const LOGIN_URL = "/places/login";
   const STATUS_VIEWS = {
     pending: { title: "statusPendingTitle", desc: "statusPendingDesc" },
     approved: { title: "statusApprovedTitle", desc: "statusApprovedDescNew", descActive: "statusApprovedDescActive" },
