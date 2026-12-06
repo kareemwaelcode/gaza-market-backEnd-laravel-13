@@ -138,6 +138,15 @@
 
   function initCopyLinkButtons() {
     document.addEventListener('click', function (e) {
+      var previewBtn = e.target.closest && e.target.closest('[data-action="open-public-page"]');
+      if (previewBtn) {
+        e.preventDefault();
+        var url = getPublicUrl(getStoredProfile() || {});
+        var win = window.open(url, '_blank', 'noopener');
+        if (!win) showToast('تعذّر فتح الصفحة، اسمح بالنوافذ المنبثقة وجرّب مرة ثانية', { icon: 'x', danger: true });
+        return;
+      }
+
       var btn = e.target.closest && e.target.closest('[data-action="copy-public-link"]');
       if (!btn) return;
 
@@ -302,27 +311,135 @@
 
     if (saveBtn) {
       saveBtn.addEventListener('click', function () {
+        if (profileSaving) return;
+
         var regionLabel = '';
         if (regionSelect && regionSelect.selectedIndex >= 0) {
           var opt = regionSelect.options[regionSelect.selectedIndex];
           if (opt && opt.value) regionLabel = opt.textContent;
         }
-        var profile = Object.assign({}, getStoredProfile() || {}, {
+
+        var fields = {
           name: nameInput ? nameInput.value.trim() : '',
-          region: regionSelect ? regionSelect.value : '',
-          regionLabel: regionLabel,
           address: addressInput ? addressInput.value.trim() : '',
           phone: phoneInput ? phoneInput.value.trim() : '',
-          whatsapp: whatsappInput ? whatsappInput.value.trim() : '',
-          image: pendingImageDataUrl,
+          whatsapp: whatsappInput ? whatsappInput.value.trim() : ''
+        };
+        var localOnly = {
+          region: regionSelect ? regionSelect.value : '',
+          regionLabel: regionLabel,
           lat: pendingLat,
           lng: pendingLng
+        };
+        var newImage = pendingImageDataUrl && /^data:image\//i.test(pendingImageDataUrl) ? pendingImageDataUrl : null;
+
+        profileSaving = true;
+        saveBtn.disabled = true;
+
+        saveProfileToServer(fields, newImage).then(function (result) {
+          profileSaving = false;
+          saveBtn.disabled = false;
+
+          if (!result.ok) {
+            showToast(result.message, { icon: 'alert-triangle', danger: true });
+            return;
+          }
+
+          var profile = Object.assign({}, getStoredProfile() || {}, result.profile, localOnly);
+          if (!newImage && pendingImageDataUrl === null) profile.image = null;
+          setStoredProfile(profile);
+          applyProfileToUI(profile);
+          close();
+          showToast(result.warning || 'تم حفظ بيانات المساحة', {
+            icon: result.warning ? 'alert-triangle' : 'check',
+            danger: !!result.warning
+          });
         });
-        setStoredProfile(profile);
-        applyProfileToUI(profile);
-        close();
       });
     }
+  }
+
+  var profileSaving = false;
+
+  function dataUrlToBlob(dataUrl) {
+    var parts = String(dataUrl).split(',');
+    var mimeMatch = parts[0].match(/data:([^;]+)/);
+    var mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+    var binary = atob(parts[1] || '');
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  }
+
+  function profileFromPlace(place) {
+    return {
+      name: place.name || '',
+      address: place.address || '',
+      phone: place.phone || '',
+      whatsapp: place.whatsapp || '',
+      image: place.logo_url || null
+    };
+  }
+
+  function profileSaveError(res) {
+    if (res.status === 409 || res.code === 'CONFLICT') {
+      var field = res.payload && res.payload.field;
+      if (field === 'whatsapp') return 'رقم الواتساب مستخدم لمحل ثاني';
+      if (field === 'phone') return 'رقم الهاتف مستخدم لمحل ثاني';
+      return 'الرقم مستخدم لمحل ثاني';
+    }
+    if (res.code === 'VALIDATION') return 'تأكد من الاسم والعنوان وأرقام الهاتف والواتساب وجرّب مرة ثانية';
+    if (res.code === 'NETWORK') return 'تعذّر الاتصال بالسيرفر، تأكد من الإنترنت وجرّب مرة ثانية';
+    if (res.code === 'RATE_LIMITED') return 'طلبات كثيرة بوقت قصير، استنى شوي وجرّب';
+    return 'صار خطأ بالسيرفر، جرّب مرة ثانية';
+  }
+
+  // الحقول الفارغة لا تُرسل (السيرفر يرفض الفارغ)، فتبقى قيمتها الحالية.
+  function saveProfileToServer(fields, newImage) {
+    var body = {};
+    Object.keys(fields).forEach(function (key) {
+      if (fields[key] !== '') body[key] = fields[key];
+    });
+
+    var step = Object.keys(body).length
+      ? apiCall('PATCH', '/place', body)
+      : apiCall('GET', '/place');
+
+    return step.then(function (res) {
+      if (!res.ok) {
+        if (redirectIfUnauthenticated(res)) return { ok: false, message: 'انتهت الجلسة' };
+        return { ok: false, message: profileSaveError(res) };
+      }
+
+      var place = res.data || {};
+      if (!newImage) return { ok: true, profile: profileFromPlace(place) };
+
+      var form = new FormData();
+      var blob = dataUrlToBlob(newImage);
+      var ext = blob.type === 'image/png' ? 'png' : (blob.type === 'image/webp' ? 'webp' : 'jpg');
+      form.append('logo', blob, 'logo.' + ext);
+
+      return apiCall('POST', '/place/logo', form).then(function (up) {
+        if (!up.ok) {
+          return {
+            ok: true,
+            profile: profileFromPlace(place),
+            warning: 'انحفظت البيانات لكن تعذّر رفع الصورة، جرّب ترفعها مرة ثانية'
+          };
+        }
+        return { ok: true, profile: profileFromPlace(up.data || place) };
+      });
+    });
+  }
+
+  // يحمّل بيانات المحل من السيرفر ويعرضها (المنطقة والموقع تبقى محلية).
+  function syncProfileFromServer() {
+    return apiCall('GET', '/place').then(function (res) {
+      if (!res.ok || !res.data) return;
+      var profile = Object.assign({}, getStoredProfile() || {}, profileFromPlace(res.data));
+      setStoredProfile(profile);
+      applyProfileToUI(profile);
+    });
   }
 
   var API_BASE = '/api/dashboard';
@@ -370,7 +487,9 @@
       if (method !== 'GET') {
         var token = getXsrfToken();
         if (token) headers['X-XSRF-TOKEN'] = token;
-        if (body !== undefined) {
+        if (typeof FormData === 'function' && body instanceof FormData) {
+          init.body = body;
+        } else if (body !== undefined) {
           headers['Content-Type'] = 'application/json';
           init.body = JSON.stringify(body);
         }
@@ -773,6 +892,7 @@
     init: function () {
       refreshReservationsNavBadge();
       initProfileEditPanel();
+      syncProfileFromServer();
       initPricesHoursEditPanel();
       initServicesEditPanel();
       initProfilePageExtras();

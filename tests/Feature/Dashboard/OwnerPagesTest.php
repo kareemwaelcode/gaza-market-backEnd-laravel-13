@@ -184,6 +184,14 @@ class OwnerPagesTest extends TestCase
         }
     }
 
+    public function test_clinic_hours_panel_partial_is_whitelisted_and_served(): void
+    {
+        $owner = $this->makeOwner(null, 'free', 'cafe');
+
+        $this->assertContains('apt-hours-edit-panel', OwnerPageController::PARTIALS);
+        $this->actingAs($owner)->get('/places/partials/apt-hours-edit-panel.html')->assertOk();
+    }
+
     public function test_shell_partials_have_no_legacy_html_links_or_hardcoded_nav(): void
     {
         $owner = $this->makeOwner(null, 'free', 'cafe');

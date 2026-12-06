@@ -351,7 +351,7 @@ const items = data.items
         categoryId: it.categoryId === undefined || it.categoryId === null || it.categoryId === '' ? null : String(it.categoryId),
         name: it.name.trim(),
         price: it.price === null || it.price === undefined || it.price === '' || !isFinite(price) || price < 0 ? null : price,
-        image: safeImageUrl(it.image),
+        image: logoUrl(it.image),
         available: it.available !== false,
         discount: it.discount === true || it.discount === 1 || it.discount === '1',
         details: cleanMenuText(it.details, MENU_DETAILS_MAX),

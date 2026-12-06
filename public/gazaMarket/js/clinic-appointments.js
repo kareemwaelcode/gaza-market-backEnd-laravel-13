@@ -365,8 +365,8 @@
 
   function loadHoursPanel() {
     var host = document.getElementById('apt-hours-slot');
-    if (!host || !CURRENT_SCRIPT_URL) return Promise.resolve();
-    var url = new URL('../dashboard-users/partials/apt-hours-edit-panel.html', CURRENT_SCRIPT_URL).href;
+    if (!host) return Promise.resolve();
+    var url = new URL('/places/partials/apt-hours-edit-panel.html', window.location.href).href;
     return fetch(url, { credentials: 'same-origin' })
       .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.text(); })
       .then(function (html) { host.innerHTML = html; refreshIcons(); })

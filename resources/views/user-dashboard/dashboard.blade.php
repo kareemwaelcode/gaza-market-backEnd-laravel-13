@@ -187,7 +187,7 @@
                 <div class="sub">شارك رابط <span data-store-type-copy="entityPossessive">مساحتك</span> وشاركه</div>
               </div>
             </div>
-            <div class="card quick-card">
+            <div class="card quick-card" data-action="open-public-page">
               <div class="icon-wrap"><i data-lucide="external-link" class="icon"></i></div>
               <div>
                 <div class="title">معاينة الصفحة</div>
@@ -200,7 +200,7 @@
         <div class="card card-pad mobile-public-page">
           <div class="card-header"><h3>صفحتك العامة</h3></div>
 
-          <a href="#" class="pubrow">
+          <a href="#" class="pubrow" data-action="open-public-page">
             <div class="pubrow-icon"><i data-lucide="eye" class="icon"></i></div>
             <div class="pubrow-text">
               <div class="pubrow-title" data-store-type-copy="previewLabel">معاينة صفحتي</div>

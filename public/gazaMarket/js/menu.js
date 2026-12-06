@@ -223,10 +223,8 @@
   }
 
   function itemImageSources(item) {
-    var list = [];
-    if (item.image) list.push(item.image);
-    if (state.place && state.place.image_url && state.place.image_url !== item.image) list.push(state.place.image_url);
-    return list;
+    // صورة الوجبة فقط. لا نرجع لصورة المكان حتى لا تظهر صورة غير صورة الوجبة.
+    return item.image ? [item.image] : [];
   }
 
   function fillThumb(thumb, sources) {

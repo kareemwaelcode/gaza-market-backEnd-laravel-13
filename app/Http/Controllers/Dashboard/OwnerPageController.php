@@ -41,7 +41,7 @@ class OwnerPageController extends Controller
      */
     public const PARTIALS = [
         'topnav', 'sidebar', 'topbar', 'mobile-nav',
-        'ad-edit-panel', 'menu-category-panel', 'menu-item-edit-panel',
+        'ad-edit-panel', 'apt-hours-edit-panel', 'menu-category-panel', 'menu-item-edit-panel',
         'prices-hours-edit-panel', 'product-category-panel', 'product-item-edit-panel',
         'profile-edit-panel', 'service-category-panel', 'service-item-edit-panel',
         'services-edit-panel', 'subscriber-add-panel', 'table-edit-panel',
