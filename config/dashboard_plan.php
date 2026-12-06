@@ -142,6 +142,7 @@ return [
 
     'reservations' => [
         'free_limit' => 5,
+        'max_people' => 10,   // <-- جديد (نفس BOOK_MAX_PEOPLE بالفرونت)
         'page_size' => 20,
         'max_page_size' => 50,
     ],

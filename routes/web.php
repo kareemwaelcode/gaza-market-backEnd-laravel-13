@@ -15,6 +15,10 @@ use App\Http\Controllers\Api\ProfileController as ApiProfileController;
 use App\Http\Controllers\Api\SubscriptionRequestController as ApiSubscriptionRequestController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Api\PlaceMenuController as ApiPlaceMenuController;
+use App\Http\Controllers\Api\PlaceTableController as ApiPlaceTableController;
+use App\Http\Controllers\Api\PlaceWorkspaceController as ApiPlaceWorkspaceController;
+use App\Http\Controllers\Api\ReservationController as ApiReservationController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CategoryGroupController;
 use App\Http\Controllers\DashboardPlaceController;
@@ -200,6 +204,22 @@ Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, Pr
         Route::get('api/prices', [ApiProductPriceController::class, 'index'])
             ->middleware('throttle:prices-feed')
             ->name('prices.index');
+
+                    // أقسام صفحة المحل العامة: نفس بيانات لوحة المالك، بدون جلسة وبدون كوكيز.
+        Route::get('api/places/{slug}/menu', [ApiPlaceMenuController::class, 'show'])
+            ->where('slug', 'p-[a-z0-9]{12}')
+            ->middleware('throttle:place-sections')
+            ->name('places.menu');
+
+        Route::get('api/places/{slug}/tables', [ApiPlaceTableController::class, 'index'])
+            ->where('slug', 'p-[a-z0-9]{12}')
+            ->middleware('throttle:place-sections')
+            ->name('places.tables');
+
+        Route::get('api/places/{slug}/workspace', [ApiPlaceWorkspaceController::class, 'show'])
+            ->where('slug', 'p-[a-z0-9]{12}')
+            ->middleware('throttle:place-sections')
+            ->name('places.workspace');
     });
 
 Route::post('api/places/{place}/visit', [MarketPlaceVisitController::class, 'store'])
@@ -281,6 +301,11 @@ Route::post('api/places/{slug}/appointments', [ApiAppointmentController::class, 
     ->where('slug', 'p-[a-z0-9]{12}')
     ->middleware('throttle:appointments')
     ->name('places.appointments.store');
+
+    Route::post('api/places/{slug}/reservations', [ApiReservationController::class, 'store'])
+    ->where('slug', 'p-[a-z0-9]{12}')
+    ->middleware('throttle:reservations')
+    ->name('places.reservations.store');
 
 Route::post('api/places/{slug}/subscription-requests', [ApiSubscriptionRequestController::class, 'store'])
     ->where('slug', 'p-[a-z0-9]{12}')

@@ -36,6 +36,14 @@ class DashboardTable extends Model
         return in_array($place->place_type, config('dashboard_plan.tables.place_types'), true);
     }
 
+    /** حد الطاولات حسب الباقة؛ null يعني بلا حد تجاري (الباقة المدفوعة). */
+    public static function limitFor(?string $plan): ?int
+    {
+        return $plan === 'paid'
+            ? null
+            : (int) config('dashboard_plan.tables.free_limit');
+    }
+
     public function place(): BelongsTo
     {
         return $this->belongsTo(Place::class, 'place_id');

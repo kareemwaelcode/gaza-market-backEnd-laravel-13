@@ -227,6 +227,28 @@ class AppServiceProvider extends ServiceProvider
                 ->by('subscription-requests-hour:' . ($request->user()?->id ?? $request->ip())),
         ]);
 
+                // أقسام صفحة المحل العامة (منيو / طاولات / مساحة عمل): قراءة فقط.
+        RateLimiter::for(
+            'place-sections',
+            fn(Request $request) =>
+                Limit::perMinute(60)->by('place-sections:' . $request->ip())
+        );
+
+        RateLimiter::for('reservations', fn(Request $request) => [
+            Limit::perMinutes(10, 5)
+                ->by('reservations:ip:' . $request->ip()),
+
+            Limit::perHour(3)
+                ->by('reservations:phone:' . hash(
+                    'sha256',
+                    (string) $request->input('whatsapp')
+                )),
+
+            // سقف لكل محل حتى لا يُغرق أحدهم صندوق مالك واحد من عناوين متعددة.
+            Limit::perHour(60)
+                ->by('reservations:place:' . $request->route('slug')),
+        ]);
+
         RateLimiter::for('appointments', fn(Request $request) => [
             Limit::perMinutes(10, 5)
                 ->by('appointments:ip:' . $request->ip()),

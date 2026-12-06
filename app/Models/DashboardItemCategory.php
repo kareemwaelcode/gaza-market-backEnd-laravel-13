@@ -26,6 +26,18 @@ class DashboardItemCategory extends Model
         return ['place_id' => 'integer'];
     }
 
+
+    /** حد تصنيفات المنيو حسب الباقة؛ null يعني بلا حد تجاري (الباقة المدفوعة). */
+    public static function menuLimitFor(?string $plan): ?int
+    {
+        if ($plan === 'paid') {
+            return config('dashboard_plan.category_limits.paid');
+        }
+
+        $limit = config('dashboard_plan.category_limits.free.' . self::KIND_MENU);
+
+        return $limit === null ? null : (int) $limit;
+    }
     public function place(): BelongsTo
     {
         return $this->belongsTo(Place::class, 'place_id');

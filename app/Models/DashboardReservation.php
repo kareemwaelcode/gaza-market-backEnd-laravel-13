@@ -40,6 +40,20 @@ class DashboardReservation extends Model
         ];
     }
 
+
+        /** حد الحجوزات حسب الباقة؛ null يعني بلا حد تجاري (الباقة المدفوعة). */
+    public static function limitFor(?string $plan): ?int
+    {
+        return $plan === 'paid'
+            ? null
+            : (int) config('dashboard_plan.reservations.free_limit');
+    }
+
+    /** إجمالي ما استقبله النشاط، والحذف الناعم لا يُنقصه (نفس عدّاد لوحة المالك). */
+    public static function usedBy(int $placeId): int
+    {
+        return self::withTrashed()->where('place_id', $placeId)->count();
+    }
     public function canMoveTo(string $status): bool
     {
         return in_array($status, self::TRANSITIONS[$this->status] ?? [], true);
