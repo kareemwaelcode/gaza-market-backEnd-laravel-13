@@ -51,10 +51,6 @@ class Place extends Model
         ];
     }
 
-    /**
-     * الباقة الفعلية الآن: paid مع تاريخ انتهاء مضى تُقرأ free فوراً، فتنتهي الحدود كلها بلحظة الانتهاء
-     * دون انتظار مهمة مجدولة. paid بلا تاريخ انتهاء تبقى paid (ضبط يدوي قديم).
-     */
     protected function placePlan(): Attribute
     {
         return Attribute::get(function (?string $value) {
@@ -90,6 +86,11 @@ class Place extends Model
         return $this->hasMany(PlaceSubscription::class, 'place_id');
     }
 
+    public function menuItems(): HasMany
+    {
+        return $this->hasMany(DashboardMenuItem::class, 'place_id');
+    }
+
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class, 'area_id');
@@ -105,7 +106,6 @@ class Place extends Model
         return $query->where('place_status', self::STATUS_APPROVED);
     }
 
-    /** المكان المرفوض ما بيحجز أرقامه: بنتجاهله لما نفحص تكرار الهاتف أو الواتساب. */
     public function scopeNotRejected(Builder $query): Builder
     {
         return $query->where('place_status', '!=', self::STATUS_REJECTED);
@@ -116,10 +116,6 @@ class Place extends Model
         return $query->where('place_status', self::STATUS_PENDING);
     }
 
-    /**
-     * يحذف المحل مع سجل اشتراكاته بعملية واحدة (المفتاح الأجنبي restrict يمنع حذفه وفيه اشتراكات).
-     * إذا كان المحل مقبولاً يرجع صاحبه مستخدماً عادياً، مثل الرفض. حذف الملفات مسؤولية المستدعي.
-     */
     public function deleteWithSubscriptions(): void
     {
         DB::transaction(function () {

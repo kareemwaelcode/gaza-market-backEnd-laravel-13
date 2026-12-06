@@ -106,6 +106,7 @@ class PlaceController extends Controller
                 'area:id,area_slug,area_name_en,area_name_ar',
                 'storeCategory:id,store_category_slug,store_category_name_en,store_category_name_ar',
             ])
+            ->withExists(['menuItems as has_menu'])
             ->orderByDesc('place_approved_at')
             ->orderByDesc('id')
             ->simplePaginate($limit);
@@ -130,6 +131,7 @@ class PlaceController extends Controller
                 'area.region',
                 'storeCategory:id,store_category_slug,store_category_name_en,store_category_name_ar',
             ])
+            ->withExists(['menuItems as has_menu'])
             ->where('place_slug', $slug)
             ->first();
 
@@ -157,6 +159,7 @@ class PlaceController extends Controller
             'address' => $place->place_address,
             'logo' => $place->logo_url,
             'is_open' => $place->place_is_open,
+            'has_menu' => (bool) $place->has_menu,
             'region' => $place->area?->area_slug,
             'area' => $place->area ? [
                 'name_ar' => $place->area->area_name_ar,

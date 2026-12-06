@@ -8,6 +8,7 @@ use App\Http\Requests\Dashboard\StoreMenuItemRequest;
 use App\Http\Requests\Dashboard\UpdateMenuItemRequest;
 use App\Models\DashboardMenuItem;
 use App\Models\Place;
+use App\Support\ApiCache;
 use App\Support\PlanOverflow;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,13 +55,17 @@ if (! $this->supportsMenu($place)) {
 
 $data = $request->validated();
 
-$item = DB::transaction(function () use ($place, $data) {
+$wasEmpty = false;
+
+$item = DB::transaction(function () use ($place, $data, &$wasEmpty) {
     $locked = Place::whereKey($place->id)->lockForUpdate()->firstOrFail();
 
     $limit = $this->planLimit($locked->place_plan)
         ?? (int) config('dashboard_plan.menu_item_hard_cap');
 
-    if (DashboardMenuItem::where('place_id', $locked->id)->count() >= $limit) {
+    $count = DashboardMenuItem::where('place_id', $locked->id)->count();
+
+    if ($count >= $limit) {
         return null;
     }
 
@@ -68,11 +73,17 @@ $item = DB::transaction(function () use ($place, $data) {
     $item->place_id = $locked->id;
     $item->save();
 
+    $wasEmpty = $count === 0;
+
     return $item;
 });
 
 if ($item === null) {
     return $this->failure('PLAN_LIMIT_REACHED', 403, ['limit' => $this->planLimit($place->place_plan)]);
+}
+
+if ($wasEmpty) {
+    ApiCache::placesChanged();
 }
 
 return response()->json(['data' => $this->payload($item->refresh())], 201);
@@ -121,6 +132,10 @@ $found->delete();
 
 if ($image !== null) {
     Storage::disk('public')->delete($image);
+}
+
+if (! DashboardMenuItem::where('place_id', $found->place_id)->exists()) {
+    ApiCache::placesChanged();
 }
 
 return response()->noContent();
@@ -209,7 +224,6 @@ $limit = config('dashboard_plan.item_limits.free.menu');
 return $limit === null ? null : (int) $limit;
 }
 
-/** @return array<string, mixed> payload مع حساب علامة "فوق حد الباقة" لصنف واحد. */
 private function payloadFor(DashboardMenuItem $item): array
 {
 $place = $item->place;
@@ -221,7 +235,6 @@ $kept = PlanOverflow::keptIds(
 return $this->payload($item, PlanOverflow::isOver($kept, $item->id));
 }
 
-/** @return array<string, mixed> المعرّفات نصوص حسب عقد الفرونت. */
 private function payload(DashboardMenuItem $item, bool $overLimit = false): array
 {
 return [
@@ -236,7 +249,6 @@ return [
 ];
 }
 
-/** @param  array<string, mixed>  $extra */
 private function failure(string $code, int $status, array $extra = []): JsonResponse
 {
 return response()->json(array_merge(['code' => $code], $extra), $status);

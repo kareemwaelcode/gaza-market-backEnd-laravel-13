@@ -26,7 +26,6 @@
   var safeIcon = GM.safeIcon;
   var toCssUrl = GM.toCssUrl;
   var isValidCoordinate = GM.isValidCoordinate;
-  var parseStoredObject = GM.parseStoredObject;
   var handleStorageError = GM.handleStorageError;
   var showToast = GM.showToast;
   var scopedKey = GM.scopedKey;
@@ -34,41 +33,9 @@
   var GAZA_LAT = GM.GAZA_LAT;
   var GAZA_LNG = GM.GAZA_LNG;
 
-  var PRICES_HOURS_STORAGE_KEY = 'gmDashboardPricesHours';
-  var SERVICES_STORAGE_KEY = 'gmDashboardServices';
   var TABLES_STORAGE_KEY = 'gmDashboardTables';
   var RESERVATIONS_STORAGE_KEY = 'gmDashboardReservations';
   var ADS_STORAGE_KEY = 'gmDashboardAds';
-
-  function getStoredPricesHours() {
-    try {
-      var raw = localStorage.getItem(scopedKey(PRICES_HOURS_STORAGE_KEY));
-      return parseStoredObject(raw);
-    } catch (err) {
-      return null;
-    }
-  }
-
-  function setStoredPricesHours(data) {
-    try {
-      localStorage.setItem(scopedKey(PRICES_HOURS_STORAGE_KEY), JSON.stringify(data));
-    } catch (err) { handleStorageError(err); }
-  }
-
-  function getStoredServices() {
-    try {
-      var raw = localStorage.getItem(scopedKey(SERVICES_STORAGE_KEY));
-      return parseStoredObject(raw);
-    } catch (err) {
-      return null;
-    }
-  }
-
-  function setStoredServices(data) {
-    try {
-      localStorage.setItem(scopedKey(SERVICES_STORAGE_KEY), JSON.stringify(data));
-    } catch (err) { handleStorageError(err); }
-  }
 
   function getStoredReservations() {
     try {
@@ -358,6 +325,136 @@
     }
   }
 
+  var API_BASE = '/api/dashboard';
+  var CSRF_REFRESH_URL = '/api/auth/me';
+  var LOGIN_URL = '/places/login';
+  var API_TIMEOUT_MS = 15000;
+  var SERVICE_DETAILS_MAX = 120;
+  var PRICE_MAX = 999999.99;
+  var SEATS_MAX = 65535;
+  var apiCsrfPromise = null;
+  var panelBusy = false;
+
+  function getXsrfToken() {
+    var match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+
+  function ensureCsrfCookie(force) {
+    if (!force && getXsrfToken()) return Promise.resolve();
+    if (!apiCsrfPromise) {
+      apiCsrfPromise = fetch(CSRF_REFRESH_URL, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin',
+        cache: 'no-store'
+      }).then(function () {}, function () {}).then(function () { apiCsrfPromise = null; });
+    }
+    return apiCsrfPromise;
+  }
+
+  function apiSend(method, path, body) {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? window.setTimeout(function () { controller.abort(); }, API_TIMEOUT_MS) : null;
+    var prepare = method === 'GET' ? Promise.resolve() : ensureCsrfCookie(false);
+
+    return prepare.then(function () {
+      var headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+      var init = {
+        method: method,
+        headers: headers,
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal: controller ? controller.signal : undefined
+      };
+      if (method !== 'GET') {
+        var token = getXsrfToken();
+        if (token) headers['X-XSRF-TOKEN'] = token;
+        if (body !== undefined) {
+          headers['Content-Type'] = 'application/json';
+          init.body = JSON.stringify(body);
+        }
+      }
+      return fetch(API_BASE + path, init);
+    }).then(function (response) {
+      return response.json().then(
+        function (payload) { return { status: response.status, payload: payload || {} }; },
+        function () { return { status: response.status, payload: {} }; }
+      );
+    }, function () {
+      return { status: 0, payload: {} };
+    }).then(function (result) {
+      window.clearTimeout(timer);
+      return result;
+    });
+  }
+
+  function apiCodeFromStatus(status) {
+    if (status === 0) return 'NETWORK';
+    if (status === 401 || status === 419) return 'UNAUTHENTICATED';
+    if (status === 403) return 'FORBIDDEN';
+    if (status === 404) return 'NOT_FOUND';
+    if (status === 409) return 'CONFLICT';
+    if (status === 422) return 'VALIDATION';
+    if (status === 429) return 'RATE_LIMITED';
+    return 'SERVER';
+  }
+
+  function apiCall(method, path, body) {
+    return apiSend(method, path, body).then(function (res) {
+      if (res.status === 419 && method !== 'GET') {
+        return ensureCsrfCookie(true).then(function () { return apiSend(method, path, body); });
+      }
+      return res;
+    }).then(function (res) {
+      var payload = res.payload || {};
+      if (res.status >= 200 && res.status < 300) {
+        return { ok: true, status: res.status, data: payload.data, meta: payload.meta || {} };
+      }
+      return {
+        ok: false,
+        status: res.status,
+        code: typeof payload.code === 'string' ? payload.code : apiCodeFromStatus(res.status),
+        payload: payload,
+        errors: res.status === 422 && payload.errors && typeof payload.errors === 'object' ? payload.errors : null
+      };
+    });
+  }
+
+  function apiFailureMessage(res, validationText) {
+    switch (res.code) {
+      case 'NETWORK': return 'تعذّر الاتصال بالسيرفر، تأكد من الإنترنت وجرّب مرة ثانية';
+      case 'RATE_LIMITED': return 'طلبات كثيرة بوقت قصير، استنى شوي وجرّب';
+      case 'NOT_FOUND': return 'نوع نشاطك ما بيدعم هذه الصفحة';
+      case 'VALIDATION': return validationText || 'تأكد من البيانات المدخلة وجرّب مرة ثانية';
+      default: return 'صار خطأ بالسيرفر، جرّب مرة ثانية';
+    }
+  }
+
+  function redirectIfUnauthenticated(res) {
+    if (res.status === 401 || res.status === 419) {
+      window.location.href = LOGIN_URL;
+      return true;
+    }
+    return false;
+  }
+
+  function parseOptionalPrice(raw) {
+    var text = String(raw == null ? '' : raw).trim();
+    if (text === '') return { value: null };
+    var n = Number(text);
+    if (!isFinite(n) || n < 0 || n > PRICE_MAX) return { error: true };
+    return { value: Math.round(n * 100) / 100 };
+  }
+
+  function parseOptionalInt(raw) {
+    var text = String(raw == null ? '' : raw).trim();
+    if (text === '') return { value: null };
+    var n = Number(text);
+    if (!isFinite(n) || Math.floor(n) !== n || n < 0 || n > SEATS_MAX) return { error: true };
+    return { value: n };
+  }
+
   function initPricesHoursEditPanel() {
     var panel = document.getElementById('phe-panel');
     var scrim = document.getElementById('phe-scrim');
@@ -374,24 +471,44 @@
     var seatsAvailableInput = document.getElementById('phe-seats-available');
     var saveBtn = document.getElementById('phe-save-btn');
 
+    function setValue(input, value) {
+      if (input) input.value = value !== null && value !== undefined ? value : '';
+    }
+
+    function fillForm(data) {
+      var d = data || {};
+      setValue(priceHourInput, d.priceHour);
+      setValue(priceHalfDayInput, d.priceHalfDay);
+      setValue(priceFullDayInput, d.priceFullDay);
+      setValue(priceWeekInput, d.priceWeek);
+      setValue(priceMonthInput, d.priceMonth);
+      setValue(openTimeInput, d.openTime);
+      setValue(closeTimeInput, d.closeTime);
+      setValue(seatsTotalInput, d.seatsTotal);
+      setValue(seatsAvailableInput, d.seatsAvailable);
+    }
+
     function open() {
       closeSidebarDrawerIfNeeded();
       closeMobileMoreSheet();
 
-      var data = getStoredPricesHours() || {};
-      if (priceHourInput) priceHourInput.value = data.priceHour != null ? data.priceHour : '';
-      if (priceHalfDayInput) priceHalfDayInput.value = data.priceHalfDay != null ? data.priceHalfDay : '';
-      if (priceFullDayInput) priceFullDayInput.value = data.priceFullDay != null ? data.priceFullDay : '';
-      if (priceWeekInput) priceWeekInput.value = data.priceWeek != null ? data.priceWeek : '';
-      if (priceMonthInput) priceMonthInput.value = data.priceMonth != null ? data.priceMonth : '';
-      if (openTimeInput) openTimeInput.value = data.openTime || '';
-      if (closeTimeInput) closeTimeInput.value = data.closeTime || '';
-      if (seatsTotalInput) seatsTotalInput.value = data.seatsTotal != null ? data.seatsTotal : '';
-      if (seatsAvailableInput) seatsAvailableInput.value = data.seatsAvailable != null ? data.seatsAvailable : '';
+      fillForm(null);
+      if (saveBtn) saveBtn.disabled = true;
 
       panel.classList.add('open');
       if (scrim) scrim.classList.add('open');
       document.body.style.overflow = 'hidden';
+
+      apiCall('GET', '/workspace-pricing').then(function (res) {
+        if (!res.ok) {
+          if (redirectIfUnauthenticated(res)) return;
+          close();
+          showToast(apiFailureMessage(res), { danger: true, icon: 'alert-triangle' });
+          return;
+        }
+        fillForm(res.data);
+        if (saveBtn) saveBtn.disabled = false;
+      });
     }
 
     function close() {
@@ -417,21 +534,65 @@
       if (e.key === 'Escape' && panel.classList.contains('open')) close();
     });
 
+    function invalid(message, input) {
+      showToast(message, { danger: true, icon: 'alert-triangle' });
+      if (input) input.focus();
+    }
+
     if (saveBtn) {
       saveBtn.addEventListener('click', function () {
-        var data = {
-          priceHour: priceHourInput && priceHourInput.value !== '' ? Number(priceHourInput.value) : null,
-          priceHalfDay: priceHalfDayInput && priceHalfDayInput.value !== '' ? Number(priceHalfDayInput.value) : null,
-          priceFullDay: priceFullDayInput && priceFullDayInput.value !== '' ? Number(priceFullDayInput.value) : null,
-          priceWeek: priceWeekInput && priceWeekInput.value !== '' ? Number(priceWeekInput.value) : null,
-          priceMonth: priceMonthInput && priceMonthInput.value !== '' ? Number(priceMonthInput.value) : null,
-          openTime: openTimeInput ? openTimeInput.value : '',
-          closeTime: closeTimeInput ? closeTimeInput.value : '',
-          seatsTotal: seatsTotalInput && seatsTotalInput.value !== '' ? Number(seatsTotalInput.value) : null,
-          seatsAvailable: seatsAvailableInput && seatsAvailableInput.value !== '' ? Number(seatsAvailableInput.value) : null
-        };
-        setStoredPricesHours(data);
-        close();
+        var prices = [
+          ['priceHour', priceHourInput],
+          ['priceHalfDay', priceHalfDayInput],
+          ['priceFullDay', priceFullDayInput],
+          ['priceWeek', priceWeekInput],
+          ['priceMonth', priceMonthInput]
+        ];
+        var body = {};
+
+        for (var i = 0; i < prices.length; i++) {
+          var parsedPrice = parseOptionalPrice(prices[i][1] ? prices[i][1].value : '');
+          if (parsedPrice.error) { invalid('السعر غير صالح (رقم من 0 بحد أقصى خانتين عشريتين)', prices[i][1]); return; }
+          body[prices[i][0]] = parsedPrice.value;
+        }
+
+        var openTime = openTimeInput ? String(openTimeInput.value).trim() : '';
+        var closeTime = closeTimeInput ? String(closeTimeInput.value).trim() : '';
+        body.openTime = openTime === '' ? null : openTime;
+        body.closeTime = closeTime === '' ? null : closeTime;
+
+        var seatsTotal = parseOptionalInt(seatsTotalInput ? seatsTotalInput.value : '');
+        if (seatsTotal.error || (seatsTotal.value !== null && seatsTotal.value < 1)) {
+          invalid('إجمالي المقاعد لازم يكون رقم صحيح من 1', seatsTotalInput);
+          return;
+        }
+        var seatsAvailable = parseOptionalInt(seatsAvailableInput ? seatsAvailableInput.value : '');
+        if (seatsAvailable.error) {
+          invalid('المقاعد المتاحة لازم تكون رقم صحيح من 0', seatsAvailableInput);
+          return;
+        }
+        if (seatsAvailable.value !== null && seatsTotal.value !== null && seatsAvailable.value > seatsTotal.value) {
+          invalid('المقاعد المتاحة لازم ما تزيد عن إجمالي المقاعد', seatsAvailableInput);
+          return;
+        }
+        body.seatsTotal = seatsTotal.value;
+        body.seatsAvailable = seatsAvailable.value;
+
+        if (panelBusy) return;
+        panelBusy = true;
+        saveBtn.disabled = true;
+
+        apiCall('PUT', '/workspace-pricing', body).then(function (res) {
+          panelBusy = false;
+          saveBtn.disabled = false;
+          if (!res.ok) {
+            if (redirectIfUnauthenticated(res)) return;
+            showToast(apiFailureMessage(res, 'تأكد من الأسعار والمقاعد المدخلة'), { danger: true, icon: 'alert-triangle' });
+            return;
+          }
+          close();
+          showToast('تم حفظ الأسعار والدوام', { icon: 'check-circle' });
+        });
       });
     }
   }
@@ -456,7 +617,7 @@
           iconHtml +
           '<div class="switch" id="sve-switch-' + escapeHtml(svc.id) + '"' + (locked ? ' data-locked-feature="' + escapeHtml(lockedKey) + '"' : '') + '></div>' +
           '<span class="sve-row-label">' + escapeHtml(svc.label) + (locked ? ' <i data-lucide="lock" class="icon" style="width:14px;height:14px;vertical-align:middle;"></i>' : '') + '</span>' +
-          '<input type="text" id="sve-details-' + escapeHtml(svc.id) + '" class="sve-details-input" placeholder="' + (locked ? LOCK_OVERLAY_TEXT : 'تفاصيل إضافية (اختياري)...') + '"' + (locked ? ' disabled' : '') + '>' +
+          '<input type="text" id="sve-details-' + escapeHtml(svc.id) + '" class="sve-details-input" maxlength="' + SERVICE_DETAILS_MAX + '" placeholder="' + (locked ? LOCK_OVERLAY_TEXT : 'تفاصيل إضافية (اختياري)...') + '"' + (locked ? ' disabled' : '') + '>' +
         '</div>'
       );
     }).join('');
@@ -483,27 +644,43 @@
 
     var saveBtn = document.getElementById('sve-save-btn');
 
-    function open() {
-      closeSidebarDrawerIfNeeded();
-      closeMobileMoreSheet();
-
-      renderServiceRows();
+    function fillRows(stored) {
       var services = getCurrentTypeServices();
-      var data = getStoredServices() || {};
+      var data = stored || {};
       services.forEach(function (svc) {
         var switchEl = document.getElementById('sve-switch-' + svc.id);
         var detailsInput = document.getElementById('sve-details-' + svc.id);
         var entry = data[svc.id] || {};
         var lockedSvc = isServiceLocked(svc.id);
-        if (switchEl) switchEl.classList.toggle('on', !lockedSvc && !!entry.enabled);
+        if (switchEl) switchEl.classList.toggle('on', !lockedSvc && entry.enabled === true);
         if (detailsInput) detailsInput.value = lockedSvc ? '' : (entry.details || '');
       });
+    }
+
+    function open() {
+      closeSidebarDrawerIfNeeded();
+      closeMobileMoreSheet();
+
+      renderServiceRows();
+      fillRows(null);
       applyLockedFeaturesToUI();
       bootIcons();
+      if (saveBtn) saveBtn.disabled = true;
 
       panel.classList.add('open');
       if (scrim) scrim.classList.add('open');
       document.body.style.overflow = 'hidden';
+
+      apiCall('GET', '/amenities').then(function (res) {
+        if (!res.ok) {
+          if (redirectIfUnauthenticated(res)) return;
+          close();
+          showToast(apiFailureMessage(res), { danger: true, icon: 'alert-triangle' });
+          return;
+        }
+        fillRows(res.data && res.data.services);
+        if (saveBtn) saveBtn.disabled = false;
+      });
     }
 
     function close() {
@@ -531,18 +708,39 @@
 
     if (saveBtn) {
       saveBtn.addEventListener('click', function () {
+        if (panelBusy) return;
+
         var services = getCurrentTypeServices();
-        var data = {};
+        var body = { services: {} };
         services.forEach(function (svc) {
           var switchEl = document.getElementById('sve-switch-' + svc.id);
           var detailsInput = document.getElementById('sve-details-' + svc.id);
-          data[svc.id] = {
-            enabled: !!(switchEl && switchEl.classList.contains('on')),
-            details: detailsInput ? detailsInput.value.trim() : ''
+          var lockedSvc = isServiceLocked(svc.id);
+          body.services[svc.id] = {
+            enabled: !lockedSvc && !!(switchEl && switchEl.classList.contains('on')),
+            details: lockedSvc || !detailsInput ? '' : detailsInput.value.trim().slice(0, SERVICE_DETAILS_MAX)
           };
         });
-        setStoredServices(data);
-        close();
+
+        panelBusy = true;
+        saveBtn.disabled = true;
+
+        apiCall('PUT', '/amenities', body).then(function (res) {
+          panelBusy = false;
+          saveBtn.disabled = false;
+          if (!res.ok) {
+            if (redirectIfUnauthenticated(res)) return;
+            if (res.code === 'FEATURE_LOCKED') {
+              var lockedIds = res.payload && Array.isArray(res.payload.services) ? res.payload.services : [];
+              GM.openUpgradeModal({ featureKey: lockedIds.length ? getServiceLockedFeatureKey(lockedIds[0]) : null });
+              return;
+            }
+            showToast(apiFailureMessage(res), { danger: true, icon: 'alert-triangle' });
+            return;
+          }
+          close();
+          showToast('تم حفظ الخدمات', { icon: 'check-circle' });
+        });
       });
     }
   }
@@ -563,6 +761,7 @@
   GM.getStoredAds = getStoredAds;
   GM.setStoredAds = setStoredAds;
   GM.getCurrentTypeServices = getCurrentTypeServices;
+  GM.apiCall = apiCall;
 
   GM.registerCommon({
     partials: [
