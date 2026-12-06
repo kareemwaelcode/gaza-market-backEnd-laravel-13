@@ -41,7 +41,7 @@ class OwnerPagesTest extends TestCase
             'workspace' => ['workspace', null, ['subscribers', 'subscription-requests', 'ads'], ['menu', 'tables', 'appointments', 'products']],
             'store grocery' => ['store', 'grocery', ['products', 'ads'], ['menu', 'services', 'tables', 'appointments']],
             'store tailoring' => ['store', 'tailoring', ['services', 'ads'], ['menu', 'tables', 'appointments', 'products']],
-            'store clinic' => ['store', 'clinic', ['appointments', 'ads'], ['menu', 'services', 'tables', 'products']],
+            'store clinic' => ['store', 'clinic', ['appointments', 'services', 'ads'], ['menu', 'tables', 'products']],
         ];
     }
 

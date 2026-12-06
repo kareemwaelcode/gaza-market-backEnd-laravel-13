@@ -103,7 +103,7 @@ return [
     'service_items' => [
         'variants' => [
             'tailoring', 'solar', 'repair', 'ironalu', 'salonmen',
-            'salonwomen', 'laundry', 'photography', 'garage', 'vet',
+            'salonwomen', 'laundry', 'photography', 'garage', 'vet', 'clinic',
         ],
         'free_limit' => 10,
         'hard_cap' => 500,

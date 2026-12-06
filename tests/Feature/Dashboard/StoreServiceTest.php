@@ -23,7 +23,7 @@ class StoreServiceTest extends TestCase
 
     private const SERVICE_VARIANTS = [
         'tailoring', 'solar', 'repair', 'ironalu', 'salonmen',
-        'salonwomen', 'laundry', 'photography', 'garage', 'vet',
+        'salonwomen', 'laundry', 'photography', 'garage', 'vet', 'clinic',
     ];
 
     private static int $counter = 0;
@@ -155,7 +155,7 @@ class StoreServiceTest extends TestCase
 
     public function test_variants_without_service_items_are_rejected(): void
     {
-        foreach (['general', 'grocery', 'menswear', 'clinic', 'pharmacy'] as $variant) {
+        foreach (['general', 'grocery', 'menswear', 'pharmacy'] as $variant) {
             $user = $this->owner($variant);
 
             $this->actingAs($user)->getJson(self::URL)->assertStatus(403)->assertJsonPath('code', 'STORE_SERVICES_NOT_SUPPORTED');

@@ -470,9 +470,28 @@ window.GMStoreTypeConfig = (function () {
       hasDiscounts: false,
       hasAppointments: true,
       hasProducts: false,
+      hasServiceItems: true,
       hiddenServices: [],
       serviceIds: ['consultation', 'lab_tests', 'xray', 'vaccinations', 'cash_payment', 'card_payment'],
       servicesNavSub: 'كشفية، تحاليل، أشعة، تطعيمات',
+      serviceItemsNav: {
+        icon: 'stethoscope',
+        label: 'الخدمات والأسعار',
+        mobileLabel: 'الخدمات',
+        sub: 'كشفية، تحاليل، أشعة، أسعار',
+        cardSub: 'خدمات العيادة وأسعارها'
+      },
+      serviceFields: ['duration', 'priceFrom'],
+      serviceSuggestions: [
+        { id: 'cl_exam', label: 'كشفية', icon: 'stethoscope' },
+        { id: 'cl_lab', label: 'تحاليل مخبرية', icon: 'flask-conical' },
+        { id: 'cl_xray', label: 'أشعة', icon: 'scan' },
+        { id: 'cl_vaccine', label: 'تطعيمات', icon: 'syringe' }
+      ],
+      pageCopy: {
+        servicesPageTitle: 'الخدمات والأسعار',
+        servicesEmptyText: 'أضف خدمة مثل الكشفية أو التحاليل أو الأشعة مع سعرها ليطّلع عليها الزوار قبل زيارتك'
+      },
       heroWelcomeText: 'عيادتك جاهزة لاستقبال المواعيد وعرض خدماتك من هنا.',
       adTypes: ['offer', 'job'],
       adOptions: { offerPrices: true, linkOnlyForJob: true, limitNotice: true, expiryNotice: true }

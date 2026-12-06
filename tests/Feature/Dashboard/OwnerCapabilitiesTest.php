@@ -51,7 +51,7 @@ class OwnerCapabilitiesTest extends TestCase
             'store menswear' => ['store', 'menswear', ['products', 'discounts', 'item-categories', 'ads', 'amenities']],
             'store tailoring' => ['store', 'tailoring', ['services', 'item-categories', 'ads', 'amenities']],
             'store solar' => ['store', 'solar', ['products', 'discounts', 'services', 'item-categories', 'ads', 'amenities']],
-            'store clinic' => ['store', 'clinic', ['appointments', 'clinic-hours', 'ads', 'amenities']],
+            'store clinic' => ['store', 'clinic', ['appointments', 'clinic-hours', 'services', 'item-categories', 'ads', 'amenities']],
         ];
     }
 
