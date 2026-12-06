@@ -142,6 +142,10 @@
       if (previewBtn) {
         e.preventDefault();
         var url = getPublicUrl(getStoredProfile() || {});
+        if (!url) {
+          showToast('رابط صفحتك غير جاهز، حدّث الصفحة وجرّب مرة ثانية', { icon: 'x', danger: true });
+          return;
+        }
         var win = window.open(url, '_blank', 'noopener');
         if (!win) showToast('تعذّر فتح الصفحة، اسمح بالنوافذ المنبثقة وجرّب مرة ثانية', { icon: 'x', danger: true });
         return;
@@ -150,13 +154,13 @@
       var btn = e.target.closest && e.target.closest('[data-action="copy-public-link"]');
       if (!btn) return;
 
-      var profile = getStoredProfile();
-      if (!profile) {
-        showToast('احفظ بيانات مساحتك أولاً', { icon: 'info', danger: true });
+      var shareUrl = getPublicUrl(getStoredProfile() || {});
+      if (!shareUrl) {
+        showToast('رابط صفحتك غير جاهز، حدّث الصفحة وجرّب مرة ثانية', { icon: 'x', danger: true });
         return;
       }
 
-      copyText(getPublicUrl(profile)).then(function () {
+      copyText(shareUrl).then(function () {
         showToast('تم نسخ الرابط', { icon: 'check', duration: 2000 });
       }, function () {
         showToast('تعذّر نسخ الرابط', { icon: 'x', danger: true });

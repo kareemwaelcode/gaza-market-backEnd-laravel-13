@@ -4,7 +4,6 @@
   var GM = window.GMDash = window.GMDash || {};
 
   var PROFILE_STORAGE_KEY = 'gmDashboardProfile';
-  var PUBLIC_BASE_URL = 'https://gazaprice.com';
   var CURRENT_SCRIPT_URL = document.currentScript ? document.currentScript.src : null;
   // صفحات اللوحة وأجزاؤها تخدمها Laravel تحت /places (routes/owner-pages.php).
   var DASHBOARD_USERS_BASE_URL = new URL('/places/', window.location.href).href;
@@ -197,12 +196,14 @@
     } catch (err) { handleStorageError(err); }
   }
 
+  // بيانات المحل القادمة من السيرفر (GET /api/dashboard/place): slug وحالة الفتح.
+  GM.placeRemote = GM.placeRemote || { slug: null, isOpen: null };
+
+  // رابط صفحة المحل العامة على نفس السيرفر: /gazamarket/menu?id=<slug>. فارغ إذا الـ slug غير معروف.
   function getPublicUrl(profile) {
-    profile = profile || {};
-    if (profile.publicUrl) return String(profile.publicUrl);
-    if (profile.slug) return PUBLIC_BASE_URL + '/' + encodeURIComponent(profile.slug);
-    var slugSource = (profile.name || getFallbackName()).trim();
-    return PUBLIC_BASE_URL + '/' + encodeURIComponent(slugSource);
+    var slug = (profile && profile.slug) || GM.placeRemote.slug;
+    if (!slug) return '';
+    return window.location.origin + '/gazamarket/menu?id=' + encodeURIComponent(slug);
   }
 
   function copyText(text) {
@@ -474,7 +475,6 @@
   }
 
   GM.PROFILE_STORAGE_KEY = PROFILE_STORAGE_KEY;
-  GM.PUBLIC_BASE_URL = PUBLIC_BASE_URL;
   GM.CURRENT_SCRIPT_URL = CURRENT_SCRIPT_URL;
   GM.PARTIALS_BASE_URL = PARTIALS_BASE_URL;
   GM.DASHBOARD_PAGE_URL = DASHBOARD_PAGE_URL;

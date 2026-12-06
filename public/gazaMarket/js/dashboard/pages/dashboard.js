@@ -297,6 +297,10 @@
     closeQrModal();
     var profile = getStoredProfile();
     var url = getPublicUrl(profile);
+    if (!url) {
+      showToast('رابط صفحتك غير جاهز، حدّث الصفحة وجرّب مرة ثانية', { icon: 'x', danger: true });
+      return;
+    }
     var name = (profile && profile.name) || getFallbackName();
     var canvas = null;
     try {

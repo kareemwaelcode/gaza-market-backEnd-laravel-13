@@ -137,6 +137,7 @@ private function payload(Place $place): array
 {
     return [
         'id' => $place->id,
+        'slug' => $place->place_slug,
         'status' => $place->place_status,
         'name' => $place->place_name,
         'type' => $place->place_type,

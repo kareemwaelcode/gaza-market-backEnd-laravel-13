@@ -553,6 +553,24 @@
     }
   }
 
+
+    function getCurrentOpenStatus() {
+    var remote = GM.placeRemote && GM.placeRemote.isOpen;
+    return typeof remote === 'boolean' ? remote : getStoredOpenStatus();
+  }
+
+  // يقرأ slug وحالة الفتح من السيرفر. عند الفشل نكمل بدونها (الرابط يبقى فارغاً والحالة من النسخة المحلية).
+  async function loadRemotePlace() {
+    if (typeof GM.apiCall !== 'function') return;
+    try {
+      var res = await GM.apiCall('GET', '/place');
+      if (res && res.ok && res.data) {
+        GM.placeRemote.slug = typeof res.data.slug === 'string' ? res.data.slug : null;
+        GM.placeRemote.isOpen = typeof res.data.is_open === 'boolean' ? res.data.is_open : null;
+      }
+    } catch (err) {}
+  }
+
   function setStoredOpenStatus(isOpen) {
     try {
       localStorage.setItem(scopedKey(OPEN_STORAGE_KEY), isOpen ? 'true' : 'false');
@@ -792,7 +810,27 @@
     } catch (err) {}
     return visits;
   }
+  function setStoredVisits(visits) {
+    try {
+      localStorage.setItem(scopedKey(VISITS_STORAGE_KEY), JSON.stringify({
+        today: toVisitCount(visits.today),
+        week: toVisitCount(visits.week),
+        total: toVisitCount(visits.total)
+      }));
+    } catch (err) { handleStorageError(err); }
+  }
 
+  // GET /api/dashboard/visits ثم تحديث الأرقام. عند الفشل تبقى آخر أرقام محفوظة.
+  async function refreshVisitsFromServer() {
+    if (typeof GM.apiCall !== 'function') return;
+    try {
+      var res = await GM.apiCall('GET', '/visits');
+      if (res && res.ok && res.data) {
+        setStoredVisits(res.data);
+        applyVisitsToUI();
+      }
+    } catch (err) {}
+  }
   function applyVisitsToUI() {
     var visits = getStoredVisits();
     [
