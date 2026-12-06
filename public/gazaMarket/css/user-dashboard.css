@@ -2391,7 +2391,37 @@ body[data-page="packages"] .pkg-pay-step {
   font-weight: 600;
   color: var(--db-text-secondary);
 }
+body[data-page="packages"] .pkg-pay-step {
+  flex-wrap: wrap;
+}
 
+body[data-page="packages"] .pkg-pay-logos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+body[data-page="packages"] .pkg-pay-logos img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 6px;
+  opacity: 0.85;
+  transition: opacity 0.2s var(--ease);
+}
+
+body[data-page="packages"] .pkg-pay-logos img:hover {
+  opacity: 1;
+}
+
+@media (max-width: 480px) {
+  body[data-page="packages"] .pkg-pay-logos {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+    padding-inline-start: 28px;
+  }
+}
 body[data-page="packages"] .pkg-pay-step-no {
   width: 20px;
   height: 20px;
