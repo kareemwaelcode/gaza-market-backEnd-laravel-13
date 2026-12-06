@@ -15,6 +15,7 @@
   var whereTextEl = document.getElementById('placeWhereText');
   var waBtn = document.getElementById('placeWa');
   var callBtn = document.getElementById('placeCall');
+  var mapBtn = document.getElementById('placeMap');
   var skeletonEl = document.getElementById('placeSkeleton');
   var stateEl = document.getElementById('placeState');
   var stateTitleEl = document.getElementById('placeStateTitle');
@@ -193,6 +194,12 @@
       show(callBtn, true);
     } else {
       show(callBtn, false);
+    }
+    if (mapBtn && place.lat !== null && place.lng !== null) {
+      mapBtn.href = 'https://www.google.com/maps?q=' + place.lat + ',' + place.lng;
+      show(mapBtn, true);
+    } else if (mapBtn) {
+      show(mapBtn, false);
     }
     show(headEl, true);
     if (window.GMBooking) window.GMBooking.setPlace(slugFromUrl(), hasBooking(place), place.booking_available !== false);

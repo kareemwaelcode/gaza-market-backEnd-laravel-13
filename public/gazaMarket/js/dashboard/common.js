@@ -317,23 +317,15 @@
       saveBtn.addEventListener('click', function () {
         if (profileSaving) return;
 
-        var regionLabel = '';
-        if (regionSelect && regionSelect.selectedIndex >= 0) {
-          var opt = regionSelect.options[regionSelect.selectedIndex];
-          if (opt && opt.value) regionLabel = opt.textContent;
-        }
-
+        var hasPin = pendingLat !== null && pendingLng !== null;
         var fields = {
           name: nameInput ? nameInput.value.trim() : '',
           address: addressInput ? addressInput.value.trim() : '',
           phone: phoneInput ? phoneInput.value.trim() : '',
-          whatsapp: whatsappInput ? whatsappInput.value.trim() : ''
-        };
-        var localOnly = {
-          region: regionSelect ? regionSelect.value : '',
-          regionLabel: regionLabel,
-          lat: pendingLat,
-          lng: pendingLng
+          whatsapp: whatsappInput ? whatsappInput.value.trim() : '',
+          area_slug: regionSelect ? regionSelect.value : '',
+          lat: hasPin ? Number(pendingLat.toFixed(7)) : null,
+          lng: hasPin ? Number(pendingLng.toFixed(7)) : null
         };
         var newImage = pendingImageDataUrl && /^data:image\//i.test(pendingImageDataUrl) ? pendingImageDataUrl : null;
 
@@ -349,7 +341,7 @@
             return;
           }
 
-          var profile = Object.assign({}, getStoredProfile() || {}, result.profile, localOnly);
+          var profile = Object.assign({}, getStoredProfile() || {}, result.profile);
           if (!newImage && pendingImageDataUrl === null) profile.image = null;
           setStoredProfile(profile);
           applyProfileToUI(profile);
@@ -381,7 +373,11 @@
       address: place.address || '',
       phone: place.phone || '',
       whatsapp: place.whatsapp || '',
-      image: place.logo_url || null
+      image: place.logo_url || null,
+      region: place.area_slug || '',
+      regionLabel: place.area_name_ar || '',
+      lat: typeof place.lat === 'number' ? place.lat : null,
+      lng: typeof place.lng === 'number' ? place.lng : null
     };
   }
 
@@ -402,7 +398,7 @@
   function saveProfileToServer(fields, newImage) {
     var body = {};
     Object.keys(fields).forEach(function (key) {
-      if (fields[key] !== '') body[key] = fields[key];
+      if (fields[key] !== '' && fields[key] !== null) body[key] = fields[key];
     });
 
     var step = Object.keys(body).length
@@ -436,7 +432,7 @@
     });
   }
 
-  // يحمّل بيانات المحل من السيرفر ويعرضها (المنطقة والموقع تبقى محلية).
+  // يحمّل بيانات المحل من السيرفر ويعرضها (بما فيها المنطقة والموقع).
   function syncProfileFromServer() {
     return apiCall('GET', '/place').then(function (res) {
       if (!res.ok || !res.data) return;

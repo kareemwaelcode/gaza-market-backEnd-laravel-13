@@ -191,6 +191,8 @@ return {
     is_open: raw.is_open === true || raw.is_open === 1 || raw.is_open === '1',
     whatsapp: normalizePhone(raw.whatsapp),
     phone: normalizePhone(raw.phone),
+    lat: typeof raw.lat === 'number' && raw.lat >= -90 && raw.lat <= 90 ? raw.lat : null,
+    lng: typeof raw.lng === 'number' && raw.lng >= -180 && raw.lng <= 180 ? raw.lng : null,
     has_menu: raw.has_menu === true || raw.has_menu === 1 || raw.has_menu === '1',
     booking_available: !(raw.booking_available === false || raw.booking_available === 0 || raw.booking_available === '0'),
 };

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateDashboardPlaceLogoRequest;
 use App\Http\Requests\UpdateDashboardPlaceRequest;
+use App\Models\Area;
 use App\Models\Place;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +28,9 @@ private const COLUMNS = [
     'phone' => 'place_phone',
     'whatsapp' => 'place_whatsapp',
     'is_open' => 'place_is_open',
+    'lat' => 'place_lat',
+    'lng' => 'place_lng',
+    'area_id' => 'area_id',
 ];
 
 public function show(Request $request): JsonResponse
@@ -43,6 +47,10 @@ public function update(UpdateDashboardPlaceRequest $request): JsonResponse
         return $this->failure('VALIDATION', 422, [
             'errors' => ['body' => ['No updatable fields were sent.']],
         ]);
+    }
+
+    if (isset($data['area_slug'])) {
+        $data['area_id'] = Area::where('area_slug', $data['area_slug'])->value('id');
     }
 
     $taken = $this->takenField($data['phone'] ?? null, $data['whatsapp'] ?? null, $place->id);
@@ -110,7 +118,7 @@ public function logo(UpdateDashboardPlaceLogoRequest $request): JsonResponse
 
 private function ownPlace(Request $request): Place
 {
-    return Place::with('storeCategory:id,store_category_name_en')
+    return Place::with(['storeCategory:id,store_category_name_en', 'area:id,area_slug,area_name_ar,area_name_en'])
         ->where('user_id', $request->user()->id)
         ->firstOrFail();
 }
@@ -147,6 +155,11 @@ private function payload(Place $place): array
         'whatsapp' => $place->place_whatsapp,
         'logo_url' => $place->logo_url,
         'is_open' => (bool) $place->place_is_open,
+        'lat' => $place->place_lat !== null ? (float) $place->place_lat : null,
+        'lng' => $place->place_lng !== null ? (float) $place->place_lng : null,
+        'area_id' => $place->area_id,
+        'area_slug' => $place->area?->area_slug,
+        'area_name_ar' => $place->area?->area_name_ar,
         'plan' => $place->place_plan,
         'activated' => $place->place_activated_at !== null,
     ];

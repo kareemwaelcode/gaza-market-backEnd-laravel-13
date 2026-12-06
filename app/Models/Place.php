@@ -42,6 +42,8 @@ class Place extends Model
     {
         return [
             'place_is_open' => 'boolean',
+            'place_lat' => 'decimal:7',
+            'place_lng' => 'decimal:7',
             'place_approved_at' => 'datetime',
             'place_activated_at' => 'datetime',
             'store_category_id' => 'integer',

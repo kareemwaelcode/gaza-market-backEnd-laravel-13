@@ -2,9 +2,9 @@
   'use strict';
 
   var CONFIG = {
-    USE_MOCK: true,
+    USE_MOCK: false,
     BASE_URL: '/api/dashboard',
-    CSRF_URL: '/sanctum/csrf-cookie',
+    CSRF_URL: '/api/auth/me',
     TIMEOUT_MS: 15000,
     GET_RETRY_DELAY_MS: 400
   };

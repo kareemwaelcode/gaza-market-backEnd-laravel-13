@@ -25,6 +25,9 @@ class UpdateDashboardPlaceRequest extends FormRequest
             'phone' => ['sometimes', 'required', 'string', 'regex:'.StorePlaceRequest::PHONE_REGEX],
             'whatsapp' => ['sometimes', 'required', 'string', 'regex:'.StorePlaceRequest::WHATSAPP_REGEX],
             'is_open' => ['sometimes', 'required', 'boolean'],
+            'lat' => ['required_with:lng', 'numeric', 'between:-90,90', 'decimal:0,7'],
+            'lng' => ['required_with:lat', 'numeric', 'between:-180,180', 'decimal:0,7'],
+            'area_slug' => ['sometimes', 'required', 'string', 'max:45', 'exists:areas,area_slug'],
         ];
     }
 

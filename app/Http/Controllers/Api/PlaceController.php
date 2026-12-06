@@ -143,6 +143,8 @@ class PlaceController extends Controller
             'phone' => $place->place_phone,
             'whatsapp' => $place->place_whatsapp,
             'whatsapp_link' => $place->whatsapp_link,
+            'lat' => $place->place_lat !== null ? (float) $place->place_lat : null,
+            'lng' => $place->place_lng !== null ? (float) $place->place_lng : null,
             'region_name_ar' => $place->area?->region?->region_name_ar,
             'region_name_en' => $place->area?->region?->region_name_en,
             'approved_at' => $place->place_approved_at?->toJSON(),

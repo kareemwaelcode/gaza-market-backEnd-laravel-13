@@ -844,13 +844,36 @@
     });
   }
 
+  var openStatusBusy = false;
+
+  async function saveOpenStatus(isOpen) {
+    if (typeof GM.apiCall !== 'function') return false;
+    try {
+      var res = await GM.apiCall('PATCH', '/place', { is_open: isOpen });
+      if (!res || !res.ok) return false;
+      GM.placeRemote.isOpen = isOpen;
+      setStoredOpenStatus(isOpen);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
   function initOpenStatusToggle() {
     document.addEventListener('click', function (e) {
       var el = e.target.closest && e.target.closest('[data-action="toggle-open"]');
       if (!el) return;
-      var next = !getStoredOpenStatus();
-      setStoredOpenStatus(next);
+      if (openStatusBusy) return;
+      var prev = getCurrentOpenStatus();
+      var next = !prev;
+      openStatusBusy = true;
       applyOpenStatusToUI(next);
+      saveOpenStatus(next).then(function (ok) {
+        openStatusBusy = false;
+        if (ok) return;
+        applyOpenStatusToUI(prev);
+        if (typeof GM.showToast === 'function') GM.showToast('تعذّر تغيير حالة المحل، جرّب مرة ثانية');
+      });
     });
   }
 
@@ -1176,8 +1199,10 @@
     if (typeof opts.afterNotifications === 'function') opts.afterNotifications();
     initLogoutAction();
     applyProfileToUI(getStoredProfile());
-    applyOpenStatusToUI(getStoredOpenStatus());
+    applyOpenStatusToUI(getCurrentOpenStatus());
     applyVisitsToUI();
+    loadRemotePlace().then(function () { applyOpenStatusToUI(getCurrentOpenStatus()); });
+    refreshVisitsFromServer();
     return true;
   }
 
