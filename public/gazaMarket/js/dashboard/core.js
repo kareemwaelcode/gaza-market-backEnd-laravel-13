@@ -467,10 +467,28 @@
         scope += ':' + (subId || 'general');
       }
     }
-    return scope;
+    var store = window.GMStoreTypeConfig;
+    var placeId = store && typeof store.getPlaceId === 'function' ? store.getPlaceId() : null;
+    return placeId ? scope + ':p' + placeId : scope;
+  }
+
+  var legacyPurged = false;
+
+  // مفاتيح قديمة كانت مشتركة بين كل المحلات من نفس النوع.
+  function purgeSharedKeys() {
+    if (legacyPurged) return;
+    legacyPurged = true;
+    try {
+      Object.keys(localStorage).forEach(function (key) {
+        if (/^gm.*:(default|cafe|restaurant|restaurant-cafe|workspace|store:[a-z_-]+)$/i.test(key)) {
+          localStorage.removeItem(key);
+        }
+      });
+    } catch (err) { /* التخزين غير متاح */ }
   }
 
   function scopedKey(baseKey) {
+    purgeSharedKeys();
     return baseKey + ':' + getStorageScope();
   }
 

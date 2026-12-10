@@ -18,8 +18,26 @@
   var openConfirmModal = GM.openConfirmModal;
   var addNotification = GM.addNotification;
   var getAdOptions = GM.getAdOptions;
-  var getStoredAds = GM.getStoredAds;
-  var setStoredAds = GM.setStoredAds;
+  var apiCall = GM.apiCall;
+  var apiFailureMessage = GM.apiFailureMessage;
+  var ads = [];
+
+  function getAds() { return ads; }
+
+  function loadAds() {
+    return apiCall('GET', '/ads').then(function (res) {
+      if (!res.ok) { fail(res); return; }
+      ads = (res.data || []).map(function (ad) { ad.hidden = ad.isHidden === true; return ad; });
+      renderAdsPage();
+    });
+  }
+
+  function fail(res) {
+    var text = res.code === 'PLAN_LIMIT_REACHED'
+      ? 'وصلت للحد الأقصى للإعلانات في باقتك'
+      : apiFailureMessage(res, 'تأكد من البيانات المدخلة');
+    showToast(text, { icon: 'circle-alert', danger: true });
+  }
 
   var AD_TYPE_LABELS = { activity: 'فعالية', workshop: 'ورشة', job: 'وظيفة', offer: 'عرض' };
   var DEFAULT_AD_TYPES = ['activity', 'workshop', 'job', 'offer'];
@@ -36,12 +54,8 @@
     return String(Math.round(n * 100) / 100) + ' ₪';
   }
 
-  function generateAdId() {
-    return window.GM_ID.generate('ad');
-  }
-
   function findAdById(id) {
-    var list = getStoredAds();
+    var list = getAds();
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === id) return list[i];
     }
@@ -77,7 +91,7 @@
     var emptyState = document.getElementById('ads-empty-state');
     if (!tbody) return;
 
-    var list = getStoredAds();
+    var list = getAds();
     var rowsHtml = '';
 
     list.forEach(function (ad) {
@@ -223,7 +237,7 @@
       var openTrigger = e.target.closest && e.target.closest('[data-action="open-ad-add"]');
       if (openTrigger) {
         e.preventDefault();
-        if (guardPlanLimit('ads', getStoredAds().length)) open(null);
+        if (guardPlanLimit('ads', getAds().length)) open(null);
         return;
       }
       var editTrigger = e.target.closest && e.target.closest('[data-action="edit-ad"]');
@@ -268,61 +282,37 @@
         }
         var linkValue = (linkInput && (!opts.linkOnlyForJob || selectedType === 'job')) ? linkInput.value.trim() : '';
 
-        var list = getStoredAds();
+        if (!editingId && !guardPlanLimit('ads', ads.length)) return;
 
-        if (!editingId && !guardPlanLimit('ads', list.length)) return;
+        var isNew = !editingId;
+        var body = {
+          type: selectedType,
+          title: title,
+          details: detailsInput ? detailsInput.value.trim() : '',
+          date: dateInput ? dateInput.value : '',
+          link: linkValue,
+          price_before: priceBefore,
+          price_after: priceAfter
+        };
 
-        if (editingId) {
-          var idx = -1;
-          for (var i = 0; i < list.length; i++) {
-            if (list[i].id === editingId) { idx = i; break; }
-          }
-          if (idx !== -1) {
-            list[idx].type = selectedType;
-            list[idx].title = title;
-            list[idx].details = detailsInput ? detailsInput.value.trim() : '';
-            var newDate = dateInput ? dateInput.value : '';
-            if (list[idx].date !== newDate) list[idx].expiryNotified = false;
-            list[idx].date = newDate;
-            list[idx].link = linkValue;
-            list[idx].priceBefore = priceBefore;
-            list[idx].priceAfter = priceAfter;
-          }
-        } else {
-          list.unshift({
-            id: generateAdId(),
-            type: selectedType,
-            title: title,
-            details: detailsInput ? detailsInput.value.trim() : '',
-            date: dateInput ? dateInput.value : '',
-            link: linkValue,
-            priceBefore: priceBefore,
-            priceAfter: priceAfter,
-            hidden: false,
-            createdAt: Date.now()
+        saveBtn.disabled = true;
+        apiCall(isNew ? 'POST' : 'PATCH', isNew ? '/ads' : '/ads/' + editingId, body).then(function (res) {
+          saveBtn.disabled = false;
+          if (!res.ok) { fail(res); return; }
+          close();
+          if (isNew) addNotification({ icon: 'megaphone', title: 'تمت إضافة إعلان جديد', sub: title });
+          return loadAds().then(function () {
+            if (!isNew || !opts.limitNotice) return;
+            var usage = getPlanLimitStatus('ads', ads.length);
+            if (!usage.unlimited && usage.used >= usage.limit) {
+              addNotification({
+                icon: 'triangle-alert',
+                title: 'وصلت للحد الأقصى للإعلانات المجانية (' + usage.limit + ')',
+                sub: 'اشترك بالباقة المدفوعة لنشر إعلانات أكثر'
+              });
+            }
           });
-          addNotification({
-            icon: 'megaphone',
-            title: 'تمت إضافة إعلان جديد',
-            sub: title
-          });
-        }
-
-        setStoredAds(list);
-
-        if (!editingId && opts.limitNotice) {
-          var usage = getPlanLimitStatus('ads', list.length);
-          if (!usage.unlimited && usage.used >= usage.limit) {
-            addNotification({
-              icon: 'triangle-alert',
-              title: 'وصلت للحد الأقصى للإعلانات المجانية (' + usage.limit + ')',
-              sub: 'اشترك بالباقة المدفوعة لنشر إعلانات أكثر'
-            });
-          }
-        }
-
-        close();
-        renderAdsPage();
+        });
       });
     }
   }
@@ -343,12 +333,11 @@
           confirmLabel: 'حذف',
           cancelLabel: 'إلغاء',
           onConfirm: function () {
-            var listAfterDelete = getStoredAds().filter(function (a) {
-              return a.id !== idToDelete;
+            apiCall('DELETE', '/ads/' + idToDelete).then(function (res) {
+              if (!res.ok) { fail(res); return; }
+              showToast('تم حذف الإعلان', { icon: 'trash-2', danger: true });
+              loadAds();
             });
-            setStoredAds(listAfterDelete);
-            renderAdsPage();
-            showToast('تم حذف الإعلان', { icon: 'trash-2', danger: true });
           }
         });
         return;
@@ -356,23 +345,14 @@
 
       var toggleBtn = e.target.closest && e.target.closest('[data-action="toggle-ad-visibility"]');
       if (toggleBtn) {
-        var idToToggle = toggleBtn.getAttribute('data-id');
-        var listForToggle = getStoredAds();
-        var nowHidden = false;
-        for (var i = 0; i < listForToggle.length; i++) {
-          if (listForToggle[i].id === idToToggle) {
-            listForToggle[i].hidden = !listForToggle[i].hidden;
-            nowHidden = listForToggle[i].hidden;
-            break;
-          }
-        }
-        setStoredAds(listForToggle);
-        renderAdsPage();
-        showToast(nowHidden ? 'تم إخفاء الإعلان' : 'تم إظهار الإعلان', {
-          icon: nowHidden ? 'eye-off' : 'eye',
-          danger: nowHidden
+        var ad = findAdById(toggleBtn.getAttribute('data-id'));
+        if (!ad) return;
+        var hide = !ad.hidden;
+        apiCall('PATCH', '/ads/' + ad.id, { is_hidden: hide }).then(function (res) {
+          if (!res.ok) { fail(res); return; }
+          showToast(hide ? 'تم إخفاء الإعلان' : 'تم إظهار الإعلان', { icon: hide ? 'eye-off' : 'eye', danger: hide });
+          loadAds();
         });
-        return;
       }
     });
   }
@@ -382,7 +362,7 @@
       ['#ad-edit-slot', 'ad-edit-panel.html']
     ],
     init: function () {
-      renderAdsPage();
+      loadAds();
       initAdAddPanel();
       initAdActions();
     }

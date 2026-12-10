@@ -68,43 +68,23 @@
     return (config && config.adOptions) || {};
   }
 
-  function getAdsStorageKey() {
-    return scopedKey(ADS_STORAGE_KEY);
-  }
-
-  function getStoredAds() {
-    try {
-      var raw = localStorage.getItem(getAdsStorageKey());
-      var parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (err) {
-      return [];
-    }
-  }
-
-  function setStoredAds(list) {
-    try {
-      localStorage.setItem(getAdsStorageKey(), JSON.stringify(list));
-    } catch (err) { handleStorageError(err); }
-  }
-
   function checkAdExpiryNotifications() {
     if (!getAdOptions().expiryNotice) return;
-    var list = getStoredAds();
-    var today = parseISODate(getTodayISODate()).getTime();
-    var changed = false;
-    list.forEach(function (ad) {
-      if (ad.type !== 'offer' || !ad.date || ad.expiryNotified) return;
-      if (parseISODate(ad.date).getTime() >= today) return;
-      ad.expiryNotified = true;
-      changed = true;
-      addNotification({
-        icon: 'calendar-x',
-        title: 'انتهى موعد العرض',
-        sub: ad.title
+    apiCall('GET', '/ads').then(function (res) {
+      if (!res.ok || !Array.isArray(res.data)) return;
+      var key = scopedKey('gmDashboardAdExpiryNotified');
+      var seen = [];
+      try { seen = JSON.parse(localStorage.getItem(key)) || []; } catch (err) { seen = []; }
+      var today = parseISODate(getTodayISODate()).getTime();
+      res.data.forEach(function (ad) {
+        var mark = ad.id + '@' + ad.date;
+        if (ad.type !== 'offer' || !ad.date || seen.indexOf(mark) !== -1) return;
+        if (parseISODate(ad.date).getTime() >= today) return;
+        seen.push(mark);
+        addNotification({ icon: 'calendar-x', title: 'انتهى موعد العرض', sub: ad.title });
       });
+      try { localStorage.setItem(key, JSON.stringify(seen)); } catch (err) { handleStorageError(err); }
     });
-    if (changed) setStoredAds(list);
   }
 
   function initProfilePageExtras() {
@@ -877,10 +857,9 @@
   GM.setStoredTables = setStoredTables;
   GM.getAdOptions = getAdOptions;
   GM.getAdsStorageKey = getAdsStorageKey;
-  GM.getStoredAds = getStoredAds;
-  GM.setStoredAds = setStoredAds;
   GM.getCurrentTypeServices = getCurrentTypeServices;
   GM.apiCall = apiCall;
+  GM.apiFailureMessage = apiFailureMessage;
 
   GM.registerCommon({
     partials: [

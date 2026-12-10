@@ -163,7 +163,7 @@
                       <span class="pkg-pay-step-no" aria-hidden="true">2</span>
                       <span>أرسل إشعار التحويل للتأكيد</span>
                     </div>
-                    <a class="btn pkg-wa-btn" href="https://wa.me/qr/JJQK3CTIZA5YJ1" target="_blank" rel="noopener" data-whatsapp="970567359920" data-message="السلام عليكم، قمت بتحويل مبلغ 49 ₪ لاشتراك باقة Workspace، وهذا إشعار التحويل.">
+                    <a class="btn pkg-wa-btn" href="https://wa.me/972592194533?s=t" target="_blank" rel="noopener" data-whatsapp="970567359920" data-message="السلام عليكم، قمت بتحويل مبلغ 49 ₪ لاشتراك باقة Workspace، وهذا إشعار التحويل.">
                       <i data-lucide="message-circle" class="icon"></i> إرسال عبر واتساب
                     </a>
                   </div>

@@ -1901,12 +1901,17 @@ window.GMStoreTypeConfig = (function () {
       ? mine.variant
       : null;
     placeState = {
+      id: Number(mine.id) || null,
       type: mine.type,
       subCategory: sub,
       variant: variant,
       plan: mine.plan === 'paid' ? 'paid' : 'free'
     };
     return true;
+  }
+
+  function getPlaceId() {
+    return placeState ? placeState.id : null;
   }
 
   function hasPlaceState() {
@@ -2020,6 +2025,7 @@ window.GMStoreTypeConfig = (function () {
     isFeatureLocked: isFeatureLocked,
     getConfig: getConfig,
     hydrateFromPlace: hydrateFromPlace,
+    getPlaceId: getPlaceId,
     hasPlaceState: hasPlaceState,
     isAllowedIcon: isAllowedIcon,
     safeIcon: safeIcon,

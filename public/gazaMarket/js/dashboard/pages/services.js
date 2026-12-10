@@ -26,14 +26,17 @@
   var openConfirmModal = GM.openConfirmModal;
   var scopedKey = GM.scopedKey;
   var storeHasServiceField = GM.storeHasServiceField;
-  var getExtraFieldDefs = GM.getExtraFieldDefs;
+  // لا يوجد عمود بالقاعدة للحقول الإضافية للخدمة، فلا نعرضها حتى لا تضيع.
+  var getExtraFieldDefs = function () { return []; };
   var renderExtraFields = GM.renderExtraFields;
   var readExtraFields = GM.readExtraFields;
   var formatExtraFields = GM.formatExtraFields;
   var extraFieldsMatch = GM.extraFieldsMatch;
   var getCurrentTypeServices = GM.getCurrentTypeServices;
-  var STORE_SERVICE_CATEGORIES_STORAGE_KEY = 'gmDashboardStoreServiceCategories';
-  var STORE_SERVICE_ITEMS_STORAGE_KEY = 'gmDashboardStoreServiceItems';
+  var apiCall = GM.apiCall;
+  var apiFailureMessage = GM.apiFailureMessage;
+  var categoriesCache = [];
+  var itemsCache = [];
 
   var SERVICE_SUGGESTION_ICONS = {
     installation: 'wrench',
@@ -51,42 +54,37 @@
     delivery: 'truck'
   };
 
-  function getStoredServiceCategories() {
-    try {
-      var raw = localStorage.getItem(scopedKey(STORE_SERVICE_CATEGORIES_STORAGE_KEY));
-      return parseStoredArray(raw);
-    } catch (err) {
-      return [];
-    }
+  function getStoredServiceCategories() { return categoriesCache; }
+
+  function getStoredServiceItems() { return itemsCache; }
+
+  function fail(res) {
+    var text = res.code === 'CATEGORY_EXISTS' ? 'التصنيف موجود مسبقاً'
+      : res.code === 'PLAN_LIMIT_REACHED' ? 'وصلت للحد الأقصى في باقتك'
+      : apiFailureMessage(res, 'تأكد من البيانات المدخلة');
+    showToast(text, { icon: 'circle-alert', danger: true });
   }
 
-  function setStoredServiceCategories(list) {
-    try {
-      localStorage.setItem(scopedKey(STORE_SERVICE_CATEGORIES_STORAGE_KEY), JSON.stringify(list));
-    } catch (err) { handleStorageError(err); }
+  function loadServices() {
+    return Promise.all([
+      apiCall('GET', '/item-categories?kind=service'),
+      apiCall('GET', '/store-services')
+    ]).then(function (res) {
+      if (!res[0].ok || !res[1].ok) { fail(res[0].ok ? res[1] : res[0]); return; }
+      categoriesCache = res[0].data || [];
+      itemsCache = res[1].data || [];
+      renderServiceCategoryList();
+      renderServiceCategorySelectOptions();
+      renderServicesPage();
+    });
   }
 
-  function getStoredServiceItems() {
-    try {
-      var raw = localStorage.getItem(scopedKey(STORE_SERVICE_ITEMS_STORAGE_KEY));
-      return parseStoredArray(raw);
-    } catch (err) {
-      return [];
-    }
-  }
-
-  function setStoredServiceItems(list) {
-    try {
-      localStorage.setItem(scopedKey(STORE_SERVICE_ITEMS_STORAGE_KEY), JSON.stringify(list));
-    } catch (err) { handleStorageError(err); }
-  }
-
-  function generateServiceCategoryId() {
-    return window.GM_ID.generate('svcc');
-  }
-
-  function generateServiceItemId() {
-    return window.GM_ID.generate('svci');
+  function send(method, path, body, onDone) {
+    return apiCall(method, path, body).then(function (res) {
+      if (!res.ok) { fail(res); return false; }
+      if (onDone) onDone();
+      return loadServices().then(function () { return true; });
+    });
   }
 
   function findServiceCategoryById(id) {
@@ -208,14 +206,10 @@
 
       var list = getStoredServiceCategories();
       if (!guardPlanLimit('serviceCategories', list.length)) return;
-      list.push({ id: generateServiceCategoryId(), name: name, createdAt: Date.now() });
-      setStoredServiceCategories(list);
-
-      if (newNameInput) newNameInput.value = '';
-      renderServiceCategoryList();
-      renderServiceCategorySelectOptions();
-      renderServicesPage();
-      showToast('تمت إضافة التصنيف', { icon: 'folder-plus' });
+      send('POST', '/item-categories', { kind: 'service', name: name }, function () {
+        if (newNameInput) newNameInput.value = '';
+        showToast('تمت إضافة التصنيف', { icon: 'folder-plus' });
+      });
     }
 
     if (addBtn) addBtn.addEventListener('click', addCategory);
@@ -251,16 +245,7 @@
         var newName = input2 ? input2.value.trim() : '';
         if (!newName) { if (input2) input2.focus(); return; }
 
-        var list2 = getStoredServiceCategories();
-        for (var i = 0; i < list2.length; i++) {
-          if (list2[i].id === id) { list2[i].name = newName; break; }
-        }
-        setStoredServiceCategories(list2);
-
-        serviceEditingCategoryId = null;
-        renderServiceCategoryList();
-        renderServiceCategorySelectOptions();
-        renderServicesPage();
+        send('PATCH', '/item-categories/' + id, { name: newName }, function () { serviceEditingCategoryId = null; });
         return;
       }
 
@@ -281,20 +266,9 @@
           confirmLabel: 'حذف',
           cancelLabel: 'إلغاء',
           onConfirm: function () {
-            var remaining = getStoredServiceCategories().filter(function (c) { return c.id !== delId; });
-            setStoredServiceCategories(remaining);
-
-            var items = getStoredServiceItems();
-            var touched = false;
-            items.forEach(function (it) {
-              if (it.categoryId === delId) { it.categoryId = ''; touched = true; }
+            send('DELETE', '/item-categories/' + delId, undefined, function () {
+              showToast('تم حذف التصنيف', { icon: 'trash-2', danger: true });
             });
-            if (touched) setStoredServiceItems(items);
-
-            renderServiceCategoryList();
-            renderServiceCategorySelectOptions();
-            renderServicesPage();
-            showToast('تم حذف التصنيف', { icon: 'trash-2', danger: true });
           }
         });
         return;
@@ -527,7 +501,7 @@
       closeMobileMoreSheet();
       renderServiceCategorySelectOptions();
       applyServiceFieldVisibility();
-      renderExtraFields(extraContainer, 'sie', getExtraFieldDefs('service'), itemToEdit ? itemToEdit.extra : null);
+      renderExtraFields(extraContainer, 'sie', getExtraFieldDefs('service'), null);
 
       editingId = itemToEdit ? itemToEdit.id : null;
 
@@ -610,42 +584,24 @@
           return;
         }
 
-        var list = getStoredServiceItems();
+        if (!editingId && !guardPlanLimit('services', itemsCache.length)) return;
 
-        if (!editingId && !guardPlanLimit('services', list.length)) return;
+        var isNew = !editingId;
+        var categoryId = categorySelect ? categorySelect.value : '';
+        var body = {
+          name: name,
+          description: description,
+          item_category_id: categoryId ? Number(categoryId) : null,
+          price: price
+        };
+        if (withDurationField) body.duration = duration;
+        if (withPriceFromField) body.price_from = selectedPriceFrom;
 
-        if (editingId) {
-          for (var i = 0; i < list.length; i++) {
-            if (list[i].id === editingId) {
-              list[i].name = name;
-              list[i].description = description;
-              list[i].categoryId = categorySelect ? categorySelect.value : '';
-              list[i].price = price;
-              if (withDurationField) list[i].duration = duration;
-              if (withPriceFromField) list[i].priceFrom = selectedPriceFrom;
-              if (extra) list[i].extra = extra;
-              break;
-            }
-          }
-        } else {
-          var newService = {
-            id: generateServiceItemId(),
-            name: name,
-            description: description,
-            categoryId: categorySelect ? categorySelect.value : '',
-            price: price,
-            createdAt: Date.now()
-          };
-          if (withDurationField) newService.duration = duration;
-          if (withPriceFromField) newService.priceFrom = selectedPriceFrom;
-          if (extra) newService.extra = extra;
-          list.unshift(newService);
-        }
-
-        setStoredServiceItems(list);
-        close();
-        renderServicesPage();
-        showToast(editingId ? 'تم تعديل الخدمة' : 'تمت إضافة الخدمة', { icon: 'wrench' });
+        saveBtn.disabled = true;
+        send(isNew ? 'POST' : 'PATCH', isNew ? '/store-services' : '/store-services/' + editingId, body, function () {
+          close();
+          showToast(isNew ? 'تمت إضافة الخدمة' : 'تم تعديل الخدمة', { icon: 'wrench' });
+        }).then(function () { saveBtn.disabled = false; });
       });
     }
   }
@@ -666,10 +622,9 @@
           confirmLabel: 'حذف',
           cancelLabel: 'إلغاء',
           onConfirm: function () {
-            var remaining = getStoredServiceItems().filter(function (it) { return it.id !== idToDelete; });
-            setStoredServiceItems(remaining);
-            renderServicesPage();
-            showToast('تم حذف الخدمة', { icon: 'trash-2', danger: true });
+            send('DELETE', '/store-services/' + idToDelete, undefined, function () {
+              showToast('تم حذف الخدمة', { icon: 'trash-2', danger: true });
+            });
           }
         });
         return;
@@ -683,7 +638,7 @@
       ['#service-item-edit-slot', 'service-item-edit-panel.html']
     ],
     init: function () {
-      renderServicesPage();
+      loadServices();
       initServiceCategoryPanel();
       initServiceItemEditPanel();
       initServiceItemActions();
