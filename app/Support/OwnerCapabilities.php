@@ -9,32 +9,18 @@ use App\Models\DashboardTable;
 use App\Models\DashboardWorkspacePricing;
 use App\Models\Place;
 
-/**
- * مفاتيح صفحات وميزات لوحة صاحب المحل المتاحة لمحل معيّن.
- *
- * مصدر واحد للـ sidebar وحارس الصفحات (owner.feature). لا يعرّف قواعد جديدة للأنشطة:
- * يقرأ نفس شروط الـ APIs (supportsPlace في الموديلات وإعدادات config/dashboard_plan.php).
- * شروط المنيو والمنتجات والخدمات تعكس ما في Controllers لوحة التحكم، وتحرسها
- * OwnerCapabilitiesTest (اتساق القدرات مع ردود الـ APIs).
- *
- * إخفاء رابط بالـ sidebar لا يغني عن حماية الـ API؛ الخادم هو المرجع النهائي.
- */
 final class OwnerCapabilities
 {
-    /** متاحة لكل الأنشطة. */
-    public const ALWAYS = ['dashboard', 'profile', 'packages', 'notifications', 'settings'];
+    public const ALWAYS = ['dashboard', 'profile', 'packages', 'notifications'];
 
-    /** أنواع النشاط التي تدعم المنيو (MenuItemController::MENU_PLACE_TYPES). */
     private const MENU_PLACE_TYPES = ['restaurant', 'cafe', 'restaurant-cafe'];
 
-    /** مفاتيح الصفحات والميزات بعد استبعاد ALWAYS، لاستخدامها في الحارس والاختبارات. */
     public const FEATURES = [
         'menu', 'products', 'discounts', 'services', 'item-categories',
         'tables', 'reservations', 'appointments', 'clinic-hours',
         'prices', 'subscribers', 'subscription-requests', 'amenities', 'ads',
     ];
 
-    /** @return list<string> */
     public static function for(Place $place): array
     {
         $place->loadMissing('storeCategory');
@@ -68,8 +54,6 @@ final class OwnerCapabilities
             'prices' => DashboardWorkspacePricing::supportsPlace($place),
             'subscribers' => $workspaceSubscribers,
             'subscription-requests' => $workspaceSubscribers,
-            // الخدمات والمزايا (التوصيل، الدفع، الضمان...): كل الأنشطة. الـ API لا يقيّد النوع،
-            // و store-type-config.js يعرّف قائمة services لكل نوع، بما فيه الكافيه والمتجر والعيادة.
             'amenities' => true,
             'ads' => DashboardAd::allowedTypes($place) !== [],
         ];

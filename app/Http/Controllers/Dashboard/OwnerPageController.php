@@ -9,19 +9,10 @@ use Illuminate\Http\Request;
 
 class OwnerPageController extends Controller
 {
-    /**
-     * مفتاح الميزة (OwnerCapabilities) => اسم الـ view.
-     * صفحة prices.blade.php هي صفحة "المنتجات والأسعار" للمتاجر، لذلك مفتاحها products.
-     * أما item-categories وclinic-hours وdiscounts وamenities وnotifications وأسعار workspace
-     * فبانلات داخل صفحات أخرى بلا صفحة مستقلة.
-     *
-     * @var array<string, string>
-     */
     public const PAGES = [
         'dashboard' => 'user-dashboard.dashboard',
         'profile' => 'user-dashboard.dashboard-profile',
         'packages' => 'user-dashboard.packages',
-        'settings' => 'user-dashboard.settings',
         'menu' => 'user-dashboard.dashboard-menu',
         'products' => 'user-dashboard.prices',
         'services' => 'user-dashboard.services',
@@ -33,12 +24,6 @@ class OwnerPageController extends Controller
         'ads' => 'user-dashboard.ads',
     ];
 
-    /**
-     * أجزاء الواجهة التي يحمّلها JS عبر fetch (الاسم بدون .html). قائمة بيضاء ثابتة؛
-     * الأجزاء لا تحوي بيانات مستخدم (القائمة الجانبية يبنيها JS من القدرات).
-     *
-     * @var list<string>
-     */
     public const PARTIALS = [
         'topnav', 'sidebar', 'topbar', 'mobile-nav',
         'ad-edit-panel', 'apt-hours-edit-panel', 'menu-category-panel', 'menu-item-edit-panel',
@@ -54,8 +39,6 @@ class OwnerPageController extends Controller
 
     public function show(Request $request): View
     {
-        // قيمة الميزة تأتي من تعريف المسار (defaults) وليس من مدخل المستخدم.
-        // القدرات تُطبع على <body> ليبني JS القوائم ويحرس الصفحات من نفس المصدر.
         return view(self::PAGES[$request->route('feature')], [
             'capabilities' => OwnerCapabilities::for($request->user()->place),
         ]);

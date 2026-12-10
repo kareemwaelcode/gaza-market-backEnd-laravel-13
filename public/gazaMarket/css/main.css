@@ -11391,7 +11391,7 @@ body.dark-mode .booking-select__opt[aria-selected="true"] {
 }
 
 .ws__sub {
-  margin: 0 0 0.75rem;
+  margin: 20px 0 0.75rem;
   padding-inline-start: 0.6rem;
   border-inline-start: 4px solid var(--blue);
   font-size: 0.95rem;
