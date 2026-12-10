@@ -29,6 +29,8 @@
   var emptyEl = document.getElementById('placeMenuEmpty');
   var emptyTitleEl = document.getElementById('placeMenuEmptyTitle');
   var emptySubEl = document.getElementById('placeMenuEmptySub');
+  var servicesWrapEl = document.getElementById('placeServicesWrap');
+  var servicesEl = document.getElementById('placeServices');
 
   var FOOD_TYPES = ['restaurant', 'cafe', 'restaurant-cafe'];
   var BOOKING_TYPES = ['cafe', 'restaurant-cafe'];
@@ -42,7 +44,17 @@
     coffee: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>'
   };
 
-  var state = { place: null, menu: null, workspace: null, term: '', searchTimer: 0 };
+  // أيقونات خدمات المطعم والكافيه (مفاتيحها = services في store-type-config.js لهذه الأنواع).
+  var SERVICE_ICONS = {
+    ac: '<path d="M18 17.5a2.5 2.5 0 1 1-4 2.03V12"/><path d="M6 12H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 8h12"/><path d="M6.6 15.572A2 2 0 1 0 10 17v-5"/>',
+    family_section: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
+    outdoor_seating: '<path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M5 18v2"/><path d="M19 18v2"/>',
+    payment_methods: '<path d="M12 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5"/><path d="M18 12h.01"/><path d="M19 22v-6"/><path d="m22 19-3-3-3 3"/><path d="M6 12h.01"/><circle cx="12" cy="12" r="2"/>',
+    'payment_methods-tow': '<path d="M12.5 19H4a2 2 0 01-2-2V7a2 2 0 012-2h16a2 2 0 012 2v4"/><path d="M2 10h20"/><path d="M6 14h2"/><path d="m16 17 2 2 4-4"/>',
+    parking: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>'
+  };
+
+  var state = { place: null, menu: null, workspace: null, services: null, term: '', searchTimer: 0 };
   var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
   function t(key) {
@@ -51,6 +63,43 @@
 
   function currentLang() {
     return document.documentElement.getAttribute('lang') === 'en' ? 'en' : 'ar';
+  }
+
+  function serviceIcon(id) {
+    var svg = icon('utensils', 18);
+    svg.innerHTML = SERVICE_ICONS[id];
+    return svg;
+  }
+
+  function renderServices() {
+    var list = (state.services || []).filter(function (svc) { return !!SERVICE_ICONS[svc.id]; });
+    servicesEl.textContent = '';
+    servicesWrapEl.hidden = list.length === 0;
+
+    list.forEach(function (svc) {
+      var card = el('div', 'ws-svc');
+      var iconBox = el('span', 'ws-svc__icon');
+      iconBox.appendChild(serviceIcon(svc.id));
+      card.appendChild(iconBox);
+
+      var text = el('div', 'ws-svc__text');
+      text.appendChild(el('span', 'ws-svc__name', t('place.svc.' + svc.id)));
+      if (svc.details) text.appendChild(el('span', 'ws-svc__details', svc.details));
+      card.appendChild(text);
+      servicesEl.appendChild(card);
+    });
+  }
+
+  function loadServices(slug) {
+    state.services = null;
+    servicesWrapEl.hidden = true;
+    if (!isFood(state.place) || typeof api.getServices !== 'function') return;
+    // الخدمات قسم إضافي: فشل تحميله لا يمنع عرض المنيو.
+    api.getServices(slug).then(function (list) {
+      if (!state.place || state.place.slug !== slug) return;
+      state.services = list;
+      renderServices();
+    }).catch(function () {});
   }
 
   function icon(name, size) {
@@ -387,6 +436,7 @@
         state.menu = result.data;
         show(menuSection, true);
         renderMenu();
+        loadServices(slug);
       } else {
         renderPlaceholderForType();
       }
@@ -415,6 +465,7 @@
     lastLang = lang;
     if (state.place) renderHead();
     if (state.menu && (isFood(state.place) || isStore(state.place))) renderMenu();
+    if (state.services) renderServices();
     if (state.workspace && window.GMWorkspace) window.GMWorkspace.refresh();
     if (!stateEl.hidden && stateEl.dataset.titleKey) {
       stateTitleEl.textContent = t(stateEl.dataset.titleKey);

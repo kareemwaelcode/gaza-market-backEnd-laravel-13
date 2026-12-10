@@ -593,6 +593,27 @@ const json = await memoDetail('workspace:' + clean, () => requestWithRetry('/pla
 return normalizeWorkspace(json);
 }
 
+const FOOD_SERVICE_ID_RE = /^[a-z][a-z_-]{0,31}$/;
+
+function normalizeServices(json) {
+const data = json && json.data;
+if (!data || typeof data !== 'object') throw GMPlacesError('invalid_response', 'Invalid services response');
+const raw = data.services && typeof data.services === 'object' ? data.services : {};
+return Object.keys(raw)
+    .filter((id) => FOOD_SERVICE_ID_RE.test(id) && raw[id] && raw[id].enabled === true)
+    .map((id) => ({
+    id: id,
+    details: typeof raw[id].details === 'string' ? raw[id].details.trim().slice(0, 120) : '',
+    }));
+}
+
+async function getServices(slug) {
+const clean = safeSlug(slug);
+if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
+const json = await memoDetail('services:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/services'));
+return normalizeServices(json);
+}
+
 function subscriptionWindow() {
 const now = Date.now();
 return { min: gazaDateString(now), max: gazaDateString(now + SUB_MAX_DAYS * 86400000) };
@@ -810,6 +831,7 @@ submitReservation,
 validateReservation,
 reservationWindow,
 getWorkspace,
+getServices,
 submitSubscriptionRequest,
 validateSubscriptionRequest,
 subscriptionWindow,

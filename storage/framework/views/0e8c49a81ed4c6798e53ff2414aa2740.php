@@ -82,6 +82,11 @@
         <h3 class="places-state__title" id="placeMenuEmptyTitle"></h3>
         <p class="places-state__sub" id="placeMenuEmptySub"></p>
       </div>
+
+      <div class="ws__services place-services" id="placeServicesWrap" hidden>
+        <h3 class="ws__sub" data-i18n="place.servicesTitle">Available services</h3>
+        <div class="ws-services" id="placeServices"></div>
+      </div>
     </section>
 
     <section class="ws" id="wsSection" aria-labelledby="wsTitle" hidden>

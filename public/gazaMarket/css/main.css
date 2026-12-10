@@ -10446,7 +10446,7 @@ body.dark-mode .places-page {
   align-items: center;
   gap: 0.8rem;
   break-inside: avoid;
-  padding: 0.7rem 0;
+  padding: 10px 0;
 }
 
 .place-item + .place-item {

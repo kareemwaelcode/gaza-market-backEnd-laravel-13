@@ -13,6 +13,19 @@ class DashboardAmenity extends Model
 
     public const DETAILS_MAX_LENGTH = 120;
 
+    /**
+     * مفاتيح خدمات المطعم والكافيه ومطعم-كافيه (نفس services في store-type-config.js لهذه الأنواع).
+     * تُعرض للزبون هذه المفاتيح فقط، وأي مفتاح آخر محفوظ للمحل لا يظهر في صفحته.
+     */
+    public const FOOD_SERVICE_KEYS = [
+        'ac',
+        'family_section',
+        'outdoor_seating',
+        'payment_methods',
+        'payment_methods-tow',
+        'parking',
+    ];
+
     public const LOCKED_ON_FREE = ['card_payment', 'payment_methods-tow', 'whatsapp_order', 'installments'];
 
     protected $table = 'dashboard_amenities';

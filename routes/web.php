@@ -220,6 +220,11 @@ Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, Pr
             ->where('slug', 'p-[a-z0-9]{12}')
             ->middleware('throttle:place-sections')
             ->name('places.workspace');
+
+        Route::get('api/places/{slug}/services', [ApiPlaceMenuController::class, 'services'])
+            ->where('slug', 'p-[a-z0-9]{12}')
+            ->middleware('throttle:place-sections')
+            ->name('places.services');
     });
 
 Route::post('api/places/{place}/visit', [MarketPlaceVisitController::class, 'store'])

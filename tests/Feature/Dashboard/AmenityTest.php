@@ -368,4 +368,128 @@ class AmenityTest extends TestCase
         $second->place_id = $placeId;
         $second->save();
     }
+
+    private function approve(User $user): string
+    {
+        $place = $this->placeOf($user);
+        $place->place_approved_at = now();
+        $place->save();
+
+        return $place->place_slug;
+    }
+
+    private function publicServices(string $slug)
+    {
+        return $this->getJson("/api/places/{$slug}/services");
+    }
+
+    private function enable(User $owner, array $keys): void
+    {
+        $services = [];
+
+        foreach ($keys as $key => $details) {
+            $services[$key] = ['enabled' => true, 'details' => $details];
+        }
+
+        $this->actingAs($owner)->putJson(self::URL, $this->body($services))->assertOk();
+    }
+
+    public function test_food_services_saved_by_owner_show_on_the_public_page_immediately(): void
+    {
+        foreach (['restaurant', 'cafe', 'restaurant-cafe'] as $type) {
+            $owner = $this->owner($type);
+            $slug = $this->approve($owner);
+
+            $this->publicServices($slug)->assertOk()->assertJsonPath('data.services', []);
+
+            $this->enable($owner, ['ac' => null, 'parking' => 'مجاني']);
+
+            $this->publicServices($slug)
+                ->assertOk()
+                ->assertJsonPath('data.plan', 'free')
+                ->assertJsonPath('data.services.ac.enabled', true)
+                ->assertJsonPath('data.services.parking.details', 'مجاني');
+        }
+    }
+
+    public function test_disabling_a_food_service_removes_it_from_the_public_page(): void
+    {
+        $owner = $this->owner('restaurant');
+        $slug = $this->approve($owner);
+
+        $this->enable($owner, ['ac' => null, 'outdoor_seating' => null]);
+        $this->enable($owner, ['ac' => null]);
+
+        $this->assertSame(['ac'], array_keys($this->publicServices($slug)->assertOk()->json('data.services')));
+    }
+
+    public function test_paid_only_food_services_are_hidden_on_free_and_return_on_paid(): void
+    {
+        $owner = $this->owner('restaurant', 'paid');
+        $slug = $this->approve($owner);
+
+        $this->enable($owner, ['payment_methods-tow' => null, 'ac' => null]);
+
+        $this->publicServices($slug)
+            ->assertOk()
+            ->assertJsonPath('data.plan', 'paid')
+            ->assertJsonPath('data.services.payment_methods-tow.enabled', true);
+
+        Place::where('place_slug', $slug)->update(['place_plan' => 'free']);
+
+        $this->assertSame(['ac'], array_keys($this->publicServices($slug)->assertOk()->json('data.services')));
+    }
+
+    public function test_public_services_only_expose_known_food_keys(): void
+    {
+        $owner = $this->owner('restaurant');
+        $slug = $this->approve($owner);
+
+        $this->enable($owner, ['ac' => null, 'wifi' => null]);
+
+        $this->assertSame(['ac'], array_keys($this->publicServices($slug)->assertOk()->json('data.services')));
+    }
+
+    public function test_public_services_404_for_pending_place_and_other_types(): void
+    {
+        $pending = $this->owner('restaurant', 'free', Place::STATUS_PENDING);
+        $this->publicServices($this->placeOf($pending)->place_slug)->assertStatus(404);
+
+        foreach (['workspace', 'store'] as $type) {
+            $this->publicServices($this->approve($this->owner($type)))->assertStatus(404);
+        }
+
+        $this->publicServices('p-aaaaaaaaaaaa')->assertStatus(404);
+    }
+
+    public function test_public_services_are_isolated_per_place(): void
+    {
+        $a = $this->owner('cafe');
+        $b = $this->owner('cafe');
+        $this->approve($a);
+        $slugB = $this->approve($b);
+
+        $this->enable($a, ['parking' => null]);
+
+        $this->assertSame([], $this->publicServices($slugB)->assertOk()->json('data.services'));
+    }
+
+    public function test_every_food_service_key_in_the_dashboard_config_has_an_icon_and_labels(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $config = file_get_contents($root.'/public/gazaMarket/js/store-type-config.js');
+
+        $this->assertSame(1, preg_match("/services:\\s*\\[(?:(?!\\]).)*?id:\\s*'ac'(?:(?!\\]).)*\\]/s", $config, $block));
+        preg_match_all("/id:\\s*'([a-z_-]+)'/", $block[0], $ids);
+
+        $this->assertEqualsCanonicalizing(DashboardAmenity::FOOD_SERVICE_KEYS, $ids[1]);
+
+        $menuJs = file_get_contents($root.'/public/gazaMarket/js/menu.js');
+        $translations = file_get_contents($root.'/public/gazaMarket/js/translations.js');
+
+        foreach (DashboardAmenity::FOOD_SERVICE_KEYS as $key) {
+            $this->assertSame(2, substr_count($translations, "\"place.svc.{$key}\""), "ar+en translation for {$key}");
+            $this->assertMatchesRegularExpression("/(^|\\s)'?".preg_quote($key, '/')."'?:\\s*'<path/", $menuJs, "icon for {$key}");
+        }
+    }
 }
