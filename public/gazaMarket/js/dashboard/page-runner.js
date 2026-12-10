@@ -3,6 +3,9 @@
 
   var GM = window.GMDash;
   if (!GM || !GM.boot) { console.error('GMDash is missing: load js/dashboard/core.js and shell.js before page-runner.js.'); return; }
+  // يمنع تشغيل الإقلاع مرتين (مثلاً لو تحمّل السكربت مرتين) فيتعارض طلبا place/mine.
+  if (GM.pageRunnerLoaded) return;
+  GM.pageRunnerLoaded = true;
 
   var common = {};
   var pages = {};

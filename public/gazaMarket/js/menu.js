@@ -238,7 +238,7 @@
     var src = sources.shift();
     thumb.textContent = '';
     if (!src) {
-      thumb.classList.add('is-empty');
+      if (thumb.parentNode) thumb.parentNode.removeChild(thumb);
       return;
     }
     var img = document.createElement('img');
@@ -263,9 +263,12 @@
 
   function buildItem(item) {
     var row = el('li', 'place-item' + (item.available ? '' : ' is-unavailable'));
-    var thumb = el('span', 'place-item__thumb');
-    fillThumb(thumb, itemImageSources(item));
-    row.appendChild(thumb);
+    var imageSources = itemImageSources(item);
+    if (imageSources.length) {
+      var thumb = el('span', 'place-item__thumb');
+      row.appendChild(thumb);
+      fillThumb(thumb, imageSources);
+    }
 
     var info = el('span', 'place-item__info');
     info.appendChild(el('span', 'place-item__name', item.name));

@@ -74,8 +74,7 @@ To Deal With Databese to excute crud system :
             
 
 git add .
-git commit -m "Update project"
-git push
+4000x`git push
 
 
 

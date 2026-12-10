@@ -11,6 +11,11 @@
   var copyText = GM.copyText;
   var escapeHtml = GM.escapeHtml;
 
+  var CURRENT_SCRIPT_URL = document.currentScript ? document.currentScript.src : null;
+  var imgBase = CURRENT_SCRIPT_URL
+    ? new URL('../../../assets/img/', CURRENT_SCRIPT_URL).href
+    : '/gazaMarket/assets/img/';
+
   function packagesFeatureLi(text, on) {
     var mark = on
       ? '<span class="pkg-feature-mark" aria-hidden="true"><i data-lucide="check" class="icon"></i></span>'
@@ -75,6 +80,11 @@
               '<div class="pkg-pay-step">' +
                 '<span class="pkg-pay-step-no" aria-hidden="true">1</span>' +
                 '<span>حوّل المبلغ - (بأسم: كريم وائل ابو عويمر)</span>' +
+                '<span class="pkg-pay-logos">' +
+                  '<img src="' + imgBase + 'bank-of-palestine.png" alt="بنك فلسطين" width="24" height="24" loading="lazy" decoding="async">' +
+                  '<img src="' + imgBase + 'palpay.png" alt="PalPay" width="24" height="24" loading="lazy" decoding="async">' +
+                  '<img src="' + imgBase + 'jawwal-pay.png" alt="جوال باي" width="24" height="24" loading="lazy" decoding="async">' +
+                '</span>' +
               '</div>' +
               '<div class="pkg-pay-number-row">' +
                 '<span class="pkg-pay-number" data-bank-number>0592194533</span>' +
@@ -121,7 +131,7 @@
         '<div class="pkg-price">' +
           '<span class="pkg-price-amount pkg-price-amount--accent">' + paid.price + '</span>' +
           '<span class="pkg-price-currency">₪</span>' +
-          '<span class="pkg-price-period">/ شهرين</span>' +
+          '<span class="pkg-price-period">/ شهر</span>' +
         '</div>' +
         '<ul class="pkg-features">' + paidFeaturesHTML + '</ul>' +
         paidActionHTML +

@@ -2,8 +2,8 @@
 
 
 return [
-    'price' => 99,
+    'price' => 49,
     'currency' => 'ILS',
-    'period_months' => 2,
+    'period_months' => 1,
 
 ];

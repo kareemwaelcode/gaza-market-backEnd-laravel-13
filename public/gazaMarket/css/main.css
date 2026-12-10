@@ -10459,12 +10459,8 @@ body.dark-mode .places-page {
   width: 64px;
   height: 64px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 50%;
   background: var(--sel-bg);
-}
-
-.place-item__thumb.is-empty {
-  background: color-mix(in srgb, var(--border-color) 35%, transparent);
 }
 
 .place-item__thumb img {
@@ -10691,7 +10687,7 @@ body.dark-mode .place-item__price {
   .place-item__thumb {
     width: 56px;
     height: 56px;
-    border-radius: 10px;
+    border-radius: 50%;
   }
 
   .place-item__name {

@@ -46,10 +46,10 @@ class PlaceSubscriptionTest extends TestCase
 
         $this->actingAs($user)->getJson(self::URL)
             ->assertOk()
-            ->assertExactJson(['data' => ['plan' => 'free', 'expiresAt' => null, 'daysLeft' => null, 'price' => '99.00', 'currency' => 'ILS', 'periodMonths' => 2, 'current' => null]]);
+            ->assertExactJson(['data' => ['plan' => 'free', 'expiresAt' => null, 'daysLeft' => null, 'price' => '49.00', 'currency' => 'ILS', 'periodMonths' => 1, 'current' => null]]);
     }
 
-    public function test_grant_activates_for_two_months_from_the_moment_of_the_click(): void
+    public function test_grant_activates_for_one_month_from_the_moment_of_the_click(): void
     {
         $user = $this->makeOwner(null, 'free', 'cafe');
         $place = $this->placeOf($user);
@@ -57,23 +57,23 @@ class PlaceSubscriptionTest extends TestCase
         $subscription = PlaceSubscription::grantTo($place, null, 'دفع كاش');
 
         $this->assertSame('2026-11-16 08:00:00', $subscription->subscription_starts_at->format('Y-m-d H:i:s'));
-        $this->assertSame('2027-01-16 08:00:00', $subscription->subscription_ends_at->format('Y-m-d H:i:s'));
-        $this->assertSame('99.00', $subscription->subscription_amount);
+        $this->assertSame('2026-12-16 08:00:00', $subscription->subscription_ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('49.00', $subscription->subscription_amount);
         $this->assertSame('ILS', $subscription->subscription_currency);
-        $this->assertSame(2, $subscription->subscription_period_months);
+        $this->assertSame(1, $subscription->subscription_period_months);
 
         $fresh = $this->placeOf($user);
         $this->assertSame('paid', $fresh->place_plan);
-        $this->assertSame('2027-01-16 08:00:00', $fresh->place_plan_expires_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-16 08:00:00', $fresh->place_plan_expires_at->format('Y-m-d H:i:s'));
 
         $this->actingAs($user)->getJson(self::URL)
             ->assertOk()
             ->assertJsonPath('data.plan', 'paid')
-            ->assertJsonPath('data.expiresAt', '2027-01-16T08:00:00.000Z')
-            ->assertJsonPath('data.daysLeft', 61)
-            ->assertJsonPath('data.current.amount', '99.00')
+            ->assertJsonPath('data.expiresAt', '2026-12-16T08:00:00.000Z')
+            ->assertJsonPath('data.daysLeft', 30)
+            ->assertJsonPath('data.current.amount', '49.00')
             ->assertJsonPath('data.current.currency', 'ILS')
-            ->assertJsonPath('data.current.periodMonths', 2);
+            ->assertJsonPath('data.current.periodMonths', 1);
     }
 
     public function test_response_carries_the_renewal_price_and_period_from_config(): void
@@ -95,13 +95,13 @@ class PlaceSubscriptionTest extends TestCase
         $place = $this->placeOf($user);
 
         PlaceSubscription::grantTo($place);
-        Carbon::setTestNow(Carbon::parse('2026-12-16 08:00:00', 'UTC'));
+        Carbon::setTestNow(Carbon::parse('2026-12-01 08:00:00', 'UTC'));
 
         $second = PlaceSubscription::grantTo($this->placeOf($user));
 
-        $this->assertSame('2027-01-16 08:00:00', $second->subscription_starts_at->format('Y-m-d H:i:s'));
-        $this->assertSame('2027-03-16 08:00:00', $second->subscription_ends_at->format('Y-m-d H:i:s'));
-        $this->assertSame('2027-03-16 08:00:00', $this->placeOf($user)->place_plan_expires_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-16 08:00:00', $second->subscription_starts_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-01-16 08:00:00', $second->subscription_ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-01-16 08:00:00', $this->placeOf($user)->place_plan_expires_at->format('Y-m-d H:i:s'));
         $this->assertSame(2, PlaceSubscription::where('place_id', $place->id)->count());
     }
 
@@ -115,7 +115,7 @@ class PlaceSubscriptionTest extends TestCase
         $second = PlaceSubscription::grantTo($this->placeOf($user));
 
         $this->assertSame('2027-02-01 10:00:00', $second->subscription_starts_at->format('Y-m-d H:i:s'));
-        $this->assertSame('2027-04-01 10:00:00', $second->subscription_ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-03-01 10:00:00', $second->subscription_ends_at->format('Y-m-d H:i:s'));
         $this->assertSame('paid', $this->placeOf($user)->place_plan);
     }
 
@@ -124,7 +124,7 @@ class PlaceSubscriptionTest extends TestCase
         $user = $this->makeOwner(null, 'free', 'cafe');
         PlaceSubscription::grantTo($this->placeOf($user));
 
-        Carbon::setTestNow(Carbon::parse('2027-01-16 08:00:01', 'UTC'));
+        Carbon::setTestNow(Carbon::parse('2026-12-16 08:00:01', 'UTC'));
 
         $place = $this->placeOf($user);
         $this->assertSame('paid', $place->getRawOriginal('place_plan'));
@@ -132,7 +132,7 @@ class PlaceSubscriptionTest extends TestCase
 
         $this->actingAs($user)->getJson(self::URL)
             ->assertOk()
-            ->assertExactJson(['data' => ['plan' => 'free', 'expiresAt' => null, 'daysLeft' => null, 'price' => '99.00', 'currency' => 'ILS', 'periodMonths' => 2, 'current' => null]]);
+            ->assertExactJson(['data' => ['plan' => 'free', 'expiresAt' => null, 'daysLeft' => null, 'price' => '49.00', 'currency' => 'ILS', 'periodMonths' => 1, 'current' => null]]);
     }
 
     public function test_paid_without_expiry_stays_paid(): void
@@ -156,7 +156,7 @@ class PlaceSubscriptionTest extends TestCase
         config(['subscription.price' => 120]);
         $second = PlaceSubscription::grantTo($this->placeOf($user));
 
-        $this->assertSame('99.00', $first->fresh()->subscription_amount);
+        $this->assertSame('49.00', $first->fresh()->subscription_amount);
         $this->assertSame('120.00', $second->subscription_amount);
     }
 

@@ -1153,7 +1153,7 @@
       if (res && res.ok) {
         var mine = res.data ? res.data.mine : null;
         if (mine && mine.status === 'approved' && mine.activated === true) {
-          if (store.hydrateFromPlace(mine)) return true;
+          if (store.hydrateFromPlace(mine) || store.hasPlaceState()) return true;
         } else if (!mine && MOCK_ALLOWS_NO_PLACE && window.GMAddStoreApi.mode === 'mock') {
           return true;
         } else {

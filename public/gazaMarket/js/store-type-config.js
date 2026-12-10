@@ -1375,9 +1375,9 @@ window.GMStoreTypeConfig = (function () {
           badge: 'باقة المساحة',
           name: 'Workspace',
           desc: 'كل ما تحتاجه لإدارة مساحتك ومشتركيك',
-          price: 99,
+          price: 49,
           buttonLabel: 'اشترك في باقة المساحة',
-          whatsappMessage: 'السلام عليكم، قمت بتحويل مبلغ 99 ₪ لاشتراك باقة Workspace، وهذا إشعار التحويل.',
+          whatsappMessage: 'السلام عليكم، قمت بتحويل مبلغ 49 ₪ لاشتراك باقة Workspace، وهذا إشعار التحويل.',
           features: [
             'صفحة خاصة بالـ Workspace على GazaMarket',
             'إدارة المشتركين (إضافة، تجديد، انتهاء الاشتراك)',
@@ -1553,9 +1553,9 @@ window.GMStoreTypeConfig = (function () {
           badge: 'الباقة المميزة',
           name: 'المميزة',
           desc: 'كل ما يحتاجه نشاطك ليظهر بأفضل شكل ويتفاعل معاه الزباين أكتر',
-          price: 99,
+          price: 49,
           buttonLabel: 'اشترك في الباقة المميزة',
-          whatsappMessage: 'السلام عليكم، قمت بتحويل مبلغ 99 ₪ لاشتراك الباقة المميزة، وهذا إشعار التحويل.',
+          whatsappMessage: 'السلام عليكم، قمت بتحويل مبلغ 49 ₪ لاشتراك الباقة المميزة، وهذا إشعار التحويل.',
           features: paidFeatures
         }
       }
@@ -1821,9 +1821,9 @@ window.GMStoreTypeConfig = (function () {
           badge: 'الباقة المميزة',
           name: 'المميزة',
           desc: 'كل ما يحتاجه متجرك ليظهر بأفضل شكل ويتفاعل معاه الزباين أكتر',
-          price: 99,
+          price: 49,
           buttonLabel: 'اشترك في الباقة المميزة',
-          whatsappMessage: 'السلام عليكم، قمت بتحويل مبلغ 99 ₪ لاشتراك الباقة المميزة، وهذا إشعار التحويل.',
+          whatsappMessage: 'السلام عليكم، قمت بتحويل مبلغ 49 ₪ لاشتراك الباقة المميزة، وهذا إشعار التحويل.',
           features: paidFeatures
         }
       }

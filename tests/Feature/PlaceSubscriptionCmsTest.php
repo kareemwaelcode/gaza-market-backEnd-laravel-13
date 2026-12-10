@@ -96,12 +96,12 @@ class PlaceSubscriptionCmsTest extends TestCase
 
         $fresh = $place->fresh();
         $this->assertSame('paid', $fresh->place_plan);
-        $this->assertTrue($fresh->place_plan_expires_at->equalTo(now()->addMonthsNoOverflow(2)));
+        $this->assertTrue($fresh->place_plan_expires_at->equalTo(now()->addMonthsNoOverflow(1)));
 
         $row = PlaceSubscription::where('place_id', $place->id)->sole();
-        $this->assertSame('99.00', $row->subscription_amount);
+        $this->assertSame('49.00', $row->subscription_amount);
         $this->assertSame('ILS', $row->subscription_currency);
-        $this->assertSame(2, $row->subscription_period_months);
+        $this->assertSame(1, $row->subscription_period_months);
         $this->assertNull($row->subscription_activated_by);
         $this->assertNull($row->subscription_cancelled_at);
     }
@@ -152,7 +152,7 @@ class PlaceSubscriptionCmsTest extends TestCase
 
         $this->assertSame(2, PlaceSubscription::where('place_id', $place->id)->count());
         $this->assertTrue(
-            $place->fresh()->place_plan_expires_at->equalTo(now()->addMonthsNoOverflow(2)->addMonthsNoOverflow(2))
+            $place->fresh()->place_plan_expires_at->equalTo(now()->addMonthsNoOverflow(1)->addMonthsNoOverflow(1))
         );
     }
 
@@ -164,7 +164,7 @@ class PlaceSubscriptionCmsTest extends TestCase
 
         $fresh = $place->fresh();
         $this->assertSame('paid', $fresh->place_plan);
-        $this->assertTrue($fresh->place_plan_expires_at->equalTo(now()->addMonthsNoOverflow(2)));
+        $this->assertTrue($fresh->place_plan_expires_at->equalTo(now()->addMonthsNoOverflow(1)));
     }
 
     // ---------------------------------------------------------------- الإلغاء
@@ -290,7 +290,7 @@ class PlaceSubscriptionCmsTest extends TestCase
             ->assertOk()
             ->assertSee('Renew subscription')
             ->assertSee('Cancel subscription')
-            ->assertSee('99.00 ILS');
+            ->assertSee('49.00 ILS');
     }
 
     public function test_dates_are_displayed_in_the_display_timezone_while_stored_in_utc(): void
