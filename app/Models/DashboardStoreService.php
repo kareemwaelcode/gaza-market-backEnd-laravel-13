@@ -25,6 +25,23 @@ class DashboardStoreService extends Model
         ];
     }
 
+    /** تصنيف المتجر؛ المحل بلا تصنيف يُعامل كـ general. يتطلب تحميل علاقة storeCategory. */
+    public static function supportsPlace(Place $place): bool
+    {
+        $variant = $place->storeCategory?->store_category_variant_key ?? 'general';
+
+        return $place->place_type === 'store'
+            && in_array($variant, config('dashboard_plan.service_items.variants'), true);
+    }
+
+    /** حد الخدمات حسب الباقة؛ null يعني بلا حد تجاري (الباقة المدفوعة). */
+    public static function limitFor(?string $plan): ?int
+    {
+        return $plan === 'paid'
+            ? null
+            : (int) config('dashboard_plan.service_items.free_limit');
+    }
+
     public function place(): BelongsTo
     {
         return $this->belongsTo(Place::class, 'place_id');

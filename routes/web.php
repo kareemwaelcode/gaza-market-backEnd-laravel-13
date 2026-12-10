@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\SubscriptionRequestController as ApiSubscriptionReq
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Api\PlaceMenuController as ApiPlaceMenuController;
+use App\Http\Controllers\Api\PlaceStoreController as ApiPlaceStoreController;
 use App\Http\Controllers\Api\PlaceTableController as ApiPlaceTableController;
 use App\Http\Controllers\Api\PlaceWorkspaceController as ApiPlaceWorkspaceController;
 use App\Http\Controllers\Api\ReservationController as ApiReservationController;
@@ -225,6 +226,22 @@ Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, Pr
             ->where('slug', 'p-[a-z0-9]{12}')
             ->middleware('throttle:place-sections')
             ->name('places.services');
+
+        // منتجات وخدمات وإعلانات المتجر: قراءة فقط من نفس جداول لوحة المالك، والنشر فوري.
+        Route::get('api/places/{slug}/products', [ApiPlaceStoreController::class, 'products'])
+            ->where('slug', 'p-[a-z0-9]{12}')
+            ->middleware('throttle:place-sections')
+            ->name('places.products');
+
+        Route::get('api/places/{slug}/store-services', [ApiPlaceStoreController::class, 'services'])
+            ->where('slug', 'p-[a-z0-9]{12}')
+            ->middleware('throttle:place-sections')
+            ->name('places.store-services');
+
+        Route::get('api/places/{slug}/ads', [ApiPlaceStoreController::class, 'ads'])
+            ->where('slug', 'p-[a-z0-9]{12}')
+            ->middleware('throttle:place-sections')
+            ->name('places.ads');
     });
 
 Route::post('api/places/{place}/visit', [MarketPlaceVisitController::class, 'store'])

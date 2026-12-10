@@ -307,6 +307,8 @@
     (item.attributes || []).forEach(function (attr) {
       parts.push(t('place.attr.' + attr.key) + ': ' + attr.value);
     });
+    if (item.priceFrom) parts.push(t('place.priceFrom'));
+    if (item.duration) parts.push(t('place.duration') + ': ' + item.duration);
     return parts.join(' · ');
   }
 
@@ -347,8 +349,9 @@
     searchEl.setAttribute('aria-label', t(searchKey));
     gridEl.classList.toggle('place-menu__grid--store', store);
     if (titleEl) {
-      titleEl.setAttribute('data-i18n', store ? 'places.products' : 'places.menu');
-      titleEl.textContent = t(store ? 'places.products' : 'places.menu');
+      var titleKey = store ? ((state.menu && state.menu.titleKey) || 'places.products') : 'places.menu';
+      titleEl.setAttribute('data-i18n', titleKey);
+      titleEl.textContent = t(titleKey);
     }
   }
 
@@ -403,6 +406,30 @@
     show(emptyEl, true);
   }
 
+  // منتجات المتجر وخدماته معاً: كل قسم اختياري (404 = نوع المتجر لا يدعمه)، وأي خطأ آخر يظهر كخطأ تحميل.
+  function loadStoreCatalog(slug) {
+    function optional(promise) {
+      return promise.catch(function (err) {
+        if (err && err.code === 'not_found') return null;
+        throw err;
+      });
+    }
+    if (typeof api.getProducts !== 'function' || typeof api.getStoreServices !== 'function') {
+      return Promise.reject({ code: 'invalid_response' });
+    }
+    return Promise.all([optional(api.getProducts(slug)), optional(api.getStoreServices(slug))]).then(function (parts) {
+      var menu = { categories: [], items: [], titleKey: 'places.products' };
+      parts.forEach(function (part) {
+        if (!part) return;
+        menu.categories = menu.categories.concat(part.categories);
+        menu.items = menu.items.concat(part.items);
+      });
+      if (parts[0] && parts[1]) menu.titleKey = 'places.productsAndServices';
+      else if (parts[1]) menu.titleKey = 'places.servicesTitle';
+      return menu;
+    });
+  }
+
   function load() {
     var slug = slugFromUrl();
     hideAll();
@@ -425,6 +452,8 @@
         return api.getWorkspace(slug).then(function (ws) { return { kind: 'workspace', data: ws }; });
       }
       if (isFood(place) && !place.has_menu) return { kind: 'menu', data: { categories: [], items: [] } };
+      // المتجر والعيادة لهم منتجات/خدمات وليس منيو: /menu للمطاعم والكافيهات فقط ويرجع 404 لغيرها.
+      if (isStore(place)) return loadStoreCatalog(slug).then(function (menu) { return { kind: 'menu', data: menu }; });
       return api.getMenu(slug).then(function (menu) { return { kind: 'menu', data: menu }; });
     }).then(function (result) {
       setLoading(false);

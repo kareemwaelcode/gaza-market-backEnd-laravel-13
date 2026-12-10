@@ -307,7 +307,7 @@ query.set('limit', String(params.limit));
 return requestWithRetry('/places?' + query.toString());
 }
 
-const MENU_ATTR_KEYS = ['unit', 'brand', 'size', 'color', 'season', 'age_group', 'gender'];
+const MENU_ATTR_KEYS = ['unit', 'brand', 'size', 'color', 'material', 'origin', 'condition', 'expiry', 'season', 'age_group', 'gender'];
 const MENU_ATTR_MAX = 8;
 const MENU_ATTR_VALUE_MAX = 40;
 const MENU_DETAILS_MAX = 160;
@@ -356,7 +356,10 @@ const items = data.items
         image: logoUrl(it.image),
         available: it.available !== false,
         discount: it.discount === true || it.discount === 1 || it.discount === '1',
-        details: cleanMenuText(it.details, MENU_DETAILS_MAX),
+        // خدمات المتجر ترجع description بدل details، ومعها duration و priceFrom.
+        details: cleanMenuText(it.details !== undefined ? it.details : it.description, MENU_DETAILS_MAX),
+        duration: cleanMenuText(it.duration, MENU_ATTR_VALUE_MAX),
+        priceFrom: it.priceFrom === true,
         attributes: normalizeItemAttributes(it.attributes),
     };
     });
@@ -607,6 +610,21 @@ return Object.keys(raw)
     }));
 }
 
+// منتجات المتجر وخدماته: نفس شكل المنيو (تصنيفات + عناصر). 404 يعني أن نوع المتجر لا يدعمها.
+async function getProducts(slug) {
+const clean = safeSlug(slug);
+if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
+const json = await memoDetail('products:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/products'));
+return normalizeMenu(json);
+}
+
+async function getStoreServices(slug) {
+const clean = safeSlug(slug);
+if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
+const json = await memoDetail('store-services:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/store-services'));
+return normalizeMenu(json);
+}
+
 async function getServices(slug) {
 const clean = safeSlug(slug);
 if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
@@ -832,6 +850,8 @@ validateReservation,
 reservationWindow,
 getWorkspace,
 getServices,
+getProducts,
+getStoreServices,
 submitSubscriptionRequest,
 validateSubscriptionRequest,
 subscriptionWindow,
