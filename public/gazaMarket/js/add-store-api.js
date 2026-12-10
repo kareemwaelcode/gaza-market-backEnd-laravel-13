@@ -61,6 +61,7 @@ status: d.status,
 name: typeof d.name === "string" ? d.name.slice(0, 80) : "",
 type: typeof d.type === "string" ? d.type : "",
 subCategory: typeof d.sub_category === "string" ? d.sub_category.slice(0, 60) : "",
+variant: typeof d.variant === "string" ? d.variant.slice(0, 45) : "",
 plan: d.plan === "paid" ? "paid" : "free",
 activated: d.activated === true,
 };

@@ -118,7 +118,7 @@ public function logo(UpdateDashboardPlaceLogoRequest $request): JsonResponse
 
 private function ownPlace(Request $request): Place
 {
-    return Place::with(['storeCategory:id,store_category_name_en', 'area:id,area_slug,area_name_ar,area_name_en'])
+    return Place::with(['storeCategory:id,store_category_name_en,store_category_variant_key', 'area:id,area_slug,area_name_ar,area_name_en'])
         ->where('user_id', $request->user()->id)
         ->firstOrFail();
 }
@@ -150,6 +150,7 @@ private function payload(Place $place): array
         'name' => $place->place_name,
         'type' => $place->place_type,
         'sub_category' => $place->storeCategory?->store_category_name_en,
+        'variant' => $place->storeVariant(),
         'address' => $place->place_address,
         'phone' => $place->place_phone,
         'whatsapp' => $place->place_whatsapp,

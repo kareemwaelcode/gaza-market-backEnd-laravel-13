@@ -114,7 +114,7 @@ class MarketPlaceController extends Controller
 
     public function mine(Request $request): JsonResponse
     {
-        $place = Place::with('storeCategory:id,store_category_name_en')
+        $place = Place::with('storeCategory:id,store_category_name_en,store_category_variant_key')
             ->where('user_id', $request->user()->id)
             ->first();
 
@@ -129,6 +129,7 @@ class MarketPlaceController extends Controller
                 'name' => $place->place_name,
                 'type' => $place->place_type,
                 'sub_category' => $place->storeCategory?->store_category_name_en,
+                'variant' => $place->storeVariant(),
                 'plan' => $place->place_plan,
                 'activated' => $place->place_activated_at !== null,
             ],

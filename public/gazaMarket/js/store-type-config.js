@@ -1858,6 +1858,9 @@ window.GMStoreTypeConfig = (function () {
   }
 
   function getStoreVariantKey() {
+    if (placeState && placeState.variant && hasOwn(STORE_VARIANTS, placeState.variant)) {
+      return placeState.variant;
+    }
     var subcategoryId = getStoreSubcategoryId();
     return (subcategoryId && hasOwn(STORE_SUBCATEGORY_VARIANT, subcategoryId))
       ? STORE_SUBCATEGORY_VARIANT[subcategoryId]
@@ -1894,9 +1897,13 @@ window.GMStoreTypeConfig = (function () {
     if (mine.type === 'store' && typeof mine.subCategory === 'string' && hasOwn(STORE_SUBCATEGORY_VARIANT, mine.subCategory)) {
       sub = mine.subCategory;
     }
+    var variant = (mine.type === 'store' && typeof mine.variant === 'string' && hasOwn(STORE_VARIANTS, mine.variant))
+      ? mine.variant
+      : null;
     placeState = {
       type: mine.type,
       subCategory: sub,
+      variant: variant,
       plan: mine.plan === 'paid' ? 'paid' : 'free'
     };
     return true;

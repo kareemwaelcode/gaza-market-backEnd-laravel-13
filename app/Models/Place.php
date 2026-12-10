@@ -103,6 +103,19 @@ class Place extends Model
         return $this->belongsTo(StoreCategory::class, 'store_category_id');
     }
 
+    /**
+     * مفتاح تصنيف المتجر الذي تعتمده الواجهة (مصدر واحد مع OwnerCapabilities).
+     * null لغير المتاجر، و general لمتجر بلا تصنيف. يتطلب تحميل store_category_variant_key.
+     */
+    public function storeVariant(): ?string
+    {
+        if ($this->place_type !== 'store') {
+            return null;
+        }
+
+        return $this->storeCategory?->store_category_variant_key ?? 'general';
+    }
+
     public function scopeApproved(Builder $query): Builder
     {
         return $query->where('place_status', self::STATUS_APPROVED);

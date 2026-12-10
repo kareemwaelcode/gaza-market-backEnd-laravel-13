@@ -15,47 +15,102 @@
   var addMonthsToDate = GM.addMonthsToDate;
   var formatDisplayDate = GM.formatDisplayDate;
   var escapeHtml = GM.escapeHtml;
-  var parseStoredArray = GM.parseStoredArray;
-  var handleStorageError = GM.handleStorageError;
   var showToast = GM.showToast;
   var openConfirmModal = GM.openConfirmModal;
-  var scopedKey = GM.scopedKey;
 
-  var SUBSCRIBERS_STORAGE_KEY = 'gmDashboardSubscribers';
-  var SUBSCRIPTION_REQUESTS_STORAGE_KEY = 'gmDashboardSubscriptionRequests';
+  var LOGIN_URL = '/places/login';
+  var PAGE_LIMIT = 100;
+  var MAX_PAGES = 10;
 
-  function getStoredSubscribers() {
-    try {
-      var raw = localStorage.getItem(scopedKey(SUBSCRIBERS_STORAGE_KEY));
-      return parseStoredArray(raw);
-    } catch (err) {
-      return [];
+  var state = { subscribers: [], requests: [], loaded: false, failed: false };
+  var busy = false;
+
+  function apiCall(method, path, body) {
+    if (typeof GM.apiCall !== 'function') {
+      return Promise.resolve({ ok: false, status: 0, code: 'NETWORK' });
+    }
+    return GM.apiCall(method, path, body);
+  }
+
+  function handleAuth(res) {
+    if (res && (res.status === 401 || res.status === 419)) {
+      window.location.href = LOGIN_URL;
+      return true;
+    }
+    return false;
+  }
+
+  function failureMessage(res) {
+    switch (res && res.code) {
+      case 'NETWORK': return 'تعذّر الاتصال بالسيرفر، تأكد من الإنترنت وجرّب مرة ثانية';
+      case 'RATE_LIMITED': return 'طلبات كثيرة بوقت قصير، استنى شوي وجرّب';
+      case 'NOT_FOUND': return 'العنصر غير موجود أو نوع نشاطك ما بيدعم هذه الصفحة';
+      case 'ALREADY_HANDLED': return 'هذا الطلب انعالج من قبل';
+      case 'VALIDATION': return 'تأكد من البيانات المدخلة وجرّب مرة ثانية';
+      default: return 'صار خطأ بالسيرفر، جرّب مرة ثانية';
     }
   }
 
-  function setStoredSubscribers(list) {
-    try {
-      localStorage.setItem(scopedKey(SUBSCRIBERS_STORAGE_KEY), JSON.stringify(list));
-    } catch (err) { handleStorageError(err); }
-  }
-
-  function generateSubscriberId() {
-    return window.GM_ID.generate('sub');
-  }
-
-  function getStoredSubscriptionRequests() {
-    try {
-      var raw = localStorage.getItem(scopedKey(SUBSCRIPTION_REQUESTS_STORAGE_KEY));
-      return parseStoredArray(raw);
-    } catch (err) {
-      return [];
+  function fetchAll(path) {
+    var collected = [];
+    function page(cursor, n) {
+      var sep = path.indexOf('?') === -1 ? '?' : '&';
+      var url = path + sep + 'limit=' + PAGE_LIMIT + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
+      return apiCall('GET', url).then(function (res) {
+        if (!res.ok) return res;
+        collected = collected.concat(Array.isArray(res.data) ? res.data : []);
+        var meta = res.meta || {};
+        if (meta.has_more && meta.next_cursor && n < MAX_PAGES) return page(meta.next_cursor, n + 1);
+        res.data = collected;
+        return res;
+      });
     }
+    return page(null, 1);
   }
 
-  function setStoredSubscriptionRequests(list) {
-    try {
-      localStorage.setItem(scopedKey(SUBSCRIPTION_REQUESTS_STORAGE_KEY), JSON.stringify(list));
-    } catch (err) { handleStorageError(err); }
+  function loadSubscribers() {
+    return fetchAll('/subscribers').then(function (res) {
+      if (res.ok) state.subscribers = res.data;
+      return res;
+    });
+  }
+
+  function loadRequests() {
+    return fetchAll('/subscription-requests?status=pending').then(function (res) {
+      if (res.ok) state.requests = res.data;
+      return res;
+    });
+  }
+
+  function finishLoad(res, render) {
+    if (!res.ok && handleAuth(res)) return;
+    state.loaded = true;
+    state.failed = !res.ok;
+    if (!res.ok) showToast(failureMessage(res), { icon: 'x', danger: true });
+    render();
+  }
+
+  function reloadSubscribers() {
+    return loadSubscribers().then(function (res) { finishLoad(res, renderSubscribersPage); });
+  }
+
+  function reloadRequests() {
+    return loadRequests().then(function (res) { finishLoad(res, renderSubscriptionRequestsPage); });
+  }
+
+  // ينفذ عملية كتابة بقفل ضد الضغط المزدوج. يرجع Promise<{ok}> بعد إظهار الخطأ إن وجد.
+  function mutate(method, path, body) {
+    if (busy) return Promise.resolve({ ok: false, busy: true });
+    busy = true;
+    return apiCall(method, path, body).then(function (res) {
+      busy = false;
+      if (handleAuth(res)) return { ok: false, handled: true };
+      if (!res.ok) showToast(failureMessage(res), { icon: 'x', danger: true });
+      return res;
+    }, function () {
+      busy = false;
+      return { ok: false };
+    });
   }
 
   var WHATSAPP_NATIONAL_RE = /^5[0-9]{8}$/;
@@ -75,53 +130,15 @@
   }
 
   function getVisibleSubscriptionRequests() {
-    var ownerSlug = window.GM_ENV && window.GM_ENV.mockOwnerSlug;
-    return getStoredSubscriptionRequests().filter(function (r) {
-      return !r.slug || !ownerSlug || r.slug === ownerSlug;
-    });
-  }
-
-  function generateRequestId() {
-    return window.GM_ID.generate('req');
+    return state.requests;
   }
 
   function findSubscriptionRequestById(id) {
-    var list = getStoredSubscriptionRequests();
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === id) return list[i];
+    for (var i = 0; i < state.requests.length; i++) {
+      if (state.requests[i].id === id) return state.requests[i];
     }
     return null;
   }
-
-  function gmSubmitSubscriptionRequest(data) {
-    data = data || {};
-    var name = (data.name || '').toString().trim();
-    var whatsapp = (data.whatsapp || '').toString().trim();
-    if (!name) throw new Error('gmSubmitSubscriptionRequest: name is required');
-    if (!whatsapp) throw new Error('gmSubmitSubscriptionRequest: whatsapp is required');
-
-    var request = {
-      id: generateRequestId(),
-      name: name,
-      countryCode: (data.countryCode || '970').toString().trim(),
-      whatsapp: whatsapp,
-      duration: ['day', 'week', 'month'].indexOf(data.duration) !== -1 ? data.duration : 'month',
-      note: (data.note || '').toString().trim(),
-      createdAt: Date.now()
-    };
-
-    var list = getStoredSubscriptionRequests();
-    list.unshift(request);
-    setStoredSubscriptionRequests(list);
-
-    if (typeof window.renderSubscriptionRequestsPage === 'function') {
-      window.renderSubscriptionRequestsPage();
-    }
-
-    return request;
-  }
-
-  window.gmSubmitSubscriptionRequest = gmSubmitSubscriptionRequest;
 
   function formatRequestDateTime(timestamp) {
     try {
@@ -146,6 +163,12 @@
     if (isSubscriptionRequestsLocked()) return;
 
     var list = getVisibleSubscriptionRequests();
+
+    if (!state.loaded) {
+      if (dataWrap) dataWrap.style.display = 'none';
+      if (emptyState) emptyState.style.display = 'none';
+      return;
+    }
 
     var rowsHtml = '';
     var cardsHtml = '';
@@ -244,31 +267,10 @@
           confirmLabel: 'موافقة وإضافة',
           cancelLabel: 'إلغاء',
           onConfirm: function () {
-            var subscribers = getStoredSubscribers();
-            subscribers.push({
-              id: generateSubscriberId(),
-              name: reqToApprove.name,
-              countryCode: reqToApprove.countryCode || '970',
-              whatsapp: reqToApprove.whatsapp,
-              duration: reqToApprove.duration || 'month',
-              amount: 0,
-              startDate: getTodayISODate(),
-              note: reqToApprove.note || '',
-              stopped: false
+            mutate('POST', '/subscription-requests/' + encodeURIComponent(idToApprove) + '/accept').then(function (res) {
+              if (res.ok) showToast('تمت الموافقة وإضافة المشترك', { icon: 'user-check' });
+              if (res.ok || res.code === 'ALREADY_HANDLED' || res.code === 'NOT_FOUND') return reloadRequests();
             });
-            setStoredSubscribers(subscribers);
-
-            var remainingRequests = getStoredSubscriptionRequests().filter(function (r) {
-              return r.id !== idToApprove;
-            });
-            setStoredSubscriptionRequests(remainingRequests);
-
-            renderSubscriptionRequestsPage();
-            if (typeof window.renderSubscribersPage === 'function') {
-              window.renderSubscribersPage();
-            }
-
-            showToast('تمت الموافقة وإضافة المشترك', { icon: 'user-check' });
           }
         });
         return;
@@ -284,16 +286,14 @@
           icon: 'x',
           danger: true,
           title: 'رفض الطلب؟',
-          message: 'رح يتم حذف طلب «' + nameHtml + '» نهائياً.',
-          confirmLabel: 'رفض وحذف',
+          message: 'رح يتم رفض طلب «' + nameHtml + '» وإخفاؤه من القائمة.',
+          confirmLabel: 'رفض الطلب',
           cancelLabel: 'تراجع',
           onConfirm: function () {
-            var remaining = getStoredSubscriptionRequests().filter(function (r) {
-              return r.id !== idToReject;
+            mutate('POST', '/subscription-requests/' + encodeURIComponent(idToReject) + '/reject').then(function (res) {
+              if (res.ok) showToast('تم رفض الطلب', { icon: 'x', danger: true });
+              if (res.ok || res.code === 'ALREADY_HANDLED' || res.code === 'NOT_FOUND') return reloadRequests();
             });
-            setStoredSubscriptionRequests(remaining);
-            renderSubscriptionRequestsPage();
-            showToast('تم رفض الطلب', { icon: 'x', danger: true });
           }
         });
         return;
@@ -317,9 +317,8 @@
   }
 
   function findSubscriberById(id) {
-    var list = getStoredSubscribers();
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === id) return list[i];
+    for (var i = 0; i < state.subscribers.length; i++) {
+      if (state.subscribers[i].id === id) return state.subscribers[i];
     }
     return null;
   }
@@ -340,7 +339,13 @@
     var statTotalEl = document.getElementById('sub-stat-total');
     if (!tbody) return;
 
-    var list = getStoredSubscribers();
+    if (!state.loaded) {
+      if (dataWrap) dataWrap.style.display = 'none';
+      if (emptyState) emptyState.style.display = 'none';
+      return;
+    }
+
+    var list = state.subscribers;
     var expiredCount = 0;
     var activeCount = 0;
 
@@ -590,44 +595,27 @@
           return;
         }
 
-        var list = getStoredSubscribers();
+        var body = {
+          name: name,
+          countryCode: getCountryCode(),
+          whatsapp: whatsapp,
+          duration: selectedDuration,
+          amount: amountInput && amountInput.value !== '' ? Number(amountInput.value) : 0,
+          startDate: startDateInput && startDateInput.value ? startDateInput.value : getTodayISODate(),
+          note: noteInput ? noteInput.value.trim() : ''
+        };
 
-        if (editingId) {
-          var idx = -1;
-          for (var i = 0; i < list.length; i++) {
-            if (list[i].id === editingId) { idx = i; break; }
-          }
-          if (idx !== -1) {
-            list[idx].name = name;
-            list[idx].countryCode = getCountryCode();
-            list[idx].whatsapp = whatsapp;
-            list[idx].duration = selectedDuration;
-            list[idx].amount = amountInput && amountInput.value !== '' ? Number(amountInput.value) : 0;
-            list[idx].startDate = startDateInput && startDateInput.value ? startDateInput.value : getTodayISODate();
-            list[idx].note = noteInput ? noteInput.value.trim() : '';
-          }
-        } else {
-          var subscriber = {
-            id: generateSubscriberId(),
-            name: name,
-            countryCode: getCountryCode(),
-            whatsapp: whatsapp,
-            duration: selectedDuration,
-            amount: amountInput && amountInput.value !== '' ? Number(amountInput.value) : 0,
-            startDate: startDateInput && startDateInput.value ? startDateInput.value : getTodayISODate(),
-            note: noteInput ? noteInput.value.trim() : '',
-            stopped: false
-          };
-          list.push(subscriber);
-        }
+        var wasEditing = !!editingId;
+        var request = wasEditing
+          ? mutate('PATCH', '/subscribers/' + encodeURIComponent(editingId), body)
+          : mutate('POST', '/subscribers', body);
 
-        setStoredSubscribers(list);
-
-        close();
-
-        if (typeof window.renderSubscribersPage === 'function') {
-          window.renderSubscribersPage();
-        }
+        request.then(function (res) {
+          if (!res.ok) return;
+          close();
+          showToast(wasEditing ? 'تم حفظ التعديلات' : 'تمت إضافة المشترك', { icon: 'check-circle' });
+          return reloadSubscribers();
+        });
       });
     }
   }
@@ -648,11 +636,9 @@
           confirmLabel: 'حذف',
           cancelLabel: 'إلغاء',
           onConfirm: function () {
-            var listAfterDelete = getStoredSubscribers().filter(function (s) {
-              return s.id !== idToDelete;
+            mutate('DELETE', '/subscribers/' + encodeURIComponent(idToDelete)).then(function (res) {
+              if (res.ok || res.code === 'NOT_FOUND') return reloadSubscribers();
             });
-            setStoredSubscribers(listAfterDelete);
-            renderSubscribersPage();
           }
         });
         return;
@@ -661,20 +647,14 @@
       var stopBtn = e.target.closest && e.target.closest('[data-action="stop-subscriber"]');
       if (stopBtn) {
         var idToStop = stopBtn.getAttribute('data-id');
-        var listForStop = getStoredSubscribers();
-        var nowStopped = false;
-        for (var i = 0; i < listForStop.length; i++) {
-          if (listForStop[i].id === idToStop) {
-            listForStop[i].stopped = !listForStop[i].stopped;
-            nowStopped = listForStop[i].stopped;
-            break;
-          }
-        }
-        setStoredSubscribers(listForStop);
-        renderSubscribersPage();
-        showToast(nowStopped ? 'تم إلغاء الاشتراك' : 'تم إعادة تفعيل الاشتراك', {
-          icon: nowStopped ? 'ban' : 'check-circle',
-          danger: nowStopped
+        mutate('POST', '/subscribers/' + encodeURIComponent(idToStop) + '/toggle-stop').then(function (res) {
+          if (!res.ok) return;
+          var nowStopped = !!(res.data && res.data.stopped);
+          showToast(nowStopped ? 'تم إلغاء الاشتراك' : 'تم إعادة تفعيل الاشتراك', {
+            icon: nowStopped ? 'ban' : 'check-circle',
+            danger: nowStopped
+          });
+          return reloadSubscribers();
         });
         return;
       }
@@ -682,17 +662,11 @@
       var renewBtn = e.target.closest && e.target.closest('[data-action="renew-subscriber"]');
       if (renewBtn) {
         var idToRenew = renewBtn.getAttribute('data-id');
-        var listForRenew = getStoredSubscribers();
-        for (var j = 0; j < listForRenew.length; j++) {
-          if (listForRenew[j].id === idToRenew) {
-            listForRenew[j].startDate = getTodayISODate();
-            listForRenew[j].stopped = false;
-            break;
-          }
-        }
-        setStoredSubscribers(listForRenew);
-        renderSubscribersPage();
-        showToast('تم تجديد الاشتراك', { icon: 'refresh-cw' });
+        mutate('POST', '/subscribers/' + encodeURIComponent(idToRenew) + '/renew').then(function (res) {
+          if (!res.ok) return;
+          showToast('تم تجديد الاشتراك', { icon: 'refresh-cw' });
+          return reloadSubscribers();
+        });
         return;
       }
     });
@@ -704,6 +678,7 @@
       renderSubscribersPage();
       initSubscriberAddPanel();
       initSubscriberActions();
+      reloadSubscribers();
     }
   });
 
@@ -733,6 +708,7 @@
       }
       renderSubscriptionRequestsPage();
       initSubscriptionRequestActions();
+      reloadRequests();
     }
   });
 

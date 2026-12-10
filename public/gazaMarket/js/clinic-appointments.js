@@ -3,10 +3,10 @@
 
   var CURRENT_SCRIPT_URL = document.currentScript ? document.currentScript.src : null;
 
-  var APPOINTMENTS_KEY = 'gmDashboardAppointments';
-  var CREATED_KEY = 'gmDashboardAppointmentsCreated';
-  var HOURS_KEY = 'gmDashboardClinicHours';
   var GAZA_TZ = 'Asia/Gaza';
+  var LOGIN_URL = '/places/login';
+  var PAGE_LIMIT = 50;
+  var MAX_PAGES = 10;
 
   var DAYS = [
     { key: 'sat', label: 'السبت' },
@@ -18,31 +18,10 @@
     { key: 'fri', label: 'الجمعة' }
   ];
 
-  function getConfigApi() { return window.GMStoreTypeConfig || null; }
+  var state = { appointments: [], summary: null, hours: null, loaded: false, failed: false };
+  var busy = false;
 
-  function scopeKey(base) {
-    var scope = 'default';
-    var api = getConfigApi();
-    if (api) {
-      var cfg = api.getConfig();
-      if (cfg && cfg.id) {
-        scope = cfg.id;
-        if (cfg.id === 'store') scope += ':' + (api.getStoreSubcategoryId() || 'general');
-      }
-    }
-    return base + ':' + scope;
-  }
-
-  function readJson(key, fallback) {
-    try {
-      var raw = localStorage.getItem(scopeKey(key));
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (e) { return fallback; }
-  }
-
-  function writeJson(key, value) {
-    try { localStorage.setItem(scopeKey(key), JSON.stringify(value)); } catch (e) { }
-  }
+  function dash() { return window.GMDash || {}; }
 
   function escapeHtml(str) {
     return String(str == null ? '' : str).replace(/[&<>"']/g, function (ch) {
@@ -63,70 +42,101 @@
     if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
   }
 
-  function getAppointments() {
-    var list = readJson(APPOINTMENTS_KEY, []);
-    return Array.isArray(list) ? list : [];
-  }
+  function getAppointments() { return state.appointments; }
 
-  function setAppointments(list) { writeJson(APPOINTMENTS_KEY, list); }
-
-  function getCreatedCount() {
-    var stored = parseInt(readJson(CREATED_KEY, 0), 10) || 0;
-    return Math.max(stored, getAppointments().length);
-  }
-
-  function getLimitStatus() {
-    var api = getConfigApi();
-    if (!api) return { unlimited: true, canAdd: true, used: 0, limit: null };
-    return api.getLimitStatus('appointments', getCreatedCount());
-  }
-
-  function generateId() {
-    return window.GM_ID.generate('apt');
-  }
-
-  function setStatus(id, status) {
-    var list = getAppointments();
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === id) { list[i].status = status; break; }
+  function apiCall(method, path, body) {
+    if (typeof dash().apiCall !== 'function') {
+      return Promise.resolve({ ok: false, status: 0, code: 'NETWORK' });
     }
-    setAppointments(list);
+    return dash().apiCall(method, path, body);
+  }
+
+  function handleAuth(res) {
+    if (res && (res.status === 401 || res.status === 419)) {
+      window.location.href = LOGIN_URL;
+      return true;
+    }
+    return false;
+  }
+
+  function failureMessage(res, fallback) {
+    switch (res && res.code) {
+      case 'NETWORK': return 'تعذّر الاتصال بالسيرفر، تأكد من الإنترنت وجرّب مرة ثانية';
+      case 'RATE_LIMITED': return 'طلبات كثيرة بوقت قصير، استنى شوي وجرّب';
+      case 'NOT_FOUND': return 'الموعد أو الصفحة غير موجودة لنوع نشاطك';
+      case 'slot_unavailable': return 'في موعد مؤكد بنفس الوقت، ما بتقدر تأكد هذا الموعد';
+      case 'invalid_transition': return 'ما بتقدر تغيّر حالة هذا الموعد';
+      case 'VALIDATION': return fallback || 'تأكد من البيانات المدخلة وجرّب مرة ثانية';
+      default: return 'صار خطأ بالسيرفر، جرّب مرة ثانية';
+    }
+  }
+
+  function loadAppointments() {
+    var collected = [];
+    function page(cursor, n) {
+      var path = '/appointments?limit=' + PAGE_LIMIT + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
+      return apiCall('GET', path).then(function (res) {
+        if (!res.ok) return res;
+        collected = collected.concat(Array.isArray(res.data) ? res.data : []);
+        var meta = res.meta || {};
+        if (meta.has_more && meta.next_cursor && n < MAX_PAGES) return page(meta.next_cursor, n + 1);
+        return res;
+      });
+    }
+    return page(null, 1).then(function (res) {
+      if (!res.ok) return res;
+      state.appointments = collected;
+      return res;
+    });
+  }
+
+  function loadSummary() {
+    return apiCall('GET', '/appointments/summary').then(function (res) {
+      if (res.ok) state.summary = res.data || null;
+      return res;
+    });
+  }
+
+  function loadHours() {
+    return apiCall('GET', '/clinic-hours').then(function (res) {
+      if (res.ok) state.hours = res.data || null;
+      return res;
+    });
+  }
+
+  function reload() {
+    return Promise.all([loadAppointments(), loadSummary()]).then(function (results) {
+      var failed = results.filter(function (r) { return !r.ok; })[0];
+      if (failed && handleAuth(failed)) return;
+      state.failed = !!failed;
+      state.loaded = true;
+      if (failed) toast(failureMessage(failed));
+      renderList();
+    });
+  }
+
+  function mutate(method, path, body, okMessage) {
+    if (busy) return Promise.resolve();
+    busy = true;
+    return apiCall(method, path, body).then(function (res) {
+      if (handleAuth(res)) return;
+      if (!res.ok) { toast(failureMessage(res)); return; }
+      toast(okMessage);
+    }).then(function () {
+      busy = false;
+      return reload();
+    }, function () {
+      busy = false;
+    });
+  }
+
+  function setStatus(id, status, okMessage) {
+    return mutate('PATCH', '/appointments/' + encodeURIComponent(id), { status: status }, okMessage);
   }
 
   function removeAppointment(id) {
-    setAppointments(getAppointments().filter(function (a) { return a.id !== id; }));
+    return mutate('DELETE', '/appointments/' + encodeURIComponent(id), undefined, 'تم حذف الموعد');
   }
-
-  window.gmSubmitClinicAppointment = function (data) {
-    data = data || {};
-    var name = (data.name || '').toString().trim();
-    var whatsapp = (data.whatsapp || '').toString().replace(/\D/g, '');
-    if (!name) throw new Error('gmSubmitClinicAppointment: name is required');
-    if (!whatsapp) throw new Error('gmSubmitClinicAppointment: whatsapp is required');
-    if (!getLimitStatus().canAdd) {
-      var limitError = new Error('gmSubmitClinicAppointment: appointment limit reached for the current plan');
-      limitError.code = 'LIMIT_REACHED';
-      throw limitError;
-    }
-    var appointment = {
-      id: generateId(),
-      name: name,
-      countryCode: (data.countryCode || '970').toString().trim(),
-      whatsapp: whatsapp,
-      datetime: (data.datetime || '').toString().trim(),
-      reason: (data.reason || '').toString().trim().slice(0, 100),
-      note: (data.note || '').toString().trim().slice(0, 300),
-      status: 'pending',
-      createdAt: Date.now()
-    };
-    var list = getAppointments();
-    var created = getCreatedCount();
-    list.unshift(appointment);
-    setAppointments(list);
-    writeJson(CREATED_KEY, created + 1);
-    if (typeof window.renderClinicAppointmentsPage === 'function') window.renderClinicAppointmentsPage();
-    return appointment;
-  };
 
   function formatDateTime(value) {
     try {
@@ -184,8 +194,10 @@
     var searchClear = document.getElementById('apt-search-clear');
 
     var list = getAppointments();
-    var pending = list.filter(function (a) { return a.status === 'pending'; }).length;
-    var confirmed = list.filter(function (a) { return a.status === 'confirmed'; }).length;
+    var sum = state.summary;
+    var pending = sum ? sum.pending : list.filter(function (a) { return a.status === 'pending'; }).length;
+    var confirmed = sum ? sum.confirmed : list.filter(function (a) { return a.status === 'confirmed'; }).length;
+    var totalCount = sum ? sum.total : list.length;
 
     var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
     if (searchClear) searchClear.style.display = query ? '' : 'none';
@@ -224,15 +236,14 @@
     var setText = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = String(v); };
     setText('apt-stat-pending', pending);
     setText('apt-stat-confirmed', confirmed);
-    setText('apt-stat-total', list.length);
+    setText('apt-stat-total', totalCount);
     updateNavBadge(pending);
 
     var usageEl = document.getElementById('apt-usage-counter');
     if (usageEl) {
-      var usage = getLimitStatus();
-      if (usage.unlimited) usageEl.style.display = 'none';
+      if (!sum || sum.limit == null) usageEl.style.display = 'none';
       else {
-        usageEl.textContent = usage.used + ' من ' + usage.limit + ' حجوزات مواعيد' + (usage.canAdd ? '' : ' — وصلت للحد الأقصى');
+        usageEl.textContent = sum.used + ' من ' + sum.limit + ' حجوزات مواعيد' + (sum.used < sum.limit ? '' : ' — وصلت للحد الأقصى');
         usageEl.style.display = '';
       }
     }
@@ -256,7 +267,7 @@
   }
 
   function getHours() {
-    var stored = readJson(HOURS_KEY, null);
+    var stored = state.hours;
     var base = defaultHours();
     if (!stored || !Array.isArray(stored.days)) return base;
     base.slot = [15, 20, 30, 45, 60].indexOf(parseInt(stored.slot, 10)) !== -1 ? parseInt(stored.slot, 10) : 30;
@@ -357,10 +368,17 @@
     });
     if (error) { toast(error); return; }
     var slotEl = document.getElementById('aph-slot');
-    writeJson(HOURS_KEY, { slot: slotEl ? parseInt(slotEl.value, 10) : 30, days: days });
-    closeHoursPanel();
-    renderHoursSummary();
-    toast('تم حفظ دوام العيادة');
+    if (busy) return;
+    busy = true;
+    apiCall('PUT', '/clinic-hours', { slot: slotEl ? parseInt(slotEl.value, 10) : 30, days: days }).then(function (res) {
+      busy = false;
+      if (handleAuth(res)) return;
+      if (!res.ok) { toast(failureMessage(res)); return; }
+      state.hours = res.data || null;
+      closeHoursPanel();
+      renderHoursSummary();
+      toast('تم حفظ دوام العيادة');
+    });
   }
 
   function loadHoursPanel() {
@@ -378,16 +396,20 @@
     renderList();
     renderHoursSummary();
     loadHoursPanel();
+    reload();
+    loadHours().then(function (res) {
+      if (!res.ok) { handleAuth(res); return; }
+      renderHoursSummary();
+    });
 
     document.addEventListener('click', function (e) {
       var btn = e.target.closest && e.target.closest('[data-apt-action]');
       if (btn) {
         var id = btn.getAttribute('data-id');
         var action = btn.getAttribute('data-apt-action');
-        if (action === 'confirm') { setStatus(id, 'confirmed'); toast('تم تأكيد الموعد'); }
-        else if (action === 'cancel') { if (!window.confirm('متأكد بدك تلغي هذا الموعد؟')) return; setStatus(id, 'cancelled'); toast('تم إلغاء الموعد'); }
-        else if (action === 'delete') { if (!window.confirm('متأكد بدك تحذف هذا الموعد؟')) return; removeAppointment(id); toast('تم حذف الموعد'); }
-        renderList();
+        if (action === 'confirm') setStatus(id, 'confirmed', 'تم تأكيد الموعد');
+        else if (action === 'cancel') { if (!window.confirm('متأكد بدك تلغي هذا الموعد؟')) return; setStatus(id, 'cancelled', 'تم إلغاء الموعد'); }
+        else if (action === 'delete') { if (!window.confirm('متأكد بدك تحذف هذا الموعد؟')) return; removeAppointment(id); }
         return;
       }
       if (e.target.closest && e.target.closest('[data-action="open-apt-hours"]')) { openHoursPanel(); return; }
