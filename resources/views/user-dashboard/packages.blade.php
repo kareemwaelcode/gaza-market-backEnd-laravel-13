@@ -18,6 +18,7 @@
             <div>
               <div class="pkg-current-cap">باقتك الحالية</div>
               <div class="pkg-current-name" id="pkg-current-name">مجاني</div>
+              <div class="pkg-current-cap" id="pkg-current-expiry" hidden></div>
             </div>
           </div>
           <span class="plan-chip" id="pkg-current-chip">مجاني</span>

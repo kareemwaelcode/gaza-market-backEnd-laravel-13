@@ -29,6 +29,79 @@
     );
   }
 
+  // بيانات الاشتراك من السيرفر (GET /api/dashboard/subscription). عند الفشل تبقى قيم الإعدادات.
+  var subscription = null;
+  var CURRENCY_SYMBOLS = { ILS: '₪' };
+
+  function formatPrice(value) {
+    var n = Number(value);
+    if (!isFinite(n)) return null;
+    return n % 1 === 0 ? String(n) : n.toFixed(2);
+  }
+
+  function periodLabel(months) {
+    var m = parseInt(months, 10);
+    if (!m || m < 1) return '/ شهر';
+    if (m === 1) return '/ شهر';
+    if (m === 2) return '/ شهرين';
+    return '/ ' + m + (m <= 10 ? ' أشهر' : ' شهر');
+  }
+
+  function formatExpiryDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    try {
+      return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Gaza' });
+    } catch (err) {
+      return d.toISOString().slice(0, 10);
+    }
+  }
+
+  function applySubscriptionToUI() {
+    if (!subscription) return;
+
+    var price = formatPrice(subscription.price);
+    var amountEl = document.getElementById('pkg-paid-amount');
+    if (amountEl && price !== null) amountEl.textContent = price;
+
+    var currencyEl = document.getElementById('pkg-paid-currency');
+    if (currencyEl && subscription.currency) {
+      currencyEl.textContent = CURRENCY_SYMBOLS[subscription.currency] || subscription.currency;
+    }
+
+    var periodEl = document.getElementById('pkg-paid-period');
+    if (periodEl && subscription.periodMonths) periodEl.textContent = periodLabel(subscription.periodMonths);
+
+    var expiryEl = document.getElementById('pkg-current-expiry');
+    if (expiryEl) {
+      var text = '';
+      if (subscription.plan === 'paid' && subscription.expiresAt) {
+        var date = formatExpiryDate(subscription.expiresAt);
+        if (date) {
+          text = 'ينتهي اشتراكك بتاريخ ' + date;
+          if (typeof subscription.daysLeft === 'number') {
+            text = subscription.daysLeft > 0
+              ? text + ' (باقي ' + subscription.daysLeft + ' يوم)'
+              : 'انتهت مدة اشتراكك بتاريخ ' + date;
+          }
+        }
+      }
+      expiryEl.textContent = text;
+      expiryEl.hidden = text === '';
+    }
+  }
+
+  async function loadSubscription() {
+    if (typeof GM.apiCall !== 'function') return;
+    try {
+      var res = await GM.apiCall('GET', '/subscription');
+      if (res && res.ok && res.data && typeof res.data === 'object') {
+        subscription = res.data;
+        applySubscriptionToUI();
+      }
+    } catch (err) {}
+  }
+
   function renderPackagesPage() {
     var config = getStoreTypeConfig();
     if (!config || !config.packages) return;
@@ -101,7 +174,7 @@
                 '<span class="pkg-pay-step-no" aria-hidden="true">2</span>' +
                 '<span>أرسل إشعار التحويل للتأكيد</span>' +
               '</div>' +
-              '<a class="btn pkg-wa-btn" href="https://wa.me/qr/JJQK3CTIZA5YJ1" target="_blank" rel="noopener" data-whatsapp="970567359920" data-message="' + paid.whatsappMessage + '" data-entity-name-label="' + (pkgs.entityNameLabel || 'الاسم') + '">' +
+              '<a class="btn pkg-wa-btn" href="https://wa.me/qr/JJQK3CTIZA5YJ1" target="_blank" rel="noopener" data-whatsapp="970567359920" data-message="' + paid.whatsappMessage + '" data-config-price="' + escapeHtml(String(paid.price)) + '" data-entity-name-label="' + (pkgs.entityNameLabel || 'الاسم') + '">' +
                 '<i data-lucide="message-circle" class="icon"></i> إرسال عبر واتساب' +
               '</a>' +
             '</div>' +
@@ -129,9 +202,9 @@
         '<h2 class="pkg-name" id="pkg-paid-name">' + escapeHtml(paid.name) + '</h2>' +
         '<p class="pkg-desc">' + paid.desc + '</p>' +
         '<div class="pkg-price">' +
-          '<span class="pkg-price-amount pkg-price-amount--accent">' + paid.price + '</span>' +
-          '<span class="pkg-price-currency">₪</span>' +
-          '<span class="pkg-price-period">/ شهر</span>' +
+          '<span class="pkg-price-amount pkg-price-amount--accent" id="pkg-paid-amount">' + paid.price + '</span>' +
+          '<span class="pkg-price-currency" id="pkg-paid-currency">₪</span>' +
+          '<span class="pkg-price-period" id="pkg-paid-period">/ شهر</span>' +
         '</div>' +
         '<ul class="pkg-features">' + paidFeaturesHTML + '</ul>' +
         paidActionHTML +
@@ -142,6 +215,8 @@
 
   function initPackagesPage() {
     renderPackagesPage();
+    applySubscriptionToUI();
+    loadSubscription();
 
     var pay = document.getElementById('pkg-pay');
     if (!pay) return;
@@ -172,6 +247,9 @@
     function buildWhatsappLink(link) {
       var phone = link.getAttribute('data-whatsapp');
       var message = link.getAttribute('data-message') || '';
+      var configPrice = link.getAttribute('data-config-price');
+      var serverPrice = subscription ? formatPrice(subscription.price) : null;
+      if (configPrice && serverPrice !== null) message = message.split(configPrice).join(serverPrice);
       var workspaceName = getWorkspaceName();
       var entityNameLabel = link.getAttribute('data-entity-name-label') || 'اسم المساحة';
       if (workspaceName) message += '\n' + entityNameLabel + ': ' + workspaceName;

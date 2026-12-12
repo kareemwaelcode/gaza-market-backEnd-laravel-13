@@ -9,14 +9,12 @@
   var closeMobileMoreSheet = GM.closeMobileMoreSheet;
   var bootIcons = GM.bootIcons;
   var GAZA_TZ = GM.GAZA_TZ;
-  var getPlanLimitStatus = GM.getPlanLimitStatus;
   var guardPlanLimit = GM.guardPlanLimit;
   var parseISODate = GM.parseISODate;
   var escapeHtml = GM.escapeHtml;
   var safeExternalUrl = GM.safeExternalUrl;
   var showToast = GM.showToast;
   var openConfirmModal = GM.openConfirmModal;
-  var addNotification = GM.addNotification;
   var getAdOptions = GM.getAdOptions;
   var apiCall = GM.apiCall;
   var apiFailureMessage = GM.apiFailureMessage;
@@ -300,18 +298,7 @@
           saveBtn.disabled = false;
           if (!res.ok) { fail(res); return; }
           close();
-          if (isNew) addNotification({ icon: 'megaphone', title: 'تمت إضافة إعلان جديد', sub: title });
-          return loadAds().then(function () {
-            if (!isNew || !opts.limitNotice) return;
-            var usage = getPlanLimitStatus('ads', ads.length);
-            if (!usage.unlimited && usage.used >= usage.limit) {
-              addNotification({
-                icon: 'triangle-alert',
-                title: 'وصلت للحد الأقصى للإعلانات المجانية (' + usage.limit + ')',
-                sub: 'اشترك بالباقة المدفوعة لنشر إعلانات أكثر'
-              });
-            }
-          });
+          return loadAds();
         });
       });
     }

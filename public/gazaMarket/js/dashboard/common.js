@@ -29,7 +29,6 @@
   var handleStorageError = GM.handleStorageError;
   var showToast = GM.showToast;
   var scopedKey = GM.scopedKey;
-  var addNotification = GM.addNotification;
   var GAZA_LAT = GM.GAZA_LAT;
   var GAZA_LNG = GM.GAZA_LNG;
 
@@ -66,25 +65,6 @@
   function getAdOptions() {
     var config = getStoreTypeConfig();
     return (config && config.adOptions) || {};
-  }
-
-  function checkAdExpiryNotifications() {
-    if (!getAdOptions().expiryNotice) return;
-    apiCall('GET', '/ads').then(function (res) {
-      if (!res.ok || !Array.isArray(res.data)) return;
-      var key = scopedKey('gmDashboardAdExpiryNotified');
-      var seen = [];
-      try { seen = JSON.parse(localStorage.getItem(key)) || []; } catch (err) { seen = []; }
-      var today = parseISODate(getTodayISODate()).getTime();
-      res.data.forEach(function (ad) {
-        var mark = ad.id + '@' + ad.date;
-        if (ad.type !== 'offer' || !ad.date || seen.indexOf(mark) !== -1) return;
-        if (parseISODate(ad.date).getTime() >= today) return;
-        seen.push(mark);
-        addNotification({ icon: 'calendar-x', title: 'انتهى موعد العرض', sub: ad.title });
-      });
-      try { localStorage.setItem(key, JSON.stringify(seen)); } catch (err) { handleStorageError(err); }
-    });
   }
 
   function initProfilePageExtras() {
@@ -867,7 +847,6 @@
       ['#prices-edit-slot', 'prices-hours-edit-panel.html'],
       ['#services-edit-slot', 'services-edit-panel.html']
     ],
-    afterNotifications: checkAdExpiryNotifications,
     init: function () {
       refreshReservationsNavBadge();
       initProfileEditPanel();

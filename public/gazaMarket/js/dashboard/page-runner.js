@@ -23,7 +23,6 @@
     var ok = await GM.boot({
       beforePartials: function () { call(page, 'beforePartials'); },
       afterNavRender: function () { call(page, 'afterNavRender'); },
-      afterNotifications: function () { call(common, 'afterNotifications'); },
       partials: (page.partials || []).concat(common.partials || [])
     });
     if (!ok) return;

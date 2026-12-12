@@ -12554,3 +12554,84 @@ body.dark-mode .add-price-upload span,
 body.dark-mode .npw-price-currency {
   color: var(--text-muted);
 }
+
+/* إعلانات المحل في صفحة المحل العامة */
+.place-ads {
+  margin-top: 1.5rem;
+}
+
+.place-ads__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.place-ad {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--blue) 6%, var(--bg));
+}
+
+.place-ad__badge {
+  align-self: flex-start;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+}
+
+.place-ad__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.place-ad__details {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--gm-muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.place-ad__meta {
+  font-size: 0.82rem;
+  color: var(--gm-muted);
+}
+
+.place-ad__prices {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.place-ad__price-old {
+  font-size: 0.85rem;
+  color: var(--gm-muted);
+  text-decoration: line-through;
+}
+
+.place-ad__price-new {
+  font-weight: 800;
+  color: var(--blue);
+}
+
+.place-ad__link {
+  align-self: flex-start;
+  font-weight: 700;
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.place-ad__link:hover {
+  text-decoration: underline;
+}

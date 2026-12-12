@@ -632,6 +632,49 @@ const json = await memoDetail('services:' + clean, () => requestWithRetry('/plac
 return normalizeServices(json);
 }
 
+// إعلانات المحل (فعاليات، ورش، وظائف، عروض). 404 يعني أن نوع المحل لا يدعم الإعلانات.
+const AD_TYPES = ['activity', 'workshop', 'job', 'offer'];
+
+function safeHttpUrl(value) {
+if (typeof value !== 'string' || value.length > 500) return null;
+try {
+    const url = new URL(value.trim());
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+} catch (err) {
+    return null;
+}
+}
+
+function normalizeAds(json) {
+const data = json && json.data;
+if (!Array.isArray(data)) throw GMPlacesError('invalid_response', 'Invalid ads response');
+return data.map((raw) => {
+    if (!raw || typeof raw !== 'object') return null;
+    const id = String(raw.id === null || raw.id === undefined ? '' : raw.id);
+    const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 120) : '';
+    if (!SAFE_ID_RE.test(id) || AD_TYPES.indexOf(raw.type) === -1 || !title) return null;
+    return {
+    id: id,
+    type: raw.type,
+    title: title,
+    details: typeof raw.details === 'string' ? raw.details.trim().slice(0, 500) : '',
+    date: typeof raw.date === 'string' && isRealDate(raw.date) ? raw.date : null,
+    link: safeHttpUrl(raw.link),
+    priceBefore: optionalNumber(raw.priceBefore),
+    priceAfter: optionalNumber(raw.priceAfter),
+    };
+}).filter(Boolean);
+}
+
+async function getAds(slug) {
+const clean = safeSlug(slug);
+if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
+const json = await memoDetail('ads:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/ads'));
+const today = gazaDateString(Date.now());
+// العرض المنتهي (تاريخه قبل اليوم بتوقيت غزة) لا يظهر للزبون.
+return normalizeAds(json).filter((ad) => !(ad.type === 'offer' && ad.date && ad.date < today));
+}
+
 function subscriptionWindow() {
 const now = Date.now();
 return { min: gazaDateString(now), max: gazaDateString(now + SUB_MAX_DAYS * 86400000) };
@@ -852,6 +895,7 @@ getWorkspace,
 getServices,
 getProducts,
 getStoreServices,
+getAds,
 submitSubscriptionRequest,
 validateSubscriptionRequest,
 subscriptionWindow,

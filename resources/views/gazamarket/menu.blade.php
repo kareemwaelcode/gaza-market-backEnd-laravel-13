@@ -106,6 +106,11 @@
       </div>
     </section>
 
+    <section class="place-ads" id="placeAdsSection" aria-labelledby="placeAdsTitle" hidden>
+      <h2 class="ws__sub place-ads__title" id="placeAdsTitle" data-i18n="place.adsTitle">Announcements &amp; offers</h2>
+      <div class="place-ads__grid" id="placeAds"></div>
+    </section>
+
     <section class="place-discover" id="placeDiscover" aria-labelledby="placeDiscoverTitle">
       <h2 class="place-discover__title" id="placeDiscoverTitle" data-i18n="place.discover">Discover more on Gaza Market</h2>
       <div class="place-discover__grid">

@@ -30,7 +30,6 @@
   var THEME_STORAGE_KEY = 'gaza-market-dashboard-theme';
   var OPEN_STORAGE_KEY = 'gmDashboardOpenStatus';
   var NOTIFICATIONS_STORAGE_KEY = 'gmDashboardNotifications';
-  var NOTIFICATIONS_MAX = 30;
   var VISITS_STORAGE_KEY = 'gmDashboardVisits';
   var STORE_SUBCATEGORY_KEY = 'gm-store-subcategory';
   var MOBILE_MORE_LOGOUT_ONLY = true;
@@ -903,38 +902,45 @@
     }, true);
   }
 
+  // مفتاح قديم كانت الإشعارات تُحفظ فيه محلياً؛ يُحذف مرة عند فتح اللوحة.
+  function removeLegacyLocalNotifications() {
+    try { localStorage.removeItem(scopedKey(NOTIFICATIONS_STORAGE_KEY)); } catch (err) {}
+  }
+
+  // الإشعارات مصدرها السيرفر (GET /api/dashboard/notifications). نخزّنها بذاكرة الصفحة فقط.
+  var notificationsCache = [];
+  var notificationsBusy = false;
+
   function getStoredNotifications() {
+    return notificationsCache;
+  }
+
+  function parseNotificationTime(value) {
+    var ts = typeof value === 'string' ? Date.parse(value) : NaN;
+    return isNaN(ts) ? Date.now() : ts;
+  }
+
+  function normalizeNotification(raw) {
+    return {
+      id: String(raw && raw.id != null ? raw.id : ''),
+      icon: raw && raw.icon,
+      title: raw && typeof raw.title === 'string' ? raw.title : '',
+      sub: raw && typeof raw.sub === 'string' ? raw.sub : '',
+      isRead: !!(raw && raw.isRead),
+      createdAt: parseNotificationTime(raw && raw.createdAt)
+    };
+  }
+
+  // يجلب الإشعارات من السيرفر ثم يعرضها. عند الفشل تبقى آخر قائمة معروضة.
+  async function refreshNotificationsFromServer() {
+    if (typeof GM.apiCall !== 'function') return;
     try {
-      var raw = localStorage.getItem(scopedKey(NOTIFICATIONS_STORAGE_KEY));
-      return parseStoredArray(raw);
-    } catch (err) {
-      return [];
-    }
-  }
-
-  function setStoredNotifications(list) {
-    try {
-      localStorage.setItem(scopedKey(NOTIFICATIONS_STORAGE_KEY), JSON.stringify(list));
-    } catch (err) { handleStorageError(err); }
-  }
-
-  function generateNotificationId() {
-    return window.GM_ID.generate('notif');
-  }
-
-  function addNotification(data) {
-    var list = getStoredNotifications();
-    list.unshift({
-      id: generateNotificationId(),
-      icon: safeIcon(data.icon, 'bell'),
-      title: data.title || '',
-      sub: data.sub || '',
-      createdAt: Date.now(),
-      read: false
-    });
-    if (list.length > NOTIFICATIONS_MAX) list = list.slice(0, NOTIFICATIONS_MAX);
-    setStoredNotifications(list);
-    renderNotifications();
+      var res = await GM.apiCall('GET', '/notifications');
+      if (res && res.ok && Array.isArray(res.data)) {
+        notificationsCache = res.data.map(normalizeNotification);
+        renderNotifications();
+      }
+    } catch (err) {}
   }
 
   function formatNotifTime(ts) {
@@ -954,7 +960,7 @@
     if (!body) return;
 
     var list = getStoredNotifications();
-    var hasUnread = list.some(function (n) { return !n.read; });
+    var hasUnread = list.some(function (n) { return !n.isRead; });
     if (dot) dot.classList.toggle('show', hasUnread);
 
     if (!list.length) {
@@ -964,7 +970,7 @@
 
     body.innerHTML = list.map(function (n) {
       return (
-        '<div class="notif-row' + (n.read ? '' : ' unread') + '">' +
+        '<div class="notif-row' + (n.isRead ? '' : ' unread') + '">' +
           '<div class="notif-row-icon-wrap">' +
             '<i data-lucide="' + safeIcon(n.icon, 'bell') + '" class="icon"></i>' +
           '</div>' +
@@ -979,16 +985,35 @@
     bootIcons();
   }
 
-  function markAllNotificationsRead() {
-    var list = getStoredNotifications();
-    var changed = false;
-    list.forEach(function (n) {
-      if (!n.read) { n.read = true; changed = true; }
-    });
-    if (changed) {
-      setStoredNotifications(list);
+  // POST /api/dashboard/notifications/read ثم إخفاء النقطة. عند الفشل تبقى غير مقروءة.
+  async function markAllNotificationsRead() {
+    if (typeof GM.apiCall !== 'function') return;
+    if (!notificationsCache.some(function (n) { return !n.isRead; })) return;
+    try {
+      var res = await GM.apiCall('POST', '/notifications/read');
+      if (!res || !res.ok) return;
+      notificationsCache.forEach(function (n) { n.isRead = true; });
       var dot = document.getElementById('notifDot');
       if (dot) dot.classList.remove('show');
+    } catch (err) {}
+  }
+
+  // DELETE /api/dashboard/notifications: حذف فعلي لكل إشعارات المحل.
+  async function clearNotifications() {
+    if (notificationsBusy || typeof GM.apiCall !== 'function') return;
+    notificationsBusy = true;
+    try {
+      var res = await GM.apiCall('DELETE', '/notifications');
+      if (res && res.ok) {
+        notificationsCache = [];
+        renderNotifications();
+      } else if (typeof GM.showToast === 'function') {
+        GM.showToast('تعذّر مسح الإشعارات، جرّب مرة ثانية');
+      }
+    } catch (err) {
+      if (typeof GM.showToast === 'function') GM.showToast('تعذّر مسح الإشعارات، جرّب مرة ثانية');
+    } finally {
+      notificationsBusy = false;
     }
   }
 
@@ -1022,8 +1047,7 @@
       var clearBtn = e.target.closest && e.target.closest('[data-action="clear-notifications"]');
       if (clearBtn) {
         e.preventDefault();
-        setStoredNotifications([]);
-        renderNotifications();
+        clearNotifications();
         return;
       }
 
@@ -1194,9 +1218,10 @@
     wireThemeToggle();
     wireTopnavAccountLink();
     wireMobileMoreSheet();
+    removeLegacyLocalNotifications();
     wireNotifications();
     renderNotifications();
-    if (typeof opts.afterNotifications === 'function') opts.afterNotifications();
+    refreshNotificationsFromServer();
     initLogoutAction();
     applyProfileToUI(getStoredProfile());
     applyOpenStatusToUI(getCurrentOpenStatus());
@@ -1267,7 +1292,6 @@
   GM.THEME_STORAGE_KEY = THEME_STORAGE_KEY;
   GM.OPEN_STORAGE_KEY = OPEN_STORAGE_KEY;
   GM.NOTIFICATIONS_STORAGE_KEY = NOTIFICATIONS_STORAGE_KEY;
-  GM.NOTIFICATIONS_MAX = NOTIFICATIONS_MAX;
   GM.VISITS_STORAGE_KEY = VISITS_STORAGE_KEY;
   GM.ensureMobileNavHost = ensureMobileNavHost;
   GM.STORE_SUBCATEGORY_KEY = STORE_SUBCATEGORY_KEY;
@@ -1324,9 +1348,8 @@
   GM.initOpenStatusToggle = initOpenStatusToggle;
   GM.initLogoutAction = initLogoutAction;
   GM.getStoredNotifications = getStoredNotifications;
-  GM.setStoredNotifications = setStoredNotifications;
-  GM.generateNotificationId = generateNotificationId;
-  GM.addNotification = addNotification;
+  GM.refreshNotificationsFromServer = refreshNotificationsFromServer;
+  GM.clearNotifications = clearNotifications;
   GM.formatNotifTime = formatNotifTime;
   GM.renderNotifications = renderNotifications;
   GM.markAllNotificationsRead = markAllNotificationsRead;

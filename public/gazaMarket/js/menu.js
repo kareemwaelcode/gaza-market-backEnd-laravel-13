@@ -31,6 +31,8 @@
   var emptySubEl = document.getElementById('placeMenuEmptySub');
   var servicesWrapEl = document.getElementById('placeServicesWrap');
   var servicesEl = document.getElementById('placeServices');
+  var adsSectionEl = document.getElementById('placeAdsSection');
+  var adsEl = document.getElementById('placeAds');
 
   var FOOD_TYPES = ['restaurant', 'cafe', 'restaurant-cafe'];
   var BOOKING_TYPES = ['cafe', 'restaurant-cafe'];
@@ -54,7 +56,7 @@
     parking: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>'
   };
 
-  var state = { place: null, menu: null, workspace: null, services: null, term: '', searchTimer: 0 };
+  var state = { place: null, menu: null, workspace: null, services: null, ads: null, term: '', searchTimer: 0 };
   var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
   function t(key) {
@@ -99,6 +101,56 @@
       if (!state.place || state.place.slug !== slug) return;
       state.services = list;
       renderServices();
+    }).catch(function () {});
+  }
+
+  // إعلانات المحل (فعالية/ورشة/وظيفة/عرض): تظهر لكل الأنواع، و404 = النوع لا يدعمها فيبقى القسم مخفياً.
+  function renderAds() {
+    var list = state.ads || [];
+    adsEl.textContent = '';
+    show(adsSectionEl, list.length > 0);
+
+    list.forEach(function (ad) {
+      var card = el('article', 'place-ad');
+      card.appendChild(el('span', 'place-ad__badge', t('place.ad.type.' + ad.type)));
+      card.appendChild(el('h3', 'place-ad__title', ad.title));
+      if (ad.details) card.appendChild(el('p', 'place-ad__details', ad.details));
+
+      if (ad.type === 'offer' && ad.priceAfter !== null) {
+        var prices = el('div', 'place-ad__prices');
+        if (ad.priceBefore !== null) prices.appendChild(el('span', 'place-ad__price-old', formatPrice(ad.priceBefore) + ' ₪'));
+        prices.appendChild(el('span', 'place-ad__price-new', formatPrice(ad.priceAfter) + ' ₪'));
+        card.appendChild(prices);
+      }
+
+      if (ad.date) {
+        var meta = el('div', 'place-ad__meta', t(ad.type === 'offer' ? 'place.ad.until' : 'place.ad.date') + ': ');
+        var when = el('bdi', null, ad.date);
+        meta.appendChild(when);
+        card.appendChild(meta);
+      }
+
+      if (ad.link) {
+        var link = el('a', 'place-ad__link', t(ad.type === 'job' ? 'place.ad.apply' : 'place.ad.link'));
+        link.href = ad.link;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer nofollow';
+        card.appendChild(link);
+      }
+
+      adsEl.appendChild(card);
+    });
+  }
+
+  function loadAds(slug) {
+    state.ads = null;
+    show(adsSectionEl, false);
+    if (typeof api.getAds !== 'function') return;
+    // الإعلانات قسم إضافي: فشل تحميله لا يمنع عرض باقي الصفحة.
+    api.getAds(slug).then(function (list) {
+      if (!state.place || state.place.slug !== slug) return;
+      state.ads = list;
+      renderAds();
     }).catch(function () {});
   }
 
@@ -194,6 +246,8 @@
     show(headEl, false);
     show(stateEl, false);
     show(menuSection, false);
+    show(adsSectionEl, false);
+    state.ads = null;
     if (window.GMWorkspace) window.GMWorkspace.hide();
   }
 
@@ -458,6 +512,7 @@
     }).then(function (result) {
       setLoading(false);
       renderHead();
+      loadAds(slug);
       if (result && result.kind === 'workspace') {
         state.workspace = result.data;
         window.GMWorkspace.show(slug, result.data);
@@ -495,6 +550,7 @@
     if (state.place) renderHead();
     if (state.menu && (isFood(state.place) || isStore(state.place))) renderMenu();
     if (state.services) renderServices();
+    if (state.ads) renderAds();
     if (state.workspace && window.GMWorkspace) window.GMWorkspace.refresh();
     if (!stateEl.hidden && stateEl.dataset.titleKey) {
       stateTitleEl.textContent = t(stateEl.dataset.titleKey);
