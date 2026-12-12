@@ -596,7 +596,7 @@ const json = await memoDetail('workspace:' + clean, () => requestWithRetry('/pla
 return normalizeWorkspace(json);
 }
 
-const FOOD_SERVICE_ID_RE = /^[a-z][a-z_-]{0,31}$/;
+const FOOD_SERVICE_ID_RE = /^[a-z][a-z0-9_-]{0,31}$/;
 
 function normalizeServices(json) {
 const data = json && json.data;
@@ -629,6 +629,14 @@ async function getServices(slug) {
 const clean = safeSlug(slug);
 if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
 const json = await memoDetail('services:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/services'));
+return normalizeServices(json);
+}
+
+// خدمات العيادة المتاحة (كشفية، تحاليل، أشعة...). 404 يعني أن المحل ليس عيادة.
+async function getStoreAmenities(slug) {
+const clean = safeSlug(slug);
+if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
+const json = await memoDetail('store-amenities:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/store-amenities'));
 return normalizeServices(json);
 }
 
@@ -895,6 +903,7 @@ getWorkspace,
 getServices,
 getProducts,
 getStoreServices,
+getStoreAmenities,
 getAds,
 submitSubscriptionRequest,
 validateSubscriptionRequest,

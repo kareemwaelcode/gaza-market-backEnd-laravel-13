@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Api\Concerns\ResolvesApprovedPlace;
 use App\Http\Controllers\Controller;
 use App\Models\DashboardAd;
+use App\Models\DashboardAmenity;
 use App\Models\DashboardItemCategory;
 use App\Models\DashboardStoreProduct;
 use App\Models\DashboardStoreService;
@@ -112,6 +113,48 @@ class PlaceStoreController extends Controller
                 'priceFrom' => (bool) $s->price_from,
                 'duration' => $s->duration,
             ])->all(),
+        ]]);
+    }
+
+    /**
+     * خدمات المتجر المتاحة (توصيل، ضمان، تقسيط، وللعيادة: كشفية وتحاليل وأشعة...) من dashboard_amenities.
+     * قراءة فقط وبدون كاش، والنشر فوري. تظهر مفاتيح نوع المتجر المعروفة فقط (config/store_amenities.php)؛
+     * غير المتجر أو المحل غير المقبول 404.
+     * مفاتيح الباقة المدفوعة تُخفى بعد الانتهاء وتعود بالتجديد (مثل المطاعم ومساحات العمل).
+     */
+    public function amenities(string $slug): JsonResponse
+    {
+        $place = $this->approvedPlaceWithCategory($slug);
+
+        $keys = $place === null ? [] : DashboardAmenity::storeKeysFor($place);
+
+        if ($place === null || $keys === []) {
+            return $this->failure('NOT_FOUND', 404);
+        }
+
+        $plan = $place->place_plan === 'paid' ? 'paid' : 'free';
+
+        $amenities = DashboardAmenity::where('place_id', $place->id)
+            ->whereIn('service_key', $keys)
+            ->orderBy('id')
+            ->get(['service_key', 'details']);
+
+        $services = [];
+
+        foreach ($amenities as $amenity) {
+            if ($plan !== 'paid' && in_array($amenity->service_key, DashboardAmenity::LOCKED_ON_FREE, true)) {
+                continue;
+            }
+
+            $services[$amenity->service_key] = [
+                'enabled' => true,
+                'details' => $amenity->details ?? '',
+            ];
+        }
+
+        return response()->json(['data' => [
+            'plan' => $plan,
+            'services' => (object) $services,
         ]]);
     }
 

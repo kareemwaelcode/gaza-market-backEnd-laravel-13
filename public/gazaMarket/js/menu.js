@@ -53,6 +53,12 @@
     outdoor_seating: '<path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M5 18v2"/><path d="M19 18v2"/>',
     payment_methods: '<path d="M12 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5"/><path d="M18 12h.01"/><path d="M19 22v-6"/><path d="m22 19-3-3-3 3"/><path d="M6 12h.01"/><circle cx="12" cy="12" r="2"/>',
     'payment_methods-tow': '<path d="M12.5 19H4a2 2 0 01-2-2V7a2 2 0 012-2h16a2 2 0 012 2v4"/><path d="M2 10h20"/><path d="M6 14h2"/><path d="m16 17 2 2 4-4"/>',
+    consultation: '<path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>',
+    lab_tests: '<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',
+    xray: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="8" width="10" height="8" rx="1"/>',
+    vaccinations: '<path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/>',
+    cash_payment: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+    card_payment: '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
     parking: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>'
   };
 
@@ -67,14 +73,17 @@
     return document.documentElement.getAttribute('lang') === 'en' ? 'en' : 'ar';
   }
 
+  // أيقونة عامة لمفاتيح المتاجر التي ليس لها أيقونة مخصصة (علامة صح).
+  var DEFAULT_SERVICE_ICON = '<path d="M20 6 9 17l-5-5"/>';
+
   function serviceIcon(id) {
     var svg = icon('utensils', 18);
-    svg.innerHTML = SERVICE_ICONS[id];
+    svg.innerHTML = SERVICE_ICONS[id] || DEFAULT_SERVICE_ICON;
     return svg;
   }
 
   function renderServices() {
-    var list = (state.services || []).filter(function (svc) { return !!SERVICE_ICONS[svc.id]; });
+    var list = state.services || [];
     servicesEl.textContent = '';
     servicesWrapEl.hidden = list.length === 0;
 
@@ -95,9 +104,13 @@
   function loadServices(slug) {
     state.services = null;
     servicesWrapEl.hidden = true;
-    if (!isFood(state.place) || typeof api.getServices !== 'function') return;
+    // المطاعم والكافيهات: /services. المتاجر: /store-amenities (عيادة فقط، وغيرها 404 فيبقى القسم مخفياً).
+    var loader = null;
+    if (isFood(state.place) && typeof api.getServices === 'function') loader = api.getServices;
+    else if (isStore(state.place) && typeof api.getStoreAmenities === 'function') loader = api.getStoreAmenities;
+    if (!loader) return;
     // الخدمات قسم إضافي: فشل تحميله لا يمنع عرض المنيو.
-    api.getServices(slug).then(function (list) {
+    loader(slug).then(function (list) {
       if (!state.place || state.place.slug !== slug) return;
       state.services = list;
       renderServices();

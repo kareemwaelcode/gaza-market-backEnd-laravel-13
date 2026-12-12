@@ -99,6 +99,16 @@ class StoreTypeConfigParityTest extends TestCase
         }
     }
 
+    #[DataProvider('variants')]
+    public function test_store_amenity_keys_match_server_config(string $variant): void
+    {
+        $this->assertSame(
+            config("store_amenities.{$variant}"),
+            $this->dump()['stores'][$variant]['services'],
+            "[{$variant}] مفاتيح الخدمات في config/store_amenities.php مقابل services في الفرونت"
+        );
+    }
+
     #[DataProvider('foodTypes')]
     public function test_food_type_limits_match_server_config(string $type): void
     {

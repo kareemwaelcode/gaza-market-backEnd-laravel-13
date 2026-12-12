@@ -239,6 +239,15 @@ class AmenityTest extends TestCase
         $this->assertSame(3, DashboardAmenity::count());
     }
 
+    public function test_keys_may_contain_digits_after_the_first_letter(): void
+    {
+        $this->actingAs($this->owner('restaurant', 'paid'))
+            ->putJson(self::URL, $this->body(['emergency_24h' => ['enabled' => true]]))
+            ->assertOk();
+
+        $this->assertDatabaseHas('dashboard_amenities', ['service_key' => 'emergency_24h']);
+    }
+
     public function test_services_count_is_capped_at_thirty(): void
     {
         $user = $this->owner();

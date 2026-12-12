@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DashboardAmenity extends Model
 {
-    public const KEY_PATTERN = '/^[a-z][a-z_-]{0,31}$/';
+    public const KEY_PATTERN = '/^[a-z][a-z0-9_-]{0,31}$/';
 
     public const MAX_PER_PLACE = 30;
 
@@ -37,6 +37,23 @@ class DashboardAmenity extends Model
         return [
             'place_id' => 'integer',
         ];
+    }
+
+    /**
+     * مفاتيح الخدمات المعروضة للزبون لمحل من نوع متجر حسب تصنيفه (config/store_amenities.php).
+     * المحل بلا تصنيف يُعامل كـ general. غير المتجر يرجع قائمة فارغة. يتطلب تحميل علاقة storeCategory.
+     *
+     * @return list<string>
+     */
+    public static function storeKeysFor(Place $place): array
+    {
+        if ($place->place_type !== 'store') {
+            return [];
+        }
+
+        $variant = $place->storeCategory?->store_category_variant_key ?? 'general';
+
+        return array_values(config("store_amenities.{$variant}", []));
     }
 
     public function place(): BelongsTo

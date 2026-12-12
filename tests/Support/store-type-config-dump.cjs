@@ -41,6 +41,7 @@ for (const variant of variants) {
     hasDiscounts: c.hasDiscounts,
     hasAppointments: c.hasAppointments,
     hasServiceItems: c.hasServiceItems,
+    services: (c.services || []).map((svc) => svc.id), // مفاتيح الخدمات المتاحة (amenities)
     free: c.limits.free,
   };
 }
