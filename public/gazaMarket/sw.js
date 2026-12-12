@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'gm-';
-const CACHE_VERSION = 'gm-v46';
+const CACHE_VERSION = 'gm-v47';
 const SCOPE = self.registration.scope;
 
 const PRECACHE = [
@@ -48,7 +48,7 @@ const NAVIGATION_TIMEOUT = 4000;
 const BYPASS_PATHS = ['/api/', '/test/'];
 
 const NETWORK_FIRST_PATHS = [
-  '/dashboard-users/',
+  '/places/',
   '/js/dashboard/',
   '/css/user-dashboard.css',
   '/js/store-type-config.js',
@@ -56,40 +56,6 @@ const NETWORK_FIRST_PATHS = [
 ];
 
 const DASHBOARD_PRECACHE = [
-  'dashboard-users/dashboard.html',
-  'dashboard-users/ads.html',
-  'dashboard-users/appointments.html',
-  'dashboard-users/dashboard-menu.html',
-  'dashboard-users/packages.html',
-  'dashboard-users/prices.html',
-  'dashboard-users/dashboard-profile.html',
-  'dashboard-users/reservations.html',
-  'dashboard-users/services.html',
-  'dashboard-users/subscribers.html',
-  'dashboard-users/subscription-requests.html',
-  'dashboard-users/tables.html',
-  'dashboard-users/auth/auth-api.js',
-  'dashboard-users/auth/auth-guard.js',
-  'dashboard-users/partials/ad-edit-panel.html',
-  'dashboard-users/partials/apt-hours-edit-panel.html',
-  'dashboard-users/partials/drawer.html',
-  'dashboard-users/partials/menu-category-panel.html',
-  'dashboard-users/partials/menu-item-edit-panel.html',
-  'dashboard-users/partials/mobile-nav.html',
-  'dashboard-users/partials/prices-hours-edit-panel.html',
-  'dashboard-users/partials/product-category-panel.html',
-  'dashboard-users/partials/product-item-edit-panel.html',
-  'dashboard-users/partials/profile-edit-panel.html',
-  'dashboard-users/partials/reviews.html',
-  'dashboard-users/partials/service-category-panel.html',
-  'dashboard-users/partials/service-item-edit-panel.html',
-  'dashboard-users/partials/services-edit-panel.html',
-  'dashboard-users/partials/settings.html',
-  'dashboard-users/partials/sidebar.html',
-  'dashboard-users/partials/subscriber-add-panel.html',
-  'dashboard-users/partials/table-edit-panel.html',
-  'dashboard-users/partials/topbar.html',
-  'dashboard-users/partials/topnav.html',
   'css/user-dashboard.css',
   'js/gm-core.js',
   'js/store-type-config.js',
@@ -182,10 +148,6 @@ async function handleNavigation(request) {
   } catch (err) {
     const cached = await cache.match(request, { ignoreSearch: true });
     if (cached) return cached;
-    if (isNetworkFirst(new URL(request.url))) {
-      const dashboard = await cache.match(new URL('dashboard-users/dashboard.html', SCOPE).href);
-      if (dashboard) return dashboard;
-    }
     const fallback = await cache.match(new URL('index', SCOPE).href);
     if (fallback) return fallback;
     return Response.error();

@@ -21,7 +21,6 @@
   var safeHref = GM.safeHref;
   var toCssUrl = GM.toCssUrl;
   var isValidCoordinate = GM.isValidCoordinate;
-  var parseStoredArray = GM.parseStoredArray;
   var parseStoredObject = GM.parseStoredObject;
   var handleStorageError = GM.handleStorageError;
   var openConfirmModal = GM.openConfirmModal;
@@ -552,13 +551,11 @@
     }
   }
 
-
     function getCurrentOpenStatus() {
     var remote = GM.placeRemote && GM.placeRemote.isOpen;
     return typeof remote === 'boolean' ? remote : getStoredOpenStatus();
   }
 
-  // يقرأ slug وحالة الفتح من السيرفر. عند الفشل نكمل بدونها (الرابط يبقى فارغاً والحالة من النسخة المحلية).
   async function loadRemotePlace() {
     if (typeof GM.apiCall !== 'function') return;
     try {
@@ -576,13 +573,13 @@
     } catch (err) { handleStorageError(err); }
   }
 
-  function updateSubscriptionRequestsNavBadge(count) {
-    document.querySelectorAll('.nav-item[data-page="subscription-requests"] .nav-item-badge, .mobile-nav-item[data-page="subscription-requests"] .mobile-nav-badge').forEach(function (el) {
+  function updatePageNavBadge(page, count) {
+    document.querySelectorAll('.nav-item[data-page="' + page + '"] .nav-item-badge, .mobile-nav-item[data-page="' + page + '"] .mobile-nav-badge').forEach(function (el) {
       el.remove();
     });
     if (!count) return;
 
-    var navItem = document.querySelector('.nav-item[data-page="subscription-requests"]');
+    var navItem = document.querySelector('.nav-item[data-page="' + page + '"]');
     if (navItem) {
       var badge = document.createElement('span');
       badge.className = 'nav-item-badge';
@@ -590,7 +587,7 @@
       navItem.appendChild(badge);
     }
 
-    var mobileNavItem = document.querySelector('.mobile-nav-item[data-page="subscription-requests"]');
+    var mobileNavItem = document.querySelector('.mobile-nav-item[data-page="' + page + '"]');
     if (mobileNavItem) {
       var dot = document.createElement('span');
       dot.className = 'mobile-nav-badge';
@@ -598,26 +595,16 @@
     }
   }
 
+  function updateSubscriptionRequestsNavBadge(count) {
+    updatePageNavBadge('subscription-requests', count);
+  }
+
   function updateReservationsNavBadge(count) {
-    document.querySelectorAll('.nav-item[data-page="reservations"] .nav-item-badge, .mobile-nav-item[data-page="reservations"] .mobile-nav-badge').forEach(function (el) {
-      el.remove();
-    });
-    if (!count) return;
+    updatePageNavBadge('reservations', count);
+  }
 
-    var navItem = document.querySelector('.nav-item[data-page="reservations"]');
-    if (navItem) {
-      var badge = document.createElement('span');
-      badge.className = 'nav-item-badge';
-      badge.textContent = String(count);
-      navItem.appendChild(badge);
-    }
-
-    var mobileNavItem = document.querySelector('.mobile-nav-item[data-page="reservations"]');
-    if (mobileNavItem) {
-      var dot = document.createElement('span');
-      dot.className = 'mobile-nav-badge';
-      mobileNavItem.appendChild(dot);
-    }
+  function updateAppointmentsNavBadge(count) {
+    updatePageNavBadge('appointments', count);
   }
 
   function setContactRow(rowId, iconName, value, hrefBuilder) {
@@ -819,7 +806,6 @@
     } catch (err) { handleStorageError(err); }
   }
 
-  // GET /api/dashboard/visits ثم تحديث الأرقام. عند الفشل تبقى آخر أرقام محفوظة.
   async function refreshVisitsFromServer() {
     if (typeof GM.apiCall !== 'function') return;
     try {
@@ -896,18 +882,17 @@
         confirmLabel: 'تسجيل الخروج',
         cancelLabel: 'إلغاء',
         onConfirm: function () {
+          if (typeof GM.clearOwnerLocalData === 'function') GM.clearOwnerLocalData();
           window.GMAuth.logout();
         }
       });
     }, true);
   }
 
-  // مفتاح قديم كانت الإشعارات تُحفظ فيه محلياً؛ يُحذف مرة عند فتح اللوحة.
   function removeLegacyLocalNotifications() {
     try { localStorage.removeItem(scopedKey(NOTIFICATIONS_STORAGE_KEY)); } catch (err) {}
   }
 
-  // الإشعارات مصدرها السيرفر (GET /api/dashboard/notifications). نخزّنها بذاكرة الصفحة فقط.
   var notificationsCache = [];
   var notificationsBusy = false;
 
@@ -931,7 +916,6 @@
     };
   }
 
-  // يجلب الإشعارات من السيرفر ثم يعرضها. عند الفشل تبقى آخر قائمة معروضة.
   async function refreshNotificationsFromServer() {
     if (typeof GM.apiCall !== 'function') return;
     try {
@@ -985,7 +969,6 @@
     bootIcons();
   }
 
-  // POST /api/dashboard/notifications/read ثم إخفاء النقطة. عند الفشل تبقى غير مقروءة.
   async function markAllNotificationsRead() {
     if (typeof GM.apiCall !== 'function') return;
     if (!notificationsCache.some(function (n) { return !n.isRead; })) return;
@@ -998,7 +981,6 @@
     } catch (err) {}
   }
 
-  // DELETE /api/dashboard/notifications: حذف فعلي لكل إشعارات المحل.
   async function clearNotifications() {
     if (notificationsBusy || typeof GM.apiCall !== 'function') return;
     notificationsBusy = true;
@@ -1065,7 +1047,7 @@
 
   function isPageAllowedForType(page) {
     if (!page || SHARED_PAGES.indexOf(page) !== -1) return true;
-    // الخادم هو المرجع: إن وُجدت القدرات على <body> فهي التي تحكم.
+
     if (GM.getCapabilities() !== null) return GM.isPageAllowedByCapabilities(page);
     var config = getStoreTypeConfig();
     if (!config) return true;
@@ -1120,7 +1102,6 @@
 
   var ADD_STORE_PAGE_URL = new URL('/gazamarket/add-store', window.location.href).href;
   var LOGIN_PAGE_URL = GM.LOGIN_PAGE_URL;
-  var MOCK_ALLOWS_NO_PLACE = true;
 
   function waitForPlaceRetry() {
     return new Promise(function (resolve) {
@@ -1178,8 +1159,6 @@
         var mine = res.data ? res.data.mine : null;
         if (mine && mine.status === 'approved' && mine.activated === true) {
           if (store.hydrateFromPlace(mine) || store.hasPlaceState()) return true;
-        } else if (!mine && MOCK_ALLOWS_NO_PLACE && window.GMAddStoreApi.mode === 'mock') {
-          return true;
         } else {
           window.location.replace(ADD_STORE_PAGE_URL);
           return false;
@@ -1336,6 +1315,7 @@
   GM.setStoredOpenStatus = setStoredOpenStatus;
   GM.updateSubscriptionRequestsNavBadge = updateSubscriptionRequestsNavBadge;
   GM.updateReservationsNavBadge = updateReservationsNavBadge;
+  GM.updateAppointmentsNavBadge = updateAppointmentsNavBadge;
   GM.setContactRow = setContactRow;
   GM.applyProfileSubText = applyProfileSubText;
   GM.setAvatarElement = setAvatarElement;

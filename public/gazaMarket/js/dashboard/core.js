@@ -5,7 +5,7 @@
 
   var PROFILE_STORAGE_KEY = 'gmDashboardProfile';
   var CURRENT_SCRIPT_URL = document.currentScript ? document.currentScript.src : null;
-  // صفحات اللوحة وأجزاؤها تخدمها Laravel تحت /places (routes/owner-pages.php).
+
   var DASHBOARD_USERS_BASE_URL = new URL('/places/', window.location.href).href;
   var PARTIALS_BASE_URL = new URL('partials/', DASHBOARD_USERS_BASE_URL).href;
   var LOGO_URL = CURRENT_SCRIPT_URL
@@ -82,8 +82,6 @@
     }
   }
 
-  // قدرات المحل من الخادم (OwnerCapabilities) مطبوعة على <body data-capabilities="a,b,c">.
-  // null = غير متوفرة (الصفحة لم تأتِ من OwnerPageController).
   function getCapabilities() {
     var body = document.body;
     var raw = body ? body.getAttribute('data-capabilities') : null;
@@ -91,7 +89,6 @@
     return raw.split(',').filter(Boolean);
   }
 
-  // اسم data-page => مفتاح القدرة، حين يختلفان (صفحة prices هي صفحة المنتجات).
   var PAGE_FEATURE = { prices: 'products' };
 
   function isPageAllowedByCapabilities(page) {
@@ -196,10 +193,8 @@
     } catch (err) { handleStorageError(err); }
   }
 
-  // بيانات المحل القادمة من السيرفر (GET /api/dashboard/place): slug وحالة الفتح.
   GM.placeRemote = GM.placeRemote || { slug: null, isOpen: null };
 
-  // رابط صفحة المحل العامة على نفس السيرفر: /gazamarket/menu?id=<slug>. فارغ إذا الـ slug غير معروف.
   function getPublicUrl(profile) {
     var slug = (profile && profile.slug) || GM.placeRemote.slug;
     if (!slug) return '';
@@ -474,7 +469,6 @@
 
   var legacyPurged = false;
 
-  // مفاتيح قديمة كانت مشتركة بين كل المحلات من نفس النوع.
   function purgeSharedKeys() {
     if (legacyPurged) return;
     legacyPurged = true;
@@ -484,7 +478,15 @@
           localStorage.removeItem(key);
         }
       });
-    } catch (err) { /* التخزين غير متاح */ }
+    } catch (err) {  }
+  }
+
+  function clearOwnerLocalData() {
+    try {
+      Object.keys(localStorage).forEach(function (key) {
+        if (key.indexOf('gmDashboard') === 0) localStorage.removeItem(key);
+      });
+    } catch (err) {}
   }
 
   function scopedKey(baseKey) {
@@ -493,6 +495,7 @@
   }
 
   GM.PROFILE_STORAGE_KEY = PROFILE_STORAGE_KEY;
+  GM.clearOwnerLocalData = clearOwnerLocalData;
   GM.CURRENT_SCRIPT_URL = CURRENT_SCRIPT_URL;
   GM.PARTIALS_BASE_URL = PARTIALS_BASE_URL;
   GM.DASHBOARD_PAGE_URL = DASHBOARD_PAGE_URL;

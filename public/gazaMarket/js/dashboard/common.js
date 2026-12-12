@@ -20,47 +20,13 @@
   var copyText = GM.copyText;
   var updateReservationsNavBadge = GM.updateReservationsNavBadge;
   var applyProfileToUI = GM.applyProfileToUI;
-  var getTodayISODate = GM.getTodayISODate;
-  var parseISODate = GM.parseISODate;
   var escapeHtml = GM.escapeHtml;
   var safeIcon = GM.safeIcon;
   var toCssUrl = GM.toCssUrl;
   var isValidCoordinate = GM.isValidCoordinate;
-  var handleStorageError = GM.handleStorageError;
   var showToast = GM.showToast;
-  var scopedKey = GM.scopedKey;
   var GAZA_LAT = GM.GAZA_LAT;
   var GAZA_LNG = GM.GAZA_LNG;
-
-  var TABLES_STORAGE_KEY = 'gmDashboardTables';
-  var RESERVATIONS_STORAGE_KEY = 'gmDashboardReservations';
-  var ADS_STORAGE_KEY = 'gmDashboardAds';
-
-  function getStoredReservations() {
-    try {
-      var raw = localStorage.getItem(scopedKey(RESERVATIONS_STORAGE_KEY));
-      var parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (err) {
-      return [];
-    }
-  }
-
-  function getStoredTables() {
-    try {
-      var raw = localStorage.getItem(scopedKey(TABLES_STORAGE_KEY));
-      var parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (err) {
-      return [];
-    }
-  }
-
-  function setStoredTables(list) {
-    try {
-      localStorage.setItem(scopedKey(TABLES_STORAGE_KEY), JSON.stringify(list));
-    } catch (err) { handleStorageError(err); }
-  }
 
   function getAdOptions() {
     var config = getStoreTypeConfig();
@@ -354,7 +320,6 @@
     return 'صار خطأ بالسيرفر، جرّب مرة ثانية';
   }
 
-  // الحقول الفارغة لا تُرسل (السيرفر يرفض الفارغ)، فتبقى قيمتها الحالية.
   function saveProfileToServer(fields, newImage) {
     var body = {};
     Object.keys(fields).forEach(function (key) {
@@ -392,7 +357,6 @@
     });
   }
 
-  // يحمّل بيانات المحل من السيرفر ويعرضها (بما فيها المنطقة والموقع).
   function syncProfileFromServer() {
     return apiCall('GET', '/place').then(function (res) {
       if (!res.ok || !res.data) return;
@@ -824,19 +788,29 @@
     }
   }
 
-  function refreshReservationsNavBadge() {
-    var pendingCount = 0;
-    getStoredReservations().forEach(function (res) {
-      if (res.status === 'pending') pendingCount++;
-    });
-    updateReservationsNavBadge(pendingCount);
+  async function refreshOperationsNavBadges() {
+    var caps = GM.getCapabilities();
+    if (caps === null || typeof GM.apiCall !== 'function') return;
+
+    var page = document.body.getAttribute('data-page');
+    var jobs = [];
+
+    if (caps.indexOf('reservations') !== -1 && page !== 'reservations') {
+      jobs.push(GM.apiCall('GET', '/reservations/summary').then(function (res) {
+        if (res && res.ok && res.data) updateReservationsNavBadge(parseInt(res.data.pending, 10) || 0);
+      }));
+    }
+
+    if (caps.indexOf('appointments') !== -1 && page !== 'appointments') {
+      jobs.push(GM.apiCall('GET', '/appointments/summary').then(function (res) {
+        if (res && res.ok && res.data) GM.updateAppointmentsNavBadge(parseInt(res.data.pending, 10) || 0);
+      }));
+    }
+
+    try { await Promise.all(jobs); } catch (err) {}
   }
 
-  GM.getStoredReservations = getStoredReservations;
-  GM.getStoredTables = getStoredTables;
-  GM.setStoredTables = setStoredTables;
   GM.getAdOptions = getAdOptions;
-  GM.getAdsStorageKey = getAdsStorageKey;
   GM.getCurrentTypeServices = getCurrentTypeServices;
   GM.apiCall = apiCall;
   GM.apiFailureMessage = apiFailureMessage;
@@ -848,7 +822,7 @@
       ['#services-edit-slot', 'services-edit-panel.html']
     ],
     init: function () {
-      refreshReservationsNavBadge();
+      refreshOperationsNavBadges();
       initProfileEditPanel();
       syncProfileFromServer();
       initPricesHoursEditPanel();

@@ -1,10 +1,11 @@
 (function () {
   'use strict';
 
-  var CURRENT_SCRIPT_URL = document.currentScript ? document.currentScript.src : null;
+  var GM = window.GMDash;
+  if (!GM || !GM.registerPage) { console.error('GMDash is missing: load js/dashboard/core.js, shell.js and page-runner.js first.'); return; }
 
   var GAZA_TZ = 'Asia/Gaza';
-  var LOGIN_URL = '/places/login';
+  var LOGIN_URL = GM.LOGIN_PAGE_URL || '/places/login';
   var PAGE_LIMIT = 50;
   var MAX_PAGES = 10;
 
@@ -21,34 +22,25 @@
   var state = { appointments: [], summary: null, hours: null, loaded: false, failed: false };
   var busy = false;
 
-  function dash() { return window.GMDash || {}; }
-
   function escapeHtml(str) {
     return String(str == null ? '' : str).replace(/[&<>"']/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
     });
   }
 
-  function toast(message) {
-    var el = document.createElement('div');
-    el.className = 'gm-toast';
-    el.textContent = message;
-    el.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 18px;border-radius:10px;z-index:9999;font-weight:700;';
-    document.body.appendChild(el);
-    setTimeout(function () { el.remove(); }, 2200);
+  function toast(message, options) {
+    GM.showToast(message, options);
   }
 
   function refreshIcons() {
     if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
   }
 
-  function getAppointments() { return state.appointments; }
-
   function apiCall(method, path, body) {
-    if (typeof dash().apiCall !== 'function') {
+    if (typeof GM.apiCall !== 'function') {
       return Promise.resolve({ ok: false, status: 0, code: 'NETWORK' });
     }
-    return dash().apiCall(method, path, body);
+    return GM.apiCall(method, path, body);
   }
 
   function handleAuth(res) {
@@ -153,21 +145,7 @@
   }
 
   function updateNavBadge(count) {
-    document.querySelectorAll('.nav-item[data-page="appointments"] .nav-item-badge, .mobile-nav-item[data-page="appointments"] .mobile-nav-badge').forEach(function (el) { el.remove(); });
-    if (!count) return;
-    var navItem = document.querySelector('.nav-item[data-page="appointments"]');
-    if (navItem) {
-      var badge = document.createElement('span');
-      badge.className = 'nav-item-badge';
-      badge.textContent = String(count);
-      navItem.appendChild(badge);
-    }
-    var mobileItem = document.querySelector('.mobile-nav-item[data-page="appointments"]');
-    if (mobileItem) {
-      var dot = document.createElement('span');
-      dot.className = 'mobile-nav-badge';
-      mobileItem.appendChild(dot);
-    }
+    GM.updateAppointmentsNavBadge(count);
   }
 
   function actionButtons(a, isCard) {
@@ -193,7 +171,7 @@
     var searchInput = document.getElementById('apt-search-input');
     var searchClear = document.getElementById('apt-search-clear');
 
-    var list = getAppointments();
+    var list = state.appointments;
     var sum = state.summary;
     var pending = sum ? sum.pending : list.filter(function (a) { return a.status === 'pending'; }).length;
     var confirmed = sum ? sum.confirmed : list.filter(function (a) { return a.status === 'confirmed'; }).length;
@@ -256,8 +234,6 @@
     if (tableCard) tableCard.style.display = (hasAny && !visible.length) ? 'none' : '';
     refreshIcons();
   }
-
-  window.renderClinicAppointmentsPage = renderList;
 
   function defaultHours() {
     return {
@@ -381,21 +357,9 @@
     });
   }
 
-  function loadHoursPanel() {
-    var host = document.getElementById('apt-hours-slot');
-    if (!host) return Promise.resolve();
-    var url = new URL('/places/partials/apt-hours-edit-panel.html', window.location.href).href;
-    return fetch(url, { credentials: 'same-origin' })
-      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.text(); })
-      .then(function (html) { host.innerHTML = html; refreshIcons(); })
-      .catch(function (err) { console.error('Failed to load hours panel:', url, err); });
-  }
-
   function init() {
-    if (document.body.getAttribute('data-page') !== 'appointments') return;
     renderList();
     renderHoursSummary();
-    loadHoursPanel();
     reload();
     loadHours().then(function (res) {
       if (!res.ok) { handleAuth(res); return; }
@@ -408,8 +372,27 @@
         var id = btn.getAttribute('data-id');
         var action = btn.getAttribute('data-apt-action');
         if (action === 'confirm') setStatus(id, 'confirmed', 'تم تأكيد الموعد');
-        else if (action === 'cancel') { if (!window.confirm('متأكد بدك تلغي هذا الموعد؟')) return; setStatus(id, 'cancelled', 'تم إلغاء الموعد'); }
-        else if (action === 'delete') { if (!window.confirm('متأكد بدك تحذف هذا الموعد؟')) return; removeAppointment(id); }
+        else if (action === 'cancel') {
+          GM.openConfirmModal({
+            icon: 'x-circle',
+            danger: true,
+            title: 'إلغاء الموعد؟',
+            message: 'سيتم إلغاء هذا الموعد.',
+            confirmLabel: 'إلغاء الموعد',
+            cancelLabel: 'رجوع',
+            onConfirm: function () { setStatus(id, 'cancelled', 'تم إلغاء الموعد'); }
+          });
+        } else if (action === 'delete') {
+          GM.openConfirmModal({
+            icon: 'trash-2',
+            danger: true,
+            title: 'حذف الموعد؟',
+            message: 'سيتم حذف هذا الموعد نهائياً من السجل.',
+            confirmLabel: 'حذف',
+            cancelLabel: 'إلغاء',
+            onConfirm: function () { removeAppointment(id); }
+          });
+        }
         return;
       }
       if (e.target.closest && e.target.closest('[data-action="open-apt-hours"]')) { openHoursPanel(); return; }
@@ -437,6 +420,8 @@
     });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  GM.registerPage('appointments', {
+    partials: [['#apt-hours-slot', 'apt-hours-edit-panel.html']],
+    init: init
+  });
 })();
