@@ -219,7 +219,7 @@
 
 
 @section('scripts')
-<script src="{{ asset('gazamarket/js/gm-config.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/places-api.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/places.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/gm-config.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/places-api.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/places.js') }}" defer></script>
 @endsection

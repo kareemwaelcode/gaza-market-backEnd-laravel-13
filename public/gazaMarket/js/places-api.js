@@ -356,7 +356,6 @@ const items = data.items
         image: logoUrl(it.image),
         available: it.available !== false,
         discount: it.discount === true || it.discount === 1 || it.discount === '1',
-        // خدمات المتجر ترجع description بدل details، ومعها duration و priceFrom.
         details: cleanMenuText(it.details !== undefined ? it.details : it.description, MENU_DETAILS_MAX),
         duration: cleanMenuText(it.duration, MENU_ATTR_VALUE_MAX),
         priceFrom: it.priceFrom === true,
@@ -610,7 +609,6 @@ return Object.keys(raw)
     }));
 }
 
-// منتجات المتجر وخدماته: نفس شكل المنيو (تصنيفات + عناصر). 404 يعني أن نوع المتجر لا يدعمها.
 async function getProducts(slug) {
 const clean = safeSlug(slug);
 if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
@@ -632,14 +630,12 @@ const json = await memoDetail('services:' + clean, () => requestWithRetry('/plac
 return normalizeServices(json);
 }
 
-// خدمات العيادة المتاحة (كشفية، تحاليل، أشعة...). 404 يعني أن المحل ليس عيادة.
 async function getStoreAmenities(slug) {
 const clean = safeSlug(slug);
 if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
 const json = await memoDetail('store-amenities:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/store-amenities'));
 return normalizeServices(json);
 }
-// دوام العيادة (7 أيام + مدة الموعد). 404 يعني أن المحل ليس عيادة.
 const CLINIC_DAYS = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
 const CLINIC_TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -665,7 +661,6 @@ if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
 const json = await memoDetail('clinic-hours:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/clinic-hours'));
 return normalizeClinicHours(json);
 }
-// إعلانات المحل (فعاليات، ورش، وظائف، عروض). 404 يعني أن نوع المحل لا يدعم الإعلانات.
 const AD_TYPES = ['activity', 'workshop', 'job', 'offer'];
 
 function safeHttpUrl(value) {
@@ -704,8 +699,80 @@ const clean = safeSlug(slug);
 if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
 const json = await memoDetail('ads:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/ads'));
 const today = gazaDateString(Date.now());
-// العرض المنتهي (تاريخه قبل اليوم بتوقيت غزة) لا يظهر للزبون.
 return normalizeAds(json).filter((ad) => !(ad.type === 'offer' && ad.date && ad.date < today));
+}
+
+async function recordVisit(id) {
+const clean = id === null || id === undefined ? '' : String(id).trim();
+if (!/^[0-9]{1,18}$/.test(clean)) return false;
+try {
+    const json = await request('/places/' + clean + '/visit', { method: 'POST' });
+    return !!(json && json.data && json.data.counted === true);
+} catch (err) {
+    return false;
+}
+}
+
+function validateAppointment(raw) {
+const src = raw || {};
+const errors = {};
+
+const name = String(src.name || '').replace(/\s+/g, ' ').trim();
+if (name.length < 2 || name.length > 80) errors.name = 'book.errName';
+
+const code = BOOK_COUNTRY_CODES.indexOf(String(src.countryCode)) !== -1 ? String(src.countryCode) : '970';
+let digits = String(src.phone || '').replace(/\D/g, '');
+if (digits.indexOf('00') === 0) digits = digits.slice(2);
+if (digits.indexOf(code) === 0 && digits.length === code.length + 9) digits = digits.slice(code.length);
+else if (digits.charAt(0) === '0') digits = digits.slice(1);
+if (!BOOK_NATIONAL_RE.test(digits)) errors.phone = 'book.errWhatsapp';
+
+const date = String(src.date || '');
+const time = String(src.time || '');
+const dateOk = isRealDate(date);
+const timeOk = TIME_RE.test(time);
+if (!dateOk) errors.date = 'book.errDate';
+if (!timeOk) errors.time = 'book.errTime';
+
+let instant = null;
+if (dateOk && timeOk) {
+    const win = reservationWindow();
+    instant = gazaInstant(date, time);
+    if (date < win.min) errors.date = 'book.errPast';
+    else if (date > win.max) errors.date = 'book.errFar';
+    else if (instant <= Date.now()) errors.time = 'book.errPast';
+}
+
+const reason = String(src.reason || '').replace(/\s+/g, ' ').trim();
+if (reason.length > 100) errors.reason = 'book.errServer';
+
+if (Object.keys(errors).length) return { errors: errors, payload: null };
+
+const payload = {
+    name: name,
+    countryCode: code,
+    whatsapp: digits,
+    datetime: new Date(instant).toISOString(),
+    note: String(src.note || '').trim().slice(0, 300),
+};
+if (reason) payload.reason = reason;
+
+return { errors: null, payload: payload };
+}
+
+async function createAppointment(slug, raw) {
+const clean = safeSlug(slug);
+if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
+const result = validateAppointment(raw);
+if (result.errors) throw GMPlacesError('validation', 'Invalid appointment', 422, result.errors);
+try {
+    const json = await request('/places/' + encodeURIComponent(clean) + '/appointments', { method: 'POST', body: result.payload });
+    const data = json && json.data;
+    return { id: data && data.id !== undefined && data.id !== null ? String(data.id) : '', status: 'pending' };
+} catch (err) {
+    if (err && err.reason === 'plan_limit_reached') detailCache.delete('place:' + clean);
+    throw err;
+}
 }
 
 function subscriptionWindow() {
@@ -930,6 +997,9 @@ getProducts,
 getStoreServices,
 getStoreAmenities,
 getAds,
+recordVisit,
+createAppointment,
+validateAppointment,
 submitSubscriptionRequest,
 validateSubscriptionRequest,
 subscriptionWindow,

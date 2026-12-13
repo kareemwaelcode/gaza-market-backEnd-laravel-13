@@ -24,7 +24,6 @@ class ProfilePageApiTest extends TestCase
 
     private const NEW_PHONE = '0561234567';
 
-    // ---------------------------------------------------------------- me
 
     public function test_me_requires_a_session(): void
     {
@@ -67,7 +66,6 @@ class ProfilePageApiTest extends TestCase
         $this->assertNotNull($area['region_id']);
     }
 
-    // ---------------------------------------------------------------- update
 
     public function test_name_and_area_are_saved_on_the_server_and_returned(): void
     {
@@ -113,7 +111,6 @@ class ProfilePageApiTest extends TestCase
         $this->assertSame(0, $user->user_points_total);
     }
 
-    // ---------------------------------------------------------------- change phone (OTP)
 
     public function test_phone_change_endpoints_require_a_session(): void
     {
@@ -239,7 +236,6 @@ class ProfilePageApiTest extends TestCase
             ->assertStatus(422)->assertJsonPath('code', 'VALIDATION');
     }
 
-    // ---------------------------------------------------------------- delete account
 
     public function test_delete_requires_a_session(): void
     {
@@ -272,7 +268,6 @@ class ProfilePageApiTest extends TestCase
 
         $this->actingAs($me)->deleteJson('/api/auth/me')->assertNoContent();
 
-        // الحساب: مقفول ومحذوف الهوية
         $gone = User::withTrashed()->findOrFail($me->id);
         $this->assertNotNull($gone->user_deleted_at);
         $this->assertSame('deleted', $gone->user_status);
@@ -284,19 +279,16 @@ class ProfilePageApiTest extends TestCase
         Storage::disk('public')->assertMissing('avatars/x.webp');
         $this->assertSame(0, SavedListing::where('user_id', $me->id)->count());
 
-        // المساهمات بتضل
         $this->assertSame('approved', $price->fresh()->product_price_status);
         $this->assertSame('active', $product->fresh()->product_status);
         $this->assertSame('approved', $listing->fresh()->listing_status);
         $this->assertSame('approved', $place->fresh()->place_status);
         $this->assertSame($me->id, $listing->fresh()->user_id);
 
-        // مستخدم ثاني ما انمسّ شي منه
         $this->assertNull(User::find($other->id)->user_deleted_at);
         $this->assertSame(1, SavedListing::where('user_id', $other->id)->count());
         $this->assertSame(1, DB::table('price_votes')->where('user_id', $other->id)->count());
 
-        // الرقم القديم صار حر
         $this->assertFalse(User::withTrashed()->where('user_phone', $oldPhone)->exists());
     }
 
@@ -330,7 +322,6 @@ class ProfilePageApiTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    // ---------------------------------------------------------------- page markup
 
     public function test_profile_page_has_its_modals_once_and_no_duplicated_ids(): void
     {
@@ -340,7 +331,6 @@ class ProfilePageApiTest extends TestCase
             $this->assertSame(1, substr_count($html, 'id="'.$id.'"'), "id {$id} must appear exactly once");
         }
 
-        // المناطق بتيجي من السيرفر، مش مكتوبة يدوياً
         $this->assertStringNotContainsString('data-value="DeirBalah"', $html);
     }
 
@@ -348,7 +338,7 @@ class ProfilePageApiTest extends TestCase
     {
         $html = $this->get('/gazamarket/profile')->assertOk()->getContent();
 
-        $this->assertStringContainsString('gazamarket/js/profile.js', $html);
+        $this->assertStringContainsString('gazaMarket/js/profile.js', $html);
         $this->assertStringContainsString('permanently delete your account', $html);
         $this->assertStringNotContainsString('saved in the database', $html);
     }

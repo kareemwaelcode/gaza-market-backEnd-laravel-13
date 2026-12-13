@@ -48,7 +48,6 @@
     coffee: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>'
   };
 
-  // أيقونات خدمات المطعم والكافيه (مفاتيحها = services في store-type-config.js لهذه الأنواع).
   var SERVICE_ICONS = {
     ac: '<path d="M18 17.5a2.5 2.5 0 1 1-4 2.03V12"/><path d="M6 12H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 8h12"/><path d="M6.6 15.572A2 2 0 1 0 10 17v-5"/>',
     family_section: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
@@ -64,7 +63,8 @@
     parking: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>'
   };
 
-  var state = { place: null, menu: null, workspace: null, services: null, hours: null, ads: null, term: '', searchTimer: 0 };  var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var state = { place: null, menu: null, workspace: null, services: null, hours: null, ads: null, term: '', searchTimer: 0, visitSlug: '' };
+  var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
   function t(key) {
     return typeof i18n !== 'undefined' && i18n.t ? i18n.t(key) : key;
@@ -74,7 +74,6 @@
     return document.documentElement.getAttribute('lang') === 'en' ? 'en' : 'ar';
   }
 
-  // أيقونة عامة لمفاتيح المتاجر التي ليس لها أيقونة مخصصة (علامة صح).
   var DEFAULT_SERVICE_ICON = '<path d="M20 6 9 17l-5-5"/>';
 
   function serviceIcon(id) {
@@ -105,12 +104,10 @@
   function loadServices(slug) {
     state.services = null;
     servicesWrapEl.hidden = true;
-    // المطاعم والكافيهات: /services. المتاجر: /store-amenities (عيادة فقط، وغيرها 404 فيبقى القسم مخفياً).
     var loader = null;
     if (isFood(state.place) && typeof api.getServices === 'function') loader = api.getServices;
     else if (isStore(state.place) && typeof api.getStoreAmenities === 'function') loader = api.getStoreAmenities;
     if (!loader) return;
-    // الخدمات قسم إضافي: فشل تحميله لا يمنع عرض المنيو.
     loader(slug).then(function (list) {
       if (!state.place || state.place.slug !== slug) return;
       state.services = list;
@@ -118,7 +115,6 @@
     }).catch(function () {});
   }
 
-    // دوام العيادة: 404 = المحل ليس عيادة فيبقى القسم مخفياً. قسم إضافي: فشله لا يمنع عرض الصفحة.
   function renderHours() {
     var hours = state.hours;
     hoursEl.textContent = '';
@@ -146,10 +142,10 @@
       if (!state.place || state.place.slug !== slug) return;
       state.hours = hours;
       renderHours();
+      if (window.GMAppointment) window.GMAppointment.setPlace(slug, hours);
     }).catch(function () {});
   }
 
-  // إعلانات المحل (فعالية/ورشة/وظيفة/عرض): تظهر لكل الأنواع، و404 = النوع لا يدعمها فيبقى القسم مخفياً.
   function renderAds() {
     var list = state.ads || [];
     adsEl.textContent = '';
@@ -191,7 +187,6 @@
     state.ads = null;
     show(adsSectionEl, false);
     if (typeof api.getAds !== 'function') return;
-    // الإعلانات قسم إضافي: فشل تحميله لا يمنع عرض باقي الصفحة.
     api.getAds(slug).then(function (list) {
       if (!state.place || state.place.slug !== slug) return;
       state.ads = list;
@@ -231,7 +226,6 @@
     return !!place && WORKSPACE_TYPES.indexOf(place.type) !== -1;
   }
 
-  // Any place that is not a restaurant, cafe, restaurant + cafe or workspace is a store.
   function isStore(place) {
     return !!place && !isFood(place) && !isWorkspace(place);
   }
@@ -380,7 +374,6 @@
   }
 
   function itemImageSources(item) {
-    // صورة الوجبة فقط. لا نرجع لصورة المكان حتى لا تظهر صورة غير صورة الوجبة.
     return item.image ? [item.image] : [];
   }
 
@@ -507,7 +500,6 @@
     show(emptyEl, true);
   }
 
-  // منتجات المتجر وخدماته معاً: كل قسم اختياري (404 = نوع المتجر لا يدعمه)، وأي خطأ آخر يظهر كخطأ تحميل.
   function loadStoreCatalog(slug) {
     function optional(promise) {
       return promise.catch(function (err) {
@@ -529,6 +521,12 @@
       else if (parts[1]) menu.titleKey = 'places.servicesTitle';
       return menu;
     });
+  }
+
+  function recordVisit(slug) {
+    if (state.visitSlug === slug || !state.place || typeof api.recordVisit !== 'function') return;
+    state.visitSlug = slug;
+    api.recordVisit(state.place.id);
   }
 
   function load() {
@@ -553,12 +551,12 @@
         return api.getWorkspace(slug).then(function (ws) { return { kind: 'workspace', data: ws }; });
       }
       if (isFood(place) && !place.has_menu) return { kind: 'menu', data: { categories: [], items: [] } };
-      // المتجر والعيادة لهم منتجات/خدمات وليس منيو: /menu للمطاعم والكافيهات فقط ويرجع 404 لغيرها.
       if (isStore(place)) return loadStoreCatalog(slug).then(function (menu) { return { kind: 'menu', data: menu }; });
       return api.getMenu(slug).then(function (menu) { return { kind: 'menu', data: menu }; });
     }).then(function (result) {
       setLoading(false);
       renderHead();
+      recordVisit(slug);
       loadAds(slug);
       if (result && result.kind === 'workspace') {
         state.workspace = result.data;

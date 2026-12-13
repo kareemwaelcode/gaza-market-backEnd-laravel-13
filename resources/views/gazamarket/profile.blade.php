@@ -299,5 +299,5 @@
 @endsection
 
 @section('scripts')
-<script src="{{ asset('gazamarket/js/profile.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/profile.js') }}" defer></script>
 @endsection

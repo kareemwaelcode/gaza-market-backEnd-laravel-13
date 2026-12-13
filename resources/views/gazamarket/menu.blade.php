@@ -108,6 +108,11 @@
             <div class="ws__services place-hours" id="placeHoursWrap" hidden>
         <h3 class="ws__sub" data-i18n="place.hoursTitle">Working hours</h3>
         <div class="place-hours__card" id="placeHours"></div>
+        <button type="button" class="place-book-btn mt-3" id="placeAppointmentBtn" data-bs-toggle="modal" data-bs-target="#appointmentModal" hidden>
+          <svg class="places-icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#gm-i-calendar-check"/></svg>
+          <span data-i18n="appt.open">Book an appointment</span>
+        </button>
+        <p class="place-book-note" id="placeAppointmentNote" role="status" hidden></p>
       </div>
     </section>
 
@@ -277,6 +282,90 @@
   </div>
 </div>
 
+<div class="modal fade booking-modal" id="appointmentModal" tabindex="-1" aria-labelledby="appointmentModalLabel" aria-hidden="true" role="dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="booking-head">
+        <div class="booking-head__text">
+          <h5 class="booking-title" id="appointmentModalLabel" data-i18n="appt.title">Book an appointment</h5>
+          <p class="booking-sub" data-i18n="appt.sub">Send your request and the clinic will confirm it with you on WhatsApp.</p>
+        </div>
+        <button type="button" class="addition-close-btn" data-bs-dismiss="modal" aria-label="Close dialog">
+          <svg width="16" height="16" aria-hidden="true" focusable="false"><use href="#gm-i-x"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body booking-body">
+        <form class="booking-form" id="appointmentForm" novalidate>
+          <div class="booking-field">
+            <label class="booking-label" for="apptName" data-i18n="book.name">Your name</label>
+            <input class="booking-input" type="text" id="apptName" name="name" maxlength="80" autocomplete="name" data-i18n-placeholder="book.namePh" placeholder="Full name" aria-describedby="apptErrName" />
+            <span class="booking-err" id="apptErrName" role="alert"></span>
+          </div>
+
+          <div class="booking-field">
+            <label class="booking-label" for="apptPhone" data-i18n="book.whatsapp">WhatsApp number</label>
+            <div class="booking-phone" dir="ltr">
+              <button type="button" class="booking-code" id="apptCodeBtn" aria-label="Country code +970">
+                <span id="apptCodeText" aria-live="polite">+970</span>
+                <svg width="14" height="14" aria-hidden="true" focusable="false"><use href="#gm-i-arrow-left-right"/></svg>
+              </button>
+              <input type="hidden" id="apptCode" name="countryCode" value="970" />
+              <input class="booking-input" type="tel" id="apptPhone" name="whatsapp" inputmode="tel" maxlength="15" autocomplete="tel-national" placeholder="0599123456" aria-describedby="apptErrPhone" />
+            </div>
+            <span class="booking-err" id="apptErrPhone" role="alert"></span>
+          </div>
+
+          <div class="booking-row">
+            <div class="booking-field">
+              <label class="booking-label" for="apptDate" data-i18n="book.date">Date</label>
+              <input class="booking-input" type="date" id="apptDate" name="date" dir="ltr" aria-describedby="apptErrDate" />
+              <span class="booking-err" id="apptErrDate" role="alert"></span>
+            </div>
+            <div class="booking-field">
+              <label class="booking-label" for="apptTime" data-i18n="book.time">Time</label>
+              <select class="booking-input" id="apptTime" name="time" dir="ltr" disabled aria-describedby="apptTimeHint apptErrTime"></select>
+              <span class="booking-err" id="apptErrTime" role="alert"></span>
+            </div>
+          </div>
+          <p class="booking-hint" id="apptTimeHint" hidden></p>
+
+          <div class="booking-field">
+            <label class="booking-label" for="apptReason">
+              <span data-i18n="appt.reason">Reason for the visit</span>
+              <span class="booking-opt" data-i18n="book.optional">(optional)</span>
+            </label>
+            <input class="booking-input" type="text" id="apptReason" name="reason" maxlength="100" autocomplete="off" data-i18n-placeholder="appt.reasonPh" placeholder="e.g. check-up, follow-up" />
+          </div>
+
+          <div class="booking-field">
+            <label class="booking-label" for="apptNote">
+              <span data-i18n="book.details">Other details</span>
+              <span class="booking-opt" data-i18n="book.optional">(optional)</span>
+            </label>
+            <textarea class="booking-input booking-textarea" id="apptNote" name="note" rows="3" maxlength="300" data-i18n-placeholder="appt.notePh" placeholder="Anything the clinic should know"></textarea>
+          </div>
+
+          <p class="booking-form-err" id="apptFormErr" role="alert" hidden></p>
+
+          <button type="submit" class="booking-submit" id="apptSubmit">
+            <span id="apptSubmitLabel" data-i18n="appt.submit">Send appointment request</span>
+          </button>
+        </form>
+
+        <div class="booking-done" id="appointmentDone" tabindex="-1" hidden>
+          <div class="price-success-icon mx-auto mb-3">
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+          <h5 class="fw-bold mb-2" data-i18n="appt.doneTitle">Request sent</h5>
+          <p class="text-muted mb-4 fs-15" data-i18n="appt.doneDesc">Your request is pending. The clinic will confirm the appointment with you on WhatsApp.</p>
+          <button type="button" class="booking-submit" data-bs-dismiss="modal" data-i18n="book.done">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal fade booking-modal" id="wsSubModal" tabindex="-1" aria-labelledby="wsSubModalLabel" aria-hidden="true" role="dialog">
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
@@ -358,9 +447,10 @@
 
 
 @section('scripts')
-<script src="{{ asset('gazamarket/js/gm-config.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/places-api.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/booking.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/workspace.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/menu.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/gm-config.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/places-api.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/booking.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/workspace.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/appointment-booking.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/menu.js') }}" defer></script>
 @endsection

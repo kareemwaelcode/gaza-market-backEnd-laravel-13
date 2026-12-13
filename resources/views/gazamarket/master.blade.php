@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
-<script src="{{ asset('gazamarket/js/gm-core.js') }}"></script>
-<script src="{{ asset('gazamarket/js/boot.js') }}"></script>
+<script src="{{ asset('gazaMarket/js/gm-core.js') }}"></script>
+<script src="{{ asset('gazaMarket/js/boot.js') }}"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Gaza Market | @yield('title')</title>
 <meta name="description" content="اختر منطقتك في قطاع غزة وتابع أسعار المواد الغذائية والسلع الأساسية اليوم، وقارن الأسعار بين المتاجر والأسواق. منصة مجتمعية من الناس وللناس." />
@@ -28,8 +28,8 @@
 <meta name="twitter:image" content="https://gazaprice.com/assets/img/logo.gazamarket.png" />
 <link rel="icon" href="assets/img/logo.gazamarket.png" />
 <script type="application/ld+json">{"@@context":"https://schema.org","@graph":[ ... ]}</script>
-  <link href="{{ asset('gazamarket/css/vendor/bootstrap.min.css') }}" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ asset('gazamarket/css/main.css') }}" />
+  <link href="{{ asset('gazaMarket/css/vendor/bootstrap.min.css') }}" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ asset('gazaMarket/css/main.css') }}" />
   @yield('styles')
 
 </head>
@@ -1202,15 +1202,15 @@
 
 @yield('content')
 
-<script src="{{ asset('gazamarket/js/vendor/bootstrap.bundle.min.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/translations.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/i18n.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/regions-api.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/market-api.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/main.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/product-search.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/auth.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/offline.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/vendor/bootstrap.bundle.min.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/translations.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/i18n.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/regions-api.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/market-api.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/main.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/product-search.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/auth.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/offline.js') }}" defer></script>
 
 @yield('scripts')
 

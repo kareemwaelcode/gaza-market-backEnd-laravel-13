@@ -3,7 +3,7 @@
 @section('title', 'Home')
 
 @section('styles')
-<link rel="stylesheet" href="{{ asset('gazamarket/css/prices.css') }}" />
+<link rel="stylesheet" href="{{ asset('gazaMarket/css/prices.css') }}" />
 @endsection
 
 
@@ -378,6 +378,6 @@
 
 @section('scripts')
 <script>window.GM_HERO_SECTION = @json($heroSection); window.GM_HERO_TICKER = @json($heroTicker); window.GM_HERO_STATS = @json($heroStats);</script>
-<script src="{{ asset('gazamarket/js/prices-api.js') }}" defer></script>
-<script src="{{ asset('gazamarket/js/home.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/prices-api.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/home.js') }}" defer></script>
 @endsection

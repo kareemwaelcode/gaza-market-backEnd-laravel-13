@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'gm-';
-const CACHE_VERSION = 'gm-v47';
+const CACHE_VERSION = 'gm-v48';
 const SCOPE = self.registration.scope;
 
 const PRECACHE = [
@@ -21,6 +21,7 @@ const PRECACHE = [
   'js/places-api.js',
   'js/menu.js',
   'js/booking.js',
+  'js/appointment-booking.js',
   'js/workspace.js',
   'js/prices-api.js',
   'js/market-api.js',
