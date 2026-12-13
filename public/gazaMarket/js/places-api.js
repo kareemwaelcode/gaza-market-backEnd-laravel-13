@@ -639,7 +639,32 @@ if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
 const json = await memoDetail('store-amenities:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/store-amenities'));
 return normalizeServices(json);
 }
+// دوام العيادة (7 أيام + مدة الموعد). 404 يعني أن المحل ليس عيادة.
+const CLINIC_DAYS = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
+const CLINIC_TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+function normalizeClinicHours(json) {
+const data = json && json.data;
+if (!data || typeof data !== 'object' || !Array.isArray(data.days)) throw GMPlacesError('invalid_response', 'Invalid clinic hours response');
+const byKey = {};
+data.days.forEach((raw) => {
+    if (!raw || typeof raw !== 'object' || CLINIC_DAYS.indexOf(raw.key) === -1) return;
+    const open = raw.open === true && CLINIC_TIME_RE.test(raw.from) && CLINIC_TIME_RE.test(raw.to);
+    byKey[raw.key] = { key: raw.key, open: open, from: open ? raw.from : '', to: open ? raw.to : '' };
+});
+const slot = Number.isInteger(data.slot) && data.slot > 0 && data.slot <= 240 ? data.slot : 0;
+return {
+    slot: slot,
+    days: CLINIC_DAYS.map((key) => byKey[key] || { key: key, open: false, from: '', to: '' }),
+};
+}
+
+async function getClinicHours(slug) {
+const clean = safeSlug(slug);
+if (!clean) throw GMPlacesError('not_found', 'Place not found', 404);
+const json = await memoDetail('clinic-hours:' + clean, () => requestWithRetry('/places/' + encodeURIComponent(clean) + '/clinic-hours'));
+return normalizeClinicHours(json);
+}
 // إعلانات المحل (فعاليات، ورش، وظائف، عروض). 404 يعني أن نوع المحل لا يدعم الإعلانات.
 const AD_TYPES = ['activity', 'workshop', 'job', 'offer'];
 

@@ -104,6 +104,11 @@
         <h3 class="ws__sub" data-i18n="ws.servicesTitle">Available services</h3>
         <div class="ws-services" id="wsServices"></div>
       </div>
+
+            <div class="ws__services place-hours" id="placeHoursWrap" hidden>
+        <h3 class="ws__sub" data-i18n="place.hoursTitle">Working hours</h3>
+        <div class="place-hours__card" id="placeHours"></div>
+      </div>
     </section>
 
     <section class="place-ads" id="placeAdsSection" aria-labelledby="placeAdsTitle" hidden>

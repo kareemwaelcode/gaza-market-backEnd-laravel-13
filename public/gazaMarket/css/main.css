@@ -12555,6 +12555,46 @@ body.dark-mode .npw-price-currency {
   color: var(--text-muted);
 }
 
+/* ساعات دوام العيادة في صفحة المحل العامة */
+.place-hours {
+  margin-top: 1.25rem;
+}
+
+.place-hours__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 420px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--blue) 6%, var(--bg));
+}
+
+.place-hours__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.place-hours__day {
+  font-weight: 700;
+}
+
+.place-hours__row.is-closed .place-hours__time {
+  color: var(--text-muted);
+}
+
+.place-hours__slot {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
 /* إعلانات المحل في صفحة المحل العامة */
 .place-ads {
   margin-top: 1.5rem;

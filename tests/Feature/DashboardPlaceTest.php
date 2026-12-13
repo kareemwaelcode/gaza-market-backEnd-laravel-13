@@ -117,7 +117,17 @@ class DashboardPlaceTest extends TestCase
 
         $this->assertNotSame($this->placeOf($other)->id, $this->placeOf($mine)->id);
     }
+    public function test_show_returns_the_slug_used_for_the_public_page_link(): void
+    {
+        $user = $this->owner();
+        $place = $this->placeOf($user);
 
+        $this->actingAs($user)->getJson(self::URL)
+            ->assertOk()
+            ->assertJsonPath('data.slug', $place->place_slug);
+
+        $this->assertMatchesRegularExpression('/^p-[a-z0-9]{12}$/', $place->place_slug);
+    }
     // ---------- التعديل ----------
 
     public function test_patch_updates_allowed_fields(): void

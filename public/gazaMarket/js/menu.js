@@ -31,6 +31,8 @@
   var emptySubEl = document.getElementById('placeMenuEmptySub');
   var servicesWrapEl = document.getElementById('placeServicesWrap');
   var servicesEl = document.getElementById('placeServices');
+    var hoursWrapEl = document.getElementById('placeHoursWrap');
+  var hoursEl = document.getElementById('placeHours');
   var adsSectionEl = document.getElementById('placeAdsSection');
   var adsEl = document.getElementById('placeAds');
 
@@ -62,8 +64,7 @@
     parking: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>'
   };
 
-  var state = { place: null, menu: null, workspace: null, services: null, ads: null, term: '', searchTimer: 0 };
-  var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var state = { place: null, menu: null, workspace: null, services: null, hours: null, ads: null, term: '', searchTimer: 0 };  var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
   function t(key) {
     return typeof i18n !== 'undefined' && i18n.t ? i18n.t(key) : key;
@@ -114,6 +115,37 @@
       if (!state.place || state.place.slug !== slug) return;
       state.services = list;
       renderServices();
+    }).catch(function () {});
+  }
+
+    // دوام العيادة: 404 = المحل ليس عيادة فيبقى القسم مخفياً. قسم إضافي: فشله لا يمنع عرض الصفحة.
+  function renderHours() {
+    var hours = state.hours;
+    hoursEl.textContent = '';
+    hoursWrapEl.hidden = !hours;
+    if (!hours) return;
+
+    hours.days.forEach(function (day) {
+      var row = el('div', 'place-hours__row' + (day.open ? '' : ' is-closed'));
+      row.appendChild(el('span', 'place-hours__day', t('place.day.' + day.key)));
+      if (day.open) row.appendChild(el('bdi', 'place-hours__time', day.from + ' – ' + day.to));
+      else row.appendChild(el('span', 'place-hours__time', t('place.hours.closed')));
+      hoursEl.appendChild(row);
+    });
+
+    if (hours.slot) {
+      hoursEl.appendChild(el('p', 'place-hours__slot', t('place.hours.slot').replace('{n}', String(hours.slot))));
+    }
+  }
+
+  function loadHours(slug) {
+    state.hours = null;
+    hoursWrapEl.hidden = true;
+    if (!isStore(state.place) || typeof api.getClinicHours !== 'function') return;
+    api.getClinicHours(slug).then(function (hours) {
+      if (!state.place || state.place.slug !== slug) return;
+      state.hours = hours;
+      renderHours();
     }).catch(function () {});
   }
 
@@ -260,7 +292,9 @@
     show(stateEl, false);
     show(menuSection, false);
     show(adsSectionEl, false);
+      show(hoursWrapEl, false);
     state.ads = null;
+        state.hours = null;
     if (window.GMWorkspace) window.GMWorkspace.hide();
   }
 
@@ -534,6 +568,7 @@
         show(menuSection, true);
         renderMenu();
         loadServices(slug);
+                loadHours(slug);
       } else {
         renderPlaceholderForType();
       }
@@ -563,6 +598,7 @@
     if (state.place) renderHead();
     if (state.menu && (isFood(state.place) || isStore(state.place))) renderMenu();
     if (state.services) renderServices();
+        if (state.hours) renderHours();
     if (state.ads) renderAds();
     if (state.workspace && window.GMWorkspace) window.GMWorkspace.refresh();
     if (!stateEl.hidden && stateEl.dataset.titleKey) {

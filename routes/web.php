@@ -243,6 +243,11 @@ Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, Pr
             ->middleware('throttle:place-sections')
             ->name('places.store-amenities');
 
+        Route::get('api/places/{slug}/clinic-hours', [ApiPlaceStoreController::class, 'clinicHours'])
+            ->where('slug', 'p-[a-z0-9]{12}')
+            ->middleware('throttle:place-sections')
+            ->name('places.clinic-hours');
+
         Route::get('api/places/{slug}/ads', [ApiPlaceStoreController::class, 'ads'])
             ->where('slug', 'p-[a-z0-9]{12}')
             ->middleware('throttle:place-sections')

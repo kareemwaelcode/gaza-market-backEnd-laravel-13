@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\Concerns\ResolvesApprovedPlace;
 use App\Http\Controllers\Controller;
 use App\Models\DashboardAd;
 use App\Models\DashboardAmenity;
+use App\Models\DashboardAppointment;
+use App\Models\DashboardClinicHour;
 use App\Models\DashboardItemCategory;
 use App\Models\DashboardStoreProduct;
 use App\Models\DashboardStoreService;
@@ -190,6 +192,29 @@ class PlaceStoreController extends Controller
             'priceBefore' => $a->price_before === null ? null : (float) $a->price_before,
             'priceAfter' => $a->price_after === null ? null : (float) $a->price_after,
         ])->all()]);
+    }
+
+    /**
+     * دوام العيادة (7 أيام + مدة الموعد) من نفس جدول لوحة المالك، قراءة فقط وبدون كاش.
+     * غير العيادة أو المحل غير المقبول 404. الشكل نفسه الذي ترجعه لوحة المالك (days: key/open/from/to).
+     */
+    public function clinicHours(string $slug): JsonResponse
+    {
+        $place = $this->approvedPlaceWithCategory($slug);
+
+        if ($place === null || ! DashboardAppointment::supportsPlace($place)) {
+            return $this->failure('NOT_FOUND', 404);
+        }
+
+        $schedule = DashboardClinicHour::scheduleFor($place->id);
+
+        return response()->json(['data' => [
+            'slot' => $schedule['slot'],
+            'days' => array_map(
+                fn (string $key) => ['key' => $key] + $schedule['days'][$key],
+                DashboardClinicHour::DAYS
+            ),
+        ]]);
     }
 
     /** المحل المقبول فقط مع تصنيفه (يلزم لمعرفة نوع المتجر). */
