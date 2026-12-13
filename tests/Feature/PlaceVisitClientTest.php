@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class PlaceVisitClientTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_places_api_exposes_record_visit_posting_to_the_visit_endpoint(): void
     {
         $js = File::get(public_path('gazaMarket/js/places-api.js'));
@@ -14,7 +17,7 @@ class PlaceVisitClientTest extends TestCase
         $this->assertStringContainsString('async function recordVisit(', $js);
         $this->assertStringContainsString("'/visit'", $js);
         $this->assertMatchesRegularExpression('/method:\s*\'POST\'/', $js);
-        $this->assertMatchesRegularExpression('/^recordVisit,$/m', $js);
+        $this->assertMatchesRegularExpression('/^recordVisit,\r?$/m', $js);
     }
 
     public function test_menu_page_records_one_visit_after_the_place_loads(): void

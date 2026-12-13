@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class ClinicAppointmentPageTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_place_page_contains_the_appointment_modal_and_its_hidden_open_button(): void
     {
         $html = $this->get('/gazamarket/menu')->assertOk()->getContent();
@@ -44,8 +47,8 @@ class ClinicAppointmentPageTest extends TestCase
             $this->assertStringContainsString($field, $js);
         }
 
-        $this->assertMatchesRegularExpression('/^createAppointment,$/m', $js);
-        $this->assertMatchesRegularExpression('/^validateAppointment,$/m', $js);
+        $this->assertMatchesRegularExpression('/^createAppointment,\r?$/m', $js);
+        $this->assertMatchesRegularExpression('/^validateAppointment,\r?$/m', $js);
     }
 
     public function test_menu_script_hands_clinic_hours_to_the_appointment_script(): void

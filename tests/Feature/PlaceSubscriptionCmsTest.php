@@ -298,18 +298,22 @@ class PlaceSubscriptionCmsTest extends TestCase
         $place = $this->makePlace();
         $this->subscribe($place)->assertOk();
 
-        // now = 2026-11-16 10:00 UTC، فالنهاية 2027-01-16 10:00 UTC = 12:00 بتوقيت غزة (UTC+2).
+        // النهاية = الآن + مدة الاشتراك من الإعداد (لا مدة مكتوبة يدوياً). التخزين UTC والعرض بتوقيت غزة.
+        $ends = now()->addMonthsNoOverflow((int) config('subscription.period_months'));
+        $endsUtc = $ends->format('Y-m-d H:i');
+        $endsShown = $ends->copy()->timezone(config('app.display_timezone'))->format('Y-m-d H:i');
+
         $stored = PlaceSubscription::where('place_id', $place->id)->sole();
-        $this->assertSame('2027-01-16 10:00:00', $stored->getRawOriginal('subscription_ends_at'));
+        $this->assertSame($endsUtc.':00', $stored->getRawOriginal('subscription_ends_at'));
 
         $this->get(route('place.show', $place->id))
             ->assertOk()
-            ->assertSee('2027-01-16 12:00')
-            ->assertDontSee('2027-01-16 10:00');
+            ->assertSee($endsShown)
+            ->assertDontSee($endsUtc);
 
         $this->get(route('place.index'))
             ->assertOk()
-            ->assertSee('until 2027-01-16')
+            ->assertSee('until '.$ends->format('Y-m-d'))
             ->assertSee('2026-11-16 12:00');
     }
 

@@ -996,6 +996,7 @@ getServices,
 getProducts,
 getStoreServices,
 getStoreAmenities,
+getClinicHours,
 getAds,
 recordVisit,
 createAppointment,
@@ -1004,4 +1005,4 @@ submitSubscriptionRequest,
 validateSubscriptionRequest,
 subscriptionWindow,
 };
-})();
+})(); 

@@ -14,7 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** خدمات العيادة العامة (store-amenities): نفس بيانات لوحة المالك، عيادة فقط، والنشر فوري. */
+/** خدمات العيادة العامة (store-amenities): نفس بيانات لوحة المالك، والنشر فوري. المتاجر كلها مخدومة، وغير المتجر 404. */
 class PlaceClinicAmenitiesPublicApiTest extends TestCase
 {
     use RefreshDatabase;
@@ -182,15 +182,21 @@ class PlaceClinicAmenitiesPublicApiTest extends TestCase
             ->assertJsonMissingPath('data.services.vaccinations');
     }
 
-    public function test_non_clinic_places_get_404(): void
+    /**
+     * الـ endpoint عُمّم لكل أنواع المتاجر (PlaceStoreAmenitiesPublicApiTest)، فالمتجر غير العيادة يرجع 200
+     * بمفاتيح تصنيفه. غير المتجر (كافيه وغيره) يبقى 404.
+     */
+    public function test_non_clinic_stores_are_served_and_non_store_places_get_404(): void
     {
         foreach (['general', 'tailoring', null] as $variant) {
             $this->getJson($this->url($this->makePlace($variant)))
-                ->assertNotFound()
-                ->assertJsonPath('code', 'NOT_FOUND');
+                ->assertOk()
+                ->assertJsonStructure(['data' => ['plan', 'services']]);
         }
 
-        $this->getJson($this->url($this->makePlace(null, 'free', 'cafe')))->assertNotFound();
+        $this->getJson($this->url($this->makePlace(null, 'free', 'cafe')))
+            ->assertNotFound()
+            ->assertJsonPath('code', 'NOT_FOUND');
     }
 
     public function test_pending_and_rejected_clinics_get_404(): void
