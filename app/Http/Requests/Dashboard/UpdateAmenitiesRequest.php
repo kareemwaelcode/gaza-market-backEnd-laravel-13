@@ -37,9 +37,19 @@ class UpdateAmenitiesRequest extends DashboardRequest
                         return;
                     }
 
+                    // المحل يُستخرج من المستخدم المسجّل فقط، لا من الطلب.
+                    $place = $this->user()?->place;
+                    $allowed = $place === null ? [] : DashboardAmenity::allowedKeysFor($place);
+
                     foreach (array_keys($value) as $key) {
                         if (! is_string($key) || preg_match(DashboardAmenity::KEY_PATTERN, $key) !== 1) {
                             $fail('The services field contains an invalid service key.');
+
+                            return;
+                        }
+
+                        if (! in_array($key, $allowed, true)) {
+                            $fail('The services field contains a service key that is not available for this place type.');
 
                             return;
                         }

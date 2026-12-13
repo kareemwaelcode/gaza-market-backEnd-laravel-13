@@ -26,6 +26,19 @@ class DashboardAmenity extends Model
         'parking',
     ];
 
+    /**
+     * مفاتيح خدمات مساحة العمل (نفس services للنوع workspace في store-type-config.js).
+     * تُقبل عند الحفظ وتُعرض للزبون هذه المفاتيح فقط، ويتحقق اختبار من تطابقها مع ملف الإعدادات.
+     */
+    public const WORKSPACE_SERVICE_KEYS = [
+        'wifi',
+        'electricity',
+        'printing',
+        'screens',
+        'private_rooms',
+        'drinks',
+    ];
+
     public const LOCKED_ON_FREE = ['card_payment', 'payment_methods-tow', 'whatsapp_order', 'installments'];
 
     protected $table = 'dashboard_amenities';
@@ -37,6 +50,25 @@ class DashboardAmenity extends Model
         return [
             'place_id' => 'integer',
         ];
+    }
+
+    /**
+     * مفاتيح الخدمات المسموح بها لنوع المحل: الأكل، المتجر حسب تصنيفه، ومساحة العمل.
+     * أي نوع آخر يرجع قائمة فارغة. تُستخدم عند الحفظ (رفض المفتاح الغريب) وعند العرض.
+     *
+     * @return list<string>
+     */
+    public static function allowedKeysFor(Place $place): array
+    {
+        if (in_array($place->place_type, DashboardMenuItem::PLACE_TYPES, true)) {
+            return self::FOOD_SERVICE_KEYS;
+        }
+
+        if (in_array($place->place_type, DashboardWorkspacePricing::PLACE_TYPES, true)) {
+            return self::WORKSPACE_SERVICE_KEYS;
+        }
+
+        return self::storeKeysFor($place);
     }
 
     /**

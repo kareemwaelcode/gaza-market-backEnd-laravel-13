@@ -103,11 +103,19 @@ class AmenityTest extends TestCase
 
     public function test_every_place_type_has_access(): void
     {
-        foreach (['workspace', 'cafe', 'restaurant', 'restaurant-cafe', 'store'] as $type) {
+        $keyByType = [
+            'workspace' => 'wifi',
+            'cafe' => 'ac',
+            'restaurant' => 'parking',
+            'restaurant-cafe' => 'ac',
+            'store' => 'warranty',
+        ];
+
+        foreach ($keyByType as $type => $key) {
             $user = $this->owner($type);
 
             $this->actingAs($user)->getJson(self::URL)->assertOk();
-            $this->actingAs($user)->putJson(self::URL, $this->body(['wifi' => ['enabled' => true]]))->assertOk();
+            $this->actingAs($user)->putJson(self::URL, $this->body([$key => ['enabled' => true]]))->assertOk();
         }
 
         $this->assertSame(5, DashboardAmenity::count());
@@ -187,12 +195,12 @@ class AmenityTest extends TestCase
         $this->actingAs($user)->putJson(self::URL, $this->body([
             'wifi' => ['enabled' => true, 'details' => '  سريع  '],
             'drinks' => ['enabled' => true, 'details' => '   '],
-            'parking' => ['enabled' => true, 'details' => null],
+            'printing' => ['enabled' => true, 'details' => null],
         ]))->assertOk();
 
         $this->assertDatabaseHas('dashboard_amenities', ['service_key' => 'wifi', 'details' => 'سريع']);
         $this->assertDatabaseHas('dashboard_amenities', ['service_key' => 'drinks', 'details' => null]);
-        $this->assertDatabaseHas('dashboard_amenities', ['service_key' => 'parking', 'details' => null]);
+        $this->assertDatabaseHas('dashboard_amenities', ['service_key' => 'printing', 'details' => null]);
     }
 
     public function test_details_longer_than_120_are_rejected(): void
@@ -232,20 +240,66 @@ class AmenityTest extends TestCase
             ->putJson(self::URL, $this->body([
                 'payment_methods-tow' => ['enabled' => true],
                 'family_section' => ['enabled' => true],
-                str_repeat('a', 32) => ['enabled' => true],
+                'outdoor_seating' => ['enabled' => true],
             ]))
             ->assertOk();
 
         $this->assertSame(3, DashboardAmenity::count());
     }
 
-    public function test_keys_may_contain_digits_after_the_first_letter(): void
+    public function test_key_pattern_allows_digits_after_the_first_letter(): void
     {
+        $this->assertSame(1, preg_match(DashboardAmenity::KEY_PATTERN, 'emergency_24h'));
+        $this->assertSame(0, preg_match(DashboardAmenity::KEY_PATTERN, '24h_emergency'));
+
+        // المفتاح بنمط صحيح لكنه ليس من مفاتيح هذا النوع: يُرفض.
         $this->actingAs($this->owner('restaurant', 'paid'))
             ->putJson(self::URL, $this->body(['emergency_24h' => ['enabled' => true]]))
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'VALIDATION');
+
+        $this->assertSame(0, DashboardAmenity::count());
+    }
+
+    public function test_keys_outside_the_place_type_list_are_rejected(): void
+    {
+        $cases = [
+            ['restaurant', 'wifi'],
+            ['cafe', 'drinks'],
+            ['restaurant-cafe', 'printing'],
+            ['workspace', 'parking'],
+            ['workspace', 'ac'],
+            ['store', 'delivery'],
+        ];
+
+        foreach ($cases as [$type, $key]) {
+            $this->actingAs($this->owner($type, 'paid'))
+                ->putJson(self::URL, $this->body([$key => ['enabled' => true]]))
+                ->assertStatus(422)
+                ->assertJsonPath('code', 'VALIDATION');
+
+            // حتى المفتاح المعطّل الغريب يُرفض، فلا يبقى طلب غامض.
+            $this->actingAs($this->owner($type, 'paid'))
+                ->putJson(self::URL, $this->body([$key => ['enabled' => false]]))
+                ->assertStatus(422);
+        }
+
+        $this->assertSame(0, DashboardAmenity::count());
+    }
+
+    public function test_workspace_accepts_exactly_its_own_keys(): void
+    {
+        $services = [];
+
+        foreach (DashboardAmenity::WORKSPACE_SERVICE_KEYS as $key) {
+            $services[$key] = ['enabled' => true];
+        }
+
+        $this->actingAs($this->owner('workspace'))
+            ->putJson(self::URL, $this->body($services))
             ->assertOk();
 
-        $this->assertDatabaseHas('dashboard_amenities', ['service_key' => 'emergency_24h']);
+        $this->assertSame(count(DashboardAmenity::WORKSPACE_SERVICE_KEYS), DashboardAmenity::count());
     }
 
     public function test_services_count_is_capped_at_thirty(): void
@@ -265,8 +319,9 @@ class AmenityTest extends TestCase
         $this->actingAs($user)->putJson(self::URL, $this->body($make(31)))->assertStatus(422);
         $this->assertSame(0, DashboardAmenity::count());
 
-        $this->actingAs($user)->putJson(self::URL, $this->body($make(30)))->assertOk();
-        $this->assertSame(30, DashboardAmenity::count());
+        // 30 مفتاحاً غريباً: ضمن السقف لكنها خارج قائمة النوع، فلا يُحفظ شيء.
+        $this->actingAs($user)->putJson(self::URL, $this->body($make(30)))->assertStatus(422);
+        $this->assertSame(0, DashboardAmenity::count());
     }
 
     public function test_malformed_bodies_are_rejected(): void
@@ -285,25 +340,32 @@ class AmenityTest extends TestCase
 
     public function test_free_plan_cannot_enable_locked_services(): void
     {
-        $user = $this->owner('store', 'free');
+        $user = $this->owner('restaurant', 'free');
 
-        $this->actingAs($user)->putJson(self::URL, $this->body(['delivery' => ['enabled' => true]]))->assertOk();
+        $this->actingAs($user)->putJson(self::URL, $this->body(['ac' => ['enabled' => true]]))->assertOk();
 
         $response = $this->actingAs($user)->putJson(self::URL, $this->body([
-            'wifi' => ['enabled' => true],
-            'card_payment' => ['enabled' => true],
+            'parking' => ['enabled' => true],
             'payment_methods-tow' => ['enabled' => true],
-            'whatsapp_order' => ['enabled' => true],
-            'installments' => ['enabled' => true],
         ]))->assertStatus(403)->assertJsonPath('code', 'FEATURE_LOCKED');
 
-        $this->assertEqualsCanonicalizing(
-            ['card_payment', 'payment_methods-tow', 'whatsapp_order', 'installments'],
-            $response->json('services')
-        );
+        $this->assertSame(['payment_methods-tow'], $response->json('services'));
 
         $this->assertSame(1, DashboardAmenity::count());
-        $this->assertDatabaseHas('dashboard_amenities', ['service_key' => 'delivery']);
+        $this->assertDatabaseHas('dashboard_amenities', ['service_key' => 'ac']);
+    }
+
+    public function test_free_store_cannot_enable_card_payment(): void
+    {
+        $user = $this->owner('store', 'free');
+
+        $response = $this->actingAs($user)->putJson(self::URL, $this->body([
+            'warranty' => ['enabled' => true],
+            'card_payment' => ['enabled' => true],
+        ]))->assertStatus(403)->assertJsonPath('code', 'FEATURE_LOCKED');
+
+        $this->assertSame(['card_payment'], $response->json('services'));
+        $this->assertSame(0, DashboardAmenity::count());
     }
 
     public function test_free_plan_can_send_locked_services_when_disabled(): void
@@ -311,8 +373,7 @@ class AmenityTest extends TestCase
         $this->actingAs($this->owner('store', 'free'))
             ->putJson(self::URL, $this->body([
                 'card_payment' => ['enabled' => false],
-                'installments' => ['enabled' => false],
-                'delivery' => ['enabled' => true],
+                'warranty' => ['enabled' => true],
             ]))
             ->assertOk();
 
@@ -322,14 +383,14 @@ class AmenityTest extends TestCase
     public function test_paid_plan_can_enable_locked_services(): void
     {
         $this->actingAs($this->owner('store', 'paid'))
-            ->putJson(self::URL, $this->body([
-                'card_payment' => ['enabled' => true],
-                'whatsapp_order' => ['enabled' => true],
-                'installments' => ['enabled' => true],
-            ]))
+            ->putJson(self::URL, $this->body(['card_payment' => ['enabled' => true]]))
             ->assertOk();
 
-        $this->assertSame(3, DashboardAmenity::count());
+        $this->actingAs($this->owner('restaurant', 'paid'))
+            ->putJson(self::URL, $this->body(['payment_methods-tow' => ['enabled' => true]]))
+            ->assertOk();
+
+        $this->assertSame(2, DashboardAmenity::count());
     }
 
     public function test_owners_cannot_see_or_change_each_others_services(): void
@@ -454,9 +515,41 @@ class AmenityTest extends TestCase
         $owner = $this->owner('restaurant');
         $slug = $this->approve($owner);
 
-        $this->enable($owner, ['ac' => null, 'wifi' => null]);
+        $this->enable($owner, ['ac' => null]);
+
+        // صف قديم محفوظ قبل قائمة المفاتيح المسموحة: يبقى مخفياً عن الزبون.
+        $stale = new DashboardAmenity(['service_key' => 'wifi']);
+        $stale->place_id = $this->placeOf($owner)->id;
+        $stale->save();
 
         $this->assertSame(['ac'], array_keys($this->publicServices($slug)->assertOk()->json('data.services')));
+    }
+
+    public function test_workspace_public_page_only_exposes_known_workspace_keys(): void
+    {
+        $owner = $this->owner('workspace');
+        $slug = $this->approve($owner);
+
+        $this->enable($owner, ['wifi' => 'سريع', 'drinks' => null]);
+
+        $stale = new DashboardAmenity(['service_key' => 'legacy_key', 'details' => 'غير معروف']);
+        $stale->place_id = $this->placeOf($owner)->id;
+        $stale->save();
+
+        $response = $this->getJson("/api/places/{$slug}/workspace")->assertOk();
+
+        $this->assertSame(['wifi', 'drinks'], array_keys($response->json('data.services')));
+        $this->assertSame('سريع', $response->json('data.services.wifi.details'));
+    }
+
+    public function test_workspace_service_keys_match_the_dashboard_config(): void
+    {
+        $config = file_get_contents(dirname(__DIR__, 3).'/public/gazaMarket/js/store-type-config.js');
+
+        $this->assertSame(1, preg_match("/id:\\s*'workspace',.*?services:\\s*\\[(.*?)\\]/s", $config, $block));
+        preg_match_all("/id:\\s*'([a-z_-]+)'/", $block[1], $ids);
+
+        $this->assertEqualsCanonicalizing(DashboardAmenity::WORKSPACE_SERVICE_KEYS, $ids[1]);
     }
 
     public function test_public_services_404_for_pending_place_and_other_types(): void

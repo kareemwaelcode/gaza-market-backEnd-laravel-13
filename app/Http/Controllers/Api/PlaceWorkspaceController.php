@@ -27,6 +27,7 @@ class PlaceWorkspaceController extends Controller
         $services = [];
 
         $amenities = DashboardAmenity::where('place_id', $place->id)
+            ->whereIn('service_key', DashboardAmenity::WORKSPACE_SERVICE_KEYS)
             ->orderBy('id')
             ->limit(DashboardAmenity::MAX_PER_PLACE)
             ->get(['service_key', 'details']);
