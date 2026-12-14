@@ -503,6 +503,16 @@ class OtpAuthTest extends TestCase
         $this->app->detectEnvironment(fn () => 'testing');
     }
 
+    public function test_fixed_code_is_ignored_when_a_real_whatsapp_driver_is_configured(): void
+    {
+        config(['otp.fixed_code' => '123456', 'otp.resend_cooldown' => 0, 'whatsapp.driver' => 'wuapi']);
+        $this->makeUser();
+
+        app(OtpService::class)->request(self::PHONE, 'login', true);
+
+        $this->assertNotSame('123456', $this->sender->lastCode());
+    }
+
     public function test_dashboard_login_for_an_owner_with_an_approved_place_activates_it(): void
     {
         $owner = $this->makeUser(['user_role' => 'store_owner']);

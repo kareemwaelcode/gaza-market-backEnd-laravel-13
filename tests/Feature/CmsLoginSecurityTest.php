@@ -103,4 +103,18 @@ class CmsLoginSecurityTest extends TestCase
 
         $this->assertGuest('admins');
     }
+
+    public function test_failed_logins_for_one_email_are_limited_even_from_different_ips(): void
+    {
+        $this->makeAdmin();
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.1.'.intdiv($i, 250).'.'.(($i % 250) + 1)])
+                ->postJson('/cms/admins/login', ['email' => 'login@test.local', 'password' => 'wrong-'.$i]);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.9.9.9'])
+            ->postJson('/cms/admins/login', ['email' => 'login@test.local', 'password' => 'correct-password'])
+            ->assertStatus(429);
+    }
 }

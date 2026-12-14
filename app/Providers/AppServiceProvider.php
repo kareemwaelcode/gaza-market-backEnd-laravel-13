@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use App\Support\RetryFilesystem;
 use InvalidArgumentException;
+use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -52,6 +53,10 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrap();
 
         CacheInvalidation::register();
+
+        // توكنات الأدمن (Passport) كانت بصلاحية افتراضية سنة كاملة؛ بنقصّرها لأسبوع.
+        Passport::tokensExpireIn(now()->addDays(7));
+        Passport::personalAccessTokensExpireIn(now()->addDays(7));
 
         Gate::before(fn ($user) => $user instanceof Admin && $user->hasRole('super-admin') ? true : null);
 
@@ -268,6 +273,13 @@ class AppServiceProvider extends ServiceProvider
                 ->by('admin-login:account:' . $request->ip() . ':' . hash(
                     'sha256',
                     strtolower((string) $request->input('email'))
+                )),
+
+            // حد على الحساب لحاله (بدون IP): بيوقف تخمين الباسورد الموزع على عدة IPs.
+            Limit::perMinutes(15, 20)
+                ->by('admin-login:email:' . hash(
+                    'sha256',
+                    strtolower(trim((string) $request->input('email')))
                 )),
         ]);
 
