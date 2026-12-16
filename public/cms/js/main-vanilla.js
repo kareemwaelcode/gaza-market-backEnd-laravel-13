@@ -1315,10 +1315,20 @@ function initSidebarToggle() {
     if (e.key === 'Escape' && hasClass(body, 'sidebar-open')) closeMobile();
   });
 
-  // Tapping a nav link on mobile should close the drawer.
+  // Tapping a real nav link on mobile closes the drawer. Group headers
+  // (`a.js-arrow`, href="#") only expand/collapse their sub-list, so the
+  // drawer must stay open for them; otherwise the user has to reopen the
+  // menu just to reach a page inside the group.
   $$('.menu-sidebar .navbar__list a, .menu-sidebar .navbar__sub-list a').forEach((link) => {
     on(link, 'click', () => {
-      if (isMobile()) closeMobile();
+      if (!isMobile()) return;
+      const href = (link.getAttribute('href') || '').trim();
+      const isToggleOnly = hasClass(link, 'js-arrow')
+        || href === ''
+        || href.charAt(0) === '#'
+        || href.toLowerCase().indexOf('javascript:') === 0;
+      if (isToggleOnly) return;
+      closeMobile();
     });
   });
 
@@ -1440,27 +1450,67 @@ function initHamburgerMenu() {
   });
 }
 
-// Add visual scroll affordance to overflowing `.table-responsive` containers.
+// Scroll affordance for `.table-responsive` containers on phones:
+//   .has-scroll  -> the table is wider than its container
+//   .scrolled    -> scrolled away from the start (left fade)
+//   .scroll-end  -> reached the far end (right fade removed)
+// plus a one-time "swipe" hint above tables that overflow.
 function initResponsiveTableShadows() {
   const containers = $$('.table-responsive');
   if (!containers.length) return;
 
+  const HINT_TEXT = '← اسحب الجدول لعرض باقي الأعمدة →';
+
   containers.forEach((container) => {
+    let hint = null;
+
+    // scrollLeft is negative in RTL on modern browsers, so normalise to a distance from the start.
+    const fromStart = () => Math.abs(container.scrollLeft);
+
+    const removeHint = () => {
+      if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+      hint = null;
+    };
+
     const update = () => {
-      const table = find(container, 'table');
-      if (table && table.scrollWidth > container.clientWidth) {
-        addClass(container, 'has-scroll');
-      } else {
-        removeClass(container, 'has-scroll');
+      const overflow = container.scrollWidth - container.clientWidth > 2;
+      container.classList.toggle('has-scroll', overflow);
+      if (!overflow) {
+        removeClass(container, 'scrolled');
+        removeClass(container, 'scroll-end');
+        removeHint();
+        return;
+      }
+      const max = container.scrollWidth - container.clientWidth;
+      container.classList.toggle('scrolled', fromStart() > 4);
+      container.classList.toggle('scroll-end', fromStart() >= max - 4);
+
+      if (!hint && !container.dataset.hintDismissed) {
+        hint = document.createElement('div');
+        hint.className = 'table-scroll-hint';
+        hint.setAttribute('aria-hidden', 'true');
+        hint.textContent = HINT_TEXT;
+        container.parentNode.insertBefore(hint, container);
       }
     };
 
-    on(container, 'scroll', function () {
-      if (this.scrollLeft > 0) addClass(this, 'scrolled');
-      else removeClass(this, 'scrolled');
-    });
+    on(container, 'scroll', () => {
+      if (fromStart() > 4 && !container.dataset.hintDismissed) {
+        container.dataset.hintDismissed = '1';
+        removeHint();
+      }
+      update();
+    }, { passive: true });
 
     update();
     on(window, 'resize', update);
+    on(window, 'load', update);
+    // Re-check when the table's content size changes (images, fonts, late rendering).
+    if (typeof ResizeObserver !== 'undefined') {
+      const table = find(container, 'table');
+      const ro = new ResizeObserver(update);
+      ro.observe(container);
+      if (table) ro.observe(table);
+    }
   });
 }

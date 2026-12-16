@@ -8406,3 +8406,313 @@ body.app .demo-label {
   letter-spacing: 0.06em;
   margin-bottom: 6px;
 }
+
+/* ============================================================================
+   Admin CMS — mobile polish (phones first)
+   يطبق على كل صفحات لوحة الأدمن: البطاقات، النماذج، الجداول، الأزرار،
+   الترقيم، نوافذ SweetAlert، وصفحات الـ show. لا يغيّر شكل الديسكتوب.
+   ============================================================================ */
+
+/* Tables: سكرول أفقي سلس + شريط تمرير ظاهر على الأندرويد.
+   الكلاسات has-scroll / scrolled / scroll-end بتضيفها initResponsiveTableShadows() بـ main-vanilla.js */
+body.app .table-responsive {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain; /* السحب الأفقي ما يعمل "رجوع" بالمتصفح */
+  scrollbar-width: thin;
+}
+body.app .table-responsive::-webkit-scrollbar {
+  height: 6px;
+}
+body.app .table-responsive::-webkit-scrollbar-track {
+  background: transparent;
+}
+body.app .table-responsive::-webkit-scrollbar-thumb {
+  background: rgba(120, 130, 150, 0.45);
+  border-radius: 3px;
+}
+body.app .table-scroll-hint {
+  display: none;
+}
+
+/* عمود الـ checkbox بجدول الصلاحيات */
+body.app .cms-col-status {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* ---------- Tablet + phone (< 992px) ---------------------------------- */
+@media (max-width: 991.98px) {
+  /* ما في شي يوسّع الصفحة أكتر من عرض الشاشة */
+  body.app .main-content,
+  body.app .main-content .container-fluid {
+    min-width: 0;
+    max-width: 100%;
+  }
+  body.app .main-content img,
+  body.app .main-content canvas,
+  body.app .main-content video {
+    max-width: 100%;
+  }
+  body.app .main-content h1,
+  body.app .main-content h2,
+  body.app .main-content h4,
+  body.app .card-body p {
+    overflow-wrap: anywhere;
+  }
+
+  /* Cards */
+  body.app .card {
+    margin-bottom: 14px;
+  }
+  body.app .card-header,
+  body.app .card > .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 12px 14px;
+  }
+  body.app .card-body {
+    padding: 14px;
+  }
+  body.app .card-footer {
+    padding: 12px 14px;
+  }
+
+  /* أزرار آخر البطاقة (create / edit / show): بصفوف، حجم مريح للمس */
+  body.app .card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  body.app .card-footer > .btn,
+  body.app .card-footer > a.btn,
+  body.app .card-footer > button {
+    flex: 1 1 calc(50% - 8px);
+    min-height: 40px;
+    margin: 0;
+  }
+
+  /* النماذج: عمود واحد، حقول مريحة */
+  body.app form .row > [class*="col-"] {
+    margin-bottom: 12px;
+  }
+  body.app form .row > [class*="col-"]:last-child {
+    margin-bottom: 0;
+  }
+  body.app .help-block {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  /* فورمات الفلترة فوق الجداول: كل فلتر بصف، الأزرار بصف واحد بعرض كامل */
+  body.app form.row.g-2 > [class*="col-"] {
+    width: 100%;
+    margin-bottom: 0;
+  }
+  body.app form.row.g-2 > [class*="col-"] > .btn {
+    flex: 1 1 calc(50% - 8px);
+    min-height: 40px;
+  }
+  body.app form.row.g-2 > [class*="col-"]:last-child {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Tables */
+  body.app .table-data3 thead th {
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+  body.app .table-data3 tbody td {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  body.app .table-data3 td .btn-group {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  body.app .table-data3 td .btn-group .btn,
+  body.app .table-data3 td .btn-sm {
+    min-height: 34px;
+  }
+
+  /* الجدول بياخد عرض محتواه (أو أكتر من الشاشة) والسكرول الأفقي بيتولى الباقي،
+     بدل ما الأعمدة تنضغط والنص يتكسر حرف حرف. جدول التفاصيل (show) مستثنى. */
+  body.app .table-responsive > .table:not(.cms-detail-table) {
+    width: max-content;
+    min-width: 100%;
+    margin-bottom: 0;
+  }
+  body.app .table-responsive > .table:not(.cms-detail-table) th {
+    white-space: nowrap;
+  }
+  body.app .table-responsive > .table:not(.cms-detail-table) td {
+    min-width: 72px;
+    max-width: 260px;
+    overflow-wrap: anywhere;
+  }
+
+  /* تلاشي على أطراف الجدول بيبين إنه في بيانات أكتر يمين/يسار */
+  body.app .table-responsive.has-scroll {
+    --fade-l: 0px;
+    --fade-r: 32px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+  }
+  body.app .table-responsive.has-scroll.scrolled {
+    --fade-l: 32px;
+  }
+  body.app .table-responsive.has-scroll.scroll-end {
+    --fade-r: 0px;
+  }
+
+  /* تلميح "اسحب الجدول" بيظهر مرة وحدة ويختفي أول ما تسحب */
+  body.app .table-scroll-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--m-text-muted, #6b7280);
+    background: var(--m-surface-2, #f3f4f6);
+    border-radius: 8px;
+  }
+
+  /* Pagination: ما بتطلع برا الشاشة */
+  body.app .pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  body.app nav[role="navigation"] {
+    max-width: 100%;
+  }
+
+  /* Dropdowns الهيدر (الحساب): ما بتتجاوز عرض الشاشة */
+  body.app .account-dropdown,
+  body.app .js-dropdown {
+    max-width: calc(100vw - 24px);
+  }
+
+  /* صفحات الـ show: جدول التفاصيل */
+  body.app .cms-detail-table {
+    margin-bottom: 0;
+  }
+  body.app .cms-detail-table th {
+    width: 38%;
+    white-space: normal;
+    vertical-align: top;
+    font-weight: 600;
+  }
+  body.app .cms-detail-table td {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  body.app .card-body .mb-3[style*="max-width"] {
+    max-width: 100% !important;
+  }
+  body.app .card-body .row > [class*="col-lg-"] + [class*="col-lg-"] {
+    margin-top: 12px;
+  }
+
+  /* نوافذ التأكيد (SweetAlert2) */
+  .swal2-container {
+    padding: 12px;
+  }
+  .swal2-popup {
+    width: min(92vw, 32em) !important;
+    padding: 1.1em 1em 1em;
+  }
+  .swal2-title {
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+  }
+  .swal2-html-container {
+    font-size: 0.95rem;
+  }
+  .swal2-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .swal2-actions .swal2-styled {
+    flex: 1 1 40%;
+    margin: 0;
+  }
+}
+
+/* ---------- Phones (< 576px) ------------------------------------------ */
+@media (max-width: 575.98px) {
+  /* أرقام الداشبورد: كرتين بالصف بدل كرت بكل صف */
+  body.app .row.row-tight > .col-sm-6.col-lg {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+
+  /* حجم خط 16px بالحقول: بدونه آيفون بيعمل zoom تلقائي لما تضغط على الحقل */
+  body.app .form-control,
+  body.app input.form-control,
+  body.app select.form-control,
+  body.app .form-select,
+  body.app textarea.form-control,
+  body.app.auth-page .login-form .au-input {
+    font-size: 16px;
+  }
+  body.app .form-control,
+  body.app input.form-control,
+  body.app select.form-control,
+  body.app .form-select {
+    height: 44px;
+  }
+
+  /* أزرار الإجراءات: كل زر بصف كامل لو كتير، بدل ما يصيروا صغار */
+  body.app .card-footer > .btn,
+  body.app .card-footer > a.btn,
+  body.app .card-footer > button {
+    flex: 1 1 100%;
+  }
+  body.app .card-footer.cms-actions > .btn,
+  body.app .card-footer.cms-actions > a.btn,
+  body.app .card-footer.cms-actions > button {
+    flex: 1 1 calc(50% - 8px);
+  }
+
+  body.app .page-header__actions .m-btn,
+  body.app .page-header__actions .date-chip {
+    min-height: 36px;
+  }
+
+  /* جداول: خط أصغر ومسافات أضيق عشان يبين أكتر من عمود */
+  body.app .table-data3 thead th {
+    font-size: 9.5px;
+    padding: 9px 10px;
+  }
+  body.app .table-data3 tbody td {
+    padding: 9px 10px;
+    font-size: 12.5px;
+  }
+
+  /* شاشة تسجيل الدخول */
+  body.app.auth-page .login-content {
+    width: 100%;
+    max-width: 100%;
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+/* أجهزة اللمس: أهداف ضغط أكبر بدون ما نغيّر الديسكتوب */
+@media (pointer: coarse) {
+  body.app .btn-sm {
+    min-height: 36px;
+  }
+  body.app .au-checkmark {
+    min-width: 22px;
+    min-height: 22px;
+  }
+}

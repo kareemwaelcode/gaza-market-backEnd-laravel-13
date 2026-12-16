@@ -15,7 +15,7 @@
     $status = $product->product_status;
 @endphp
 <div class="card" style="margin-top: 16px;">
-<div class="card-header">
+<div class="card-header cms-card-head">
 <strong>Product #{{ $product->id }}</strong>
 <span class="badge {{ $badge[$status] ?? 'bg-secondary' }}">{{ ucfirst($status) }}</span>
 </div>
@@ -40,7 +40,8 @@
 </div>
 
 <div class="col-lg-4">
-    <table class="table table-sm">
+    <div class="table-responsive">
+    <table class="table table-sm cms-detail-table">
         <tr><th>Name (AR)</th><td>{{ $product->product_name_ar ?: '-' }}</td></tr>
         <tr><th>Name (EN)</th><td>{{ $product->product_name_en ?: '-' }}</td></tr>
         <tr><th>Category</th><td>{{ $product->category?->category_name_ar }} / {{ $product->category?->category_name_en }}</td></tr>
@@ -54,10 +55,11 @@
         <tr><th>Created</th><td>{{ $product->created_at?->timezone(config('app.display_timezone'))->format('Y-m-d H:i') }}</td></tr>
         <tr><th>Updated</th><td>{{ $product->updated_at?->timezone(config('app.display_timezone'))->format('Y-m-d H:i') }}</td></tr>
     </table>
+    </div>
 </div>
 </div>
 </div>
-<div class="card-footer">
+<div class="card-footer cms-actions">
 @if ($status === 'pending')
 <button type="button" onclick="approveProduct({{ $product->id }})" class="btn btn-success btn-sm">Approve</button>
 @endif

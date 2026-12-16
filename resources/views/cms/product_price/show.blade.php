@@ -20,7 +20,7 @@
     $product = $price->product;
 @endphp
 <div class="card" style="margin-top: 16px;">
-<div class="card-header">
+<div class="card-header cms-card-head">
 <strong>Price #{{ $price->id }}</strong>
 <span class="badge {{ $badge[$status] ?? 'bg-secondary' }}">{{ $statusLabel }}</span>
 </div>
@@ -74,7 +74,8 @@
 </div>
 
 <div class="col-lg-4">
-    <table class="table table-sm">
+    <div class="table-responsive">
+    <table class="table table-sm cms-detail-table">
         <tr><th>Product</th><td>{{ $product?->product_name_ar ?: '-' }} / {{ $product?->product_name_en ?: '-' }}</td></tr>
         <tr><th>Category</th><td>{{ $product?->category?->category_name_ar }} / {{ $product?->category?->category_name_en }}</td></tr>
         <tr><th>Quantity</th><td>{{ $product?->product_quantity }} {{ $product?->unit?->unit_name_ar }}</td></tr>
@@ -89,10 +90,11 @@
         <tr><th>Created</th><td>{{ $price->created_at?->timezone(config('app.display_timezone'))->format('Y-m-d H:i') }}</td></tr>
         <tr><th>Updated</th><td>{{ $price->updated_at?->timezone(config('app.display_timezone'))->format('Y-m-d H:i') }}</td></tr>
     </table>
+    </div>
 </div>
 </div>
 </div>
-<div class="card-footer">
+<div class="card-footer cms-actions">
 @if ($canShow)
 <button type="button" onclick="showPrice({{ $price->id }})" class="btn btn-success btn-sm">Show</button>
 @endif

@@ -28,7 +28,7 @@
         <th>ID</th>
         <th>Guard Name</th>
         <th>Permission</th>
-        <th style="width: 120px;">Status</th>
+        <th class="cms-col-status">Status</th>
     </tr>
 </thead>
 <tbody>

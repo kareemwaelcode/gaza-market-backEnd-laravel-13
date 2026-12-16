@@ -38,7 +38,7 @@
     $tz = config('app.display_timezone');
 @endphp
 <div class="card" style="margin-top: 16px;">
-<div class="card-header">
+<div class="card-header cms-card-head">
 <strong>Place #{{ $place->id }}</strong>
 <span class="badge {{ $badge[$status] ?? 'bg-secondary' }}">{{ ucfirst($status) }}</span>
 </div>
@@ -58,7 +58,8 @@
     </div>
 </div>
 <div class="col-lg-6">
-    <table class="table table-sm">
+    <div class="table-responsive">
+    <table class="table table-sm cms-detail-table">
         <tr><th>Type</th><td>{{ $place->place_type }}</td></tr>
         <tr><th>Category</th><td>@if ($place->storeCategory){{ $place->storeCategory->store_category_name_ar }} / {{ $place->storeCategory->store_category_name_en }}@else - @endif</td></tr>
         <tr><th>Area</th><td>{{ $place->area?->region?->region_name_ar }} - {{ $place->area?->area_name_ar }}</td></tr>
@@ -80,10 +81,11 @@
         <tr><th>Approved</th><td>{{ $place->place_approved_at?->timezone($tz)->format('Y-m-d H:i') ?? '-' }}</td></tr>
         <tr><th>Activated</th><td>{{ $place->place_activated_at?->timezone($tz)->format('Y-m-d H:i') ?? '-' }}</td></tr>
     </table>
+    </div>
 </div>
 </div>
 </div>
-<div class="card-footer">
+<div class="card-footer cms-actions">
 @if ($canApprove)
 <button type="button" onclick="approvePlace({{ $place->id }})" class="btn btn-success btn-sm">Approve</button>
 @endif

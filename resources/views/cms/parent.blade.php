@@ -413,7 +413,7 @@
 <script src="{{asset('cms/js/bootstrap5-init.js')}}"></script>
 <script src="{{asset('cms/js/main-vanilla.js')}}"></script>
 <script src="{{asset('cms/js/modern-plugins.js')}}"></script>
-//new links
+{{-- new links --}}
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25"></script>
 <script src="https://cdn.jsdelivr.net/npm/axios@1.7.9/dist/axios.min.js"></script>
 <script src="{{ asset('cms/js/crud.js') }}"></script>
