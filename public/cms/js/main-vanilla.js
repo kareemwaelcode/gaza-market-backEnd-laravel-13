@@ -684,26 +684,20 @@ withCanvas('pipeline-funnel', (ctx) => {
 // ---------------------------------------------------------------------------
 
 withCanvas('traffic-trend', (ctx) => {
-  const c = ctx.getContext('2d');
-  const fillA = c.createLinearGradient(0, 0, 0, 280);
-  fillA.addColorStop(0, 'rgba(66, 114, 215, 0.20)');
-  fillA.addColorStop(1, 'rgba(66, 114, 215, 0)');
-  const fillB = c.createLinearGradient(0, 0, 0, 280);
-  fillB.addColorStop(0, 'rgba(17, 153, 142, 0.16)');
-  fillB.addColorStop(1, 'rgba(17, 153, 142, 0)');
+  // Real data from CmsDashboardController (window.CMS_TREND): 28 days, 4 series.
+  const trend = window.CMS_TREND;
+  if (!trend || !trend.series) return;
 
-  const labels = Array.from({ length: 28 }, (_, i) => `Day ${i + 1}`);
-  const visitors = [2400, 2520, 2380, 2680, 2740, 2580, 2820, 2980, 2860, 3140, 3260, 3120, 3380, 3520, 3380, 3640, 3780, 3620, 3880, 4040, 3860, 4180, 4320, 4180, 4480, 4620, 4480, 4760];
-  const sessions = [3800, 3920, 3680, 4180, 4320, 4080, 4480, 4720, 4560, 4940, 5080, 4860, 5240, 5460, 5240, 5620, 5840, 5560, 5980, 6240, 5940, 6420, 6620, 6360, 6840, 7060, 6800, 7240];
+  const colors = { users: '#4272d7', prices: '#11998e', listings: '#f97316', visits: '#8b5cf6' };
 
   new Chart(ctx, {
     type: 'line',
     data: {
-      labels,
-      datasets: [
-        { label: 'Visitors', data: visitors, borderColor: '#4272d7', backgroundColor: fillA, borderWidth: 2, fill: true, tension: 0.35, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#4272d7', pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2 },
-        { label: 'Sessions', data: sessions, borderColor: '#11998e', backgroundColor: fillB, borderWidth: 2, fill: true, tension: 0.35, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#11998e', pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2 },
-      ],
+      labels: trend.labels,
+      datasets: trend.series.map((s) => {
+        const color = colors[s.key] || '#64748b';
+        return { label: s.label, data: s.data, borderColor: color, backgroundColor: color, borderWidth: 2, fill: false, tension: 0.35, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: color, pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2 };
+      }),
     },
     options: {
       maintainAspectRatio: false,
@@ -718,8 +712,8 @@ withCanvas('traffic-trend', (ctx) => {
       scales: {
         x: { grid: { display: false }, border: { display: false },
           ticks: { font: { family: INTER, size: 11 }, color: '#94a3b8', maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
-        y: { grid: { color: '#eef0f3', drawBorder: false }, border: { display: false },
-          ticks: { font: { family: INTER, size: 11 }, color: '#94a3b8', maxTicksLimit: 5,
+        y: { beginAtZero: true, grid: { color: '#eef0f3', drawBorder: false }, border: { display: false },
+          ticks: { font: { family: INTER, size: 11 }, color: '#94a3b8', maxTicksLimit: 5, precision: 0,
             callback: (v) => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v } },
       },
     },
@@ -1014,43 +1008,20 @@ function initToastSystem() {
 }
 
 // ---------------------------------------------------------------------------
-// Command palette (Cmd+K / Ctrl+K)
-// Static list of pages + a few example actions; arrow-key navigation; Enter
-// activates; Escape or backdrop click dismisses.
+// Command palette (Cmd+K / Ctrl+K) — quick links to the main CMS sections.
+// The links come from the server (window.CMS_SEARCH_LINKS, built with route()
+// in parent.blade.php); arrow-key navigation; Enter opens; Escape or backdrop
+// click dismisses.
 // ---------------------------------------------------------------------------
 function initCommandPalette() {
-  const COMMANDS = [
-    { section: 'Pages', title: 'Dashboard',         sub: 'Main overview',           href: 'index.html',     icon: 'fa-tachometer-alt' },
-    { section: 'Pages', title: 'Sales pipeline',    sub: 'Index 2',                 href: 'index2.html',    icon: 'fa-handshake' },
-    { section: 'Pages', title: 'Marketing analytics', sub: 'Index 3',               href: 'index3.html',    icon: 'fa-chart-line' },
-    { section: 'Pages', title: 'Projects',          sub: 'Index 4',                 href: 'index4.html',    icon: 'fa-folder-open' },
-    { section: 'Pages', title: 'Charts',            sub: 'Visualisation showcase',  href: 'chart.html',     icon: 'fa-chart-bar' },
-    { section: 'Pages', title: 'Tables',            sub: 'Data tables',             href: 'table.html',     icon: 'fa-table' },
-    { section: 'Pages', title: 'Forms',             sub: 'Inputs and validation',   href: 'form.html',      icon: 'fa-square-check' },
-    { section: 'Pages', title: 'Calendar',          sub: 'FullCalendar demo',       href: 'calendar.html',  icon: 'fa-calendar' },
-    { section: 'Pages', title: 'Maps',              sub: 'Leaflet maps',            href: 'map.html',       icon: 'fa-map-location-dot' },
-    { section: 'Pages', title: 'Inbox',             sub: 'Email + tasks',           href: 'inbox.html',     icon: 'fa-inbox' },
-    { section: 'Pages', title: 'Kanban board',      sub: 'Drag-and-drop tasks',     href: 'kanban.html',    icon: 'fa-columns' },
-    { section: 'Pages', title: 'Profile & settings', sub: 'Account preferences',    href: 'profile.html',   icon: 'fa-user-gear' },
-    { section: 'Pages', title: 'Pricing',           sub: 'Marketing pricing page',  href: 'pricing.html',   icon: 'fa-tag' },
-    { section: 'Pages', title: 'Invoice',           sub: 'Sample invoice',          href: 'invoice.html',   icon: 'fa-file-invoice' },
-    { section: 'Pages', title: 'Notifications',     sub: 'Activity log',            href: 'notifications.html', icon: 'fa-bell' },
-    { section: 'Pages', title: 'Documentation',     sub: 'Quick-start guide',       href: 'docs.html',      icon: 'fa-book' },
-    { section: 'Pages', title: 'Setup wizard',      sub: 'Multi-step form',         href: 'wizard.html',    icon: 'fa-list-ol' },
-    { section: 'Pages', title: 'Data table',        sub: 'Sortable, filterable',    href: 'data-table.html', icon: 'fa-table-list' },
-    { section: 'Components', title: 'Buttons',      sub: 'Showcase',                href: 'button.html',    icon: 'fa-square' },
-    { section: 'Components', title: 'Cards',        sub: 'Card patterns',           href: 'card.html',      icon: 'fa-id-card' },
-    { section: 'Components', title: 'Modals',       sub: 'Dialog showcase',         href: 'modal.html',     icon: 'fa-window-restore' },
-    { section: 'Components', title: 'Alerts',       sub: 'Inline alert variants',   href: 'alert.html',     icon: 'fa-bell' },
-    { section: 'Components', title: 'Badges',       sub: 'Pill labels',             href: 'badge.html',     icon: 'fa-tag' },
-    { section: 'Components', title: 'Tabs',         sub: 'Tab navigation',          href: 'tab.html',       icon: 'fa-window-maximize' },
-    { section: 'Components', title: 'Switches',     sub: 'Toggles',                 href: 'switch.html',    icon: 'fa-toggle-on' },
-    { section: 'Components', title: 'Progress bars', sub: 'Progress indicators',    href: 'progress-bar.html', icon: 'fa-tasks' },
-    { section: 'Components', title: 'Typography',   sub: 'Type scale',              href: 'typo.html',      icon: 'fa-font' },
-    { section: 'Components', title: 'Font Awesome', sub: 'Icon set',                href: 'fontawesome.html', icon: 'fa-icons' },
-    { section: 'Actions', title: 'Show success toast', sub: 'Demo a notification',  action: () => window.toast.success('Saved successfully'), icon: 'fa-circle-check' },
-    { section: 'Actions', title: 'Show error toast',   sub: 'Demo an error',        action: () => window.toast.error('Something went wrong'),  icon: 'fa-circle-xmark' },
-  ];
+  const COMMANDS = (window.CMS_SEARCH_LINKS || []).map((l) => ({
+    section: 'Sections',
+    title: l.title,
+    sub: l.sub,
+    keywords: l.keywords || '',
+    href: l.href,
+    icon: l.icon,
+  }));
 
   let overlay, input, results, activeIndex = 0, currentList = [];
   function build() {
@@ -1063,7 +1034,7 @@ function initCommandPalette() {
       <div class="cmdk-panel">
         <div class="cmdk-input-wrap">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-          <input class="cmdk-input" type="text" placeholder="Search pages, actions…" aria-label="Search">
+          <input class="cmdk-input" type="text" placeholder="Search sections…" aria-label="Search">
           <kbd class="cmdk-hint">esc</kbd>
         </div>
         <ul class="cmdk-results" role="listbox"></ul>
@@ -1084,7 +1055,7 @@ function initCommandPalette() {
   function render(query) {
     const q = (query || '').trim().toLowerCase();
     const filtered = q
-      ? COMMANDS.filter(c => (c.title + ' ' + (c.sub || '')).toLowerCase().includes(q))
+      ? COMMANDS.filter(c => (c.title + ' ' + (c.sub || '') + ' ' + (c.keywords || '')).toLowerCase().includes(q))
       : COMMANDS;
     currentList = filtered;
     activeIndex = 0;

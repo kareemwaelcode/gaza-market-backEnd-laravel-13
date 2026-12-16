@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\PlaceWorkspaceController as ApiPlaceWorkspaceContro
 use App\Http\Controllers\Api\ReservationController as ApiReservationController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CategoryGroupController;
+use App\Http\Controllers\CmsDashboardController;
 use App\Http\Controllers\DashboardPlaceController;
 use App\Http\Controllers\HeroSectionController;
 use App\Http\Controllers\ListingCategoryController;
@@ -66,7 +67,7 @@ Route::prefix('cms/admins')->middleware('auth:admins')->group(function () {
 });
 
 Route::prefix('cms/admins')->middleware('auth:admins')->group(function () {
-    Route::view('', 'cms.parent')->name('dashboard');
+    Route::get('', [CmsDashboardController::class, 'index'])->name('dashboard');
     Route::resource('admin', AdminController::class);
     Route::post('admins_update/{id}', [AdminController::class, 'update'])->name('admins_update');
 

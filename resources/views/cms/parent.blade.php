@@ -315,7 +315,7 @@
         <div class="page-header">
             <div>
                 <h1>Overview of the Gaza Market Platform</h1>
-                <p class="subtitle">Users, visitors, stores, products, and market ads at a glance.</p>
+                <p class="subtitle">Users, stores, products, and market ads at a glance.</p>
             </div>
             <div class="page-header__actions">
                 <button type="button" class="date-chip" aria-label="Date range: last 28 days">
@@ -380,12 +380,13 @@
         <section class="m-card" aria-labelledby="traffic-title">
             <header class="m-card__header">
                 <div>
-                    <h2 class="m-card__title" id="traffic-title">Traffic over time</h2>
-                    <p class="m-card__subtitle">Daily visitors vs. sessions, last 28 days.</p>
+                    <h2 class="m-card__title" id="traffic-title">Platform activity</h2>
+                    <p class="m-card__subtitle">New users, submitted prices, market ads and place visits per day, last 28 days.</p>
                 </div>
             </header>
             <div style="height: 280px; position: relative;">
                 <canvas id="traffic-trend"></canvas>
+                <script>window.CMS_TREND = {{ \Illuminate\Support\Js::from($trend) }};</script>
             </div>
         </section>
     </div>
@@ -407,13 +408,22 @@
 </main>
 </div>
 </div>
+@php
+    // روابط البحث السريع (Ctrl+K): كلها من راوتات Laravel الفعلية، بدون مسارات ثابتة بالـ JS.
+    $cmsSearchLinks = [
+        ['title' => 'Users', 'sub' => 'Platform users', 'keywords' => 'مستخدمين المستخدمين مستخدم users', 'icon' => 'fa-users', 'href' => route('user.index')],
+        ['title' => 'Places', 'sub' => 'Stores and places', 'keywords' => 'محلات المحلات محل متاجر متجر stores places', 'icon' => 'fa-store', 'href' => route('place.index')],
+        ['title' => 'Product prices', 'sub' => 'Submitted prices', 'keywords' => 'اسعار الاسعار أسعار الأسعار سعر prices', 'icon' => 'fa-tags', 'href' => route('product_price.index')],
+        ['title' => 'Listings', 'sub' => 'Market ads', 'keywords' => 'اعلانات الاعلانات إعلانات الإعلانات اعلان سوق بيع وشراء ads market listings', 'icon' => 'fa-bullhorn', 'href' => route('listing.index')],
+    ];
+@endphp
+<script>window.CMS_SEARCH_LINKS = {!! json_encode($cmsSearchLinks, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!};</script>
 <script src="{{asset('cms/js/vanilla-utils.js')}}"></script>
 <script src="{{asset('cms/vendor/bootstrap-5.3.8.bundle.min.js')}}"></script>
 <script src="{{asset('cms/vendor/chartjs/chart.umd.js-4.5.1.min.js')}}"></script>
 <script src="{{asset('cms/js/bootstrap5-init.js')}}"></script>
 <script src="{{asset('cms/js/main-vanilla.js')}}"></script>
 <script src="{{asset('cms/js/modern-plugins.js')}}"></script>
-{{-- new links --}}
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25"></script>
 <script src="https://cdn.jsdelivr.net/npm/axios@1.7.9/dist/axios.min.js"></script>
 <script src="{{ asset('cms/js/crud.js') }}"></script>
