@@ -1,4 +1,7 @@
 const i18n = (() => {
+  const IMG_BASE = document.currentScript
+    ? new URL("../assets/img/", document.currentScript.src).href
+    : "/gazaMarket/assets/img/";
   const STORAGE_KEY  = "gm_lang";
   const DEFAULT_LANG = "ar";
 
@@ -244,7 +247,7 @@ const i18n = (() => {
 
     const selectedLangImg = document.querySelector(".selected-lang img");
     if (selectedLangImg) {
-      selectedLangImg.src = currentLang === "ar" ? "assets/img/ps.svg" : "assets/img/us.svg";
+      selectedLangImg.src = currentLang === "ar" ? IMG_BASE + "ps.svg" : IMG_BASE + "us.svg";
       selectedLangImg.alt = currentLang === "ar" ? "AR" : "EN";
     }
 

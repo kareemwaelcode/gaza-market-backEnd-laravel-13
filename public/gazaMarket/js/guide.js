@@ -1,4 +1,7 @@
 (function () {
+  const IMG_BASE = document.currentScript
+    ? new URL("../assets/img/", document.currentScript.src).href
+    : "/gazaMarket/assets/img/";
   const navButtons = Array.from(document.querySelectorAll(".guide-nav-item"));
   const contentPanels = document.querySelectorAll(".guide-panel");
   const asidePanels = document.querySelectorAll(".guide-aside-panel");
@@ -763,8 +766,8 @@
   });
 
   const LANG_FLAGS = {
-    en: "assets/img/us.svg",
-    ar: "assets/img/ps.svg",
+    en: IMG_BASE + "us.svg",
+    ar: IMG_BASE + "ps.svg",
   };
 
   function closeLangDropdown() {

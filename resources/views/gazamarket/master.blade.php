@@ -26,7 +26,7 @@
 <meta name="twitter:title" content="سوق غزة | أسعار السلع والمنتجات في غزة حسب منطقتك" />
 <meta name="twitter:description" content="اختر منطقتك في قطاع غزة وتابع أسعار المواد الغذائية والسلع الأساسية اليوم، وقارن الأسعار بين المتاجر والأسواق. منصة مجتمعية من الناس وللناس." />
 <meta name="twitter:image" content="https://gazaprice.com/assets/img/logo.gazamarket.png" />
-<link rel="icon" href="assets/img/logo.gazamarket.png" />
+<link rel="icon" href="{{ asset('gazaMarket/assets/img/logo.gazamarket.png') }}" />
 <script type="application/ld+json">{"@@context":"https://schema.org","@graph":[ ... ]}</script>
   <link href="{{ asset('gazaMarket/css/vendor/bootstrap.min.css') }}" rel="stylesheet" />
   <link rel="stylesheet" href="{{ asset('gazaMarket/css/main.css') }}" />
@@ -42,7 +42,7 @@
 <nav class="navbar navbar-expand-lg nav-bar shadow-sm">
   <div class="container">
     <a class="navbar-brand" href="{{ route('gazamarket.home') }}">
-      <img src="assets/img/logo.gazamarket.png" alt="Gaza Market">
+      <img src="{{ asset('gazaMarket/assets/img/logo.gazamarket.png') }}" alt="Gaza Market">
     </a>
 <button class="navbar-toggler" type="button"
       data-bs-toggle="collapse" data-bs-target="#navbarContent"
@@ -153,14 +153,14 @@
   </button>
   <div class="lang-switcher">
           <div class="selected-lang">
-            <img src="assets/img/us.svg" alt="EN">
+            <img src="{{ asset('gazaMarket/assets/img/us.svg') }}" alt="EN">
           </div>
           <ul class="lang-dropdown">
             <li data-lang="en">
-              <img src="assets/img/us.svg" alt="American flag" width="20"> English
+              <img src="{{ asset('gazaMarket/assets/img/us.svg') }}" alt="American flag" width="20"> English
             </li>
             <li data-lang="ar">
-              <img src="assets/img/ps.svg" alt="Palestinian flag" width="20"> Arabic
+              <img src="{{ asset('gazaMarket/assets/img/ps.svg') }}" alt="Palestinian flag" width="20"> Arabic
             </li>
           </ul>
         </div>
@@ -186,7 +186,7 @@
     </button>
     <div class="auth-header">
       <div class="auth-logo-wrap">
-        <img src="assets/img/logo.gazamarket.png" alt="Gaza Market" class="auth-logo">
+        <img src="{{ asset('gazaMarket/assets/img/logo.gazamarket.png') }}" alt="Gaza Market" class="auth-logo">
       </div>
       <p class="auth-sub m-0 fs-13" id="authSub">Enter your phone number to continue</p>
     </div>
