@@ -12,7 +12,7 @@
     <div class="auth-shell">
 
       <div class="auth-brand">
-        <div class="auth-logo">غ</div>
+        <div class="auth-logo">G</div>
         <h1 class="auth-title">الدخول إلى لوحة التحكم</h1>
         <p class="auth-subtitle">سوق غزة · تسجيل الدخول</p>
       </div>
