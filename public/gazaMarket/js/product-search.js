@@ -9,7 +9,6 @@ var MAX_CHARS = 50;
 var MAX_ITEMS = 8;
 
 var TARGETS = [
-{ selector: 'input.search-input', pickFills: false },
 { selector: '#productSearch', pickFills: true },
 ];
 

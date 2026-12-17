@@ -61,7 +61,7 @@
         <form class="search-form" role="search">
           <div class="position-relative">
             <input class="form-control search-input" type="search"
-              data-i18n-ph="Search" placeholder="Search for a product..."
+              data-i18n-ph="Search" placeholder="Search products, places, prices, ads..." aria-label="Search"
               autocomplete="off" />
         <svg class="search-icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#gm-i-search"/></svg>
           </div>
@@ -1209,6 +1209,7 @@
 <script src="{{ asset('gazaMarket/js/market-api.js') }}" defer></script>
 <script src="{{ asset('gazaMarket/js/main.js') }}" defer></script>
 <script src="{{ asset('gazaMarket/js/product-search.js') }}" defer></script>
+<script src="{{ asset('gazaMarket/js/site-search.js') }}" defer></script>
 <script src="{{ asset('gazaMarket/js/auth.js') }}" defer></script>
 <script src="{{ asset('gazaMarket/js/offline.js') }}" defer></script>
 

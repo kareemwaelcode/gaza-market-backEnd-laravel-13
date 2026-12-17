@@ -67,6 +67,12 @@ class AppServiceProvider extends ServiceProvider
         );
 
         RateLimiter::for(
+            'search-global',
+            fn(Request $request) =>
+                Limit::perMinute(40)->by('search-global:' . $request->ip())
+        );
+
+        RateLimiter::for(
             'search-product',
             fn(Request $request) =>
                 Limit::perMinute(30)->by('search-product:' . $request->ip())

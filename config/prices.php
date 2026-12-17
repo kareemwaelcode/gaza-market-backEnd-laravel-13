@@ -10,6 +10,9 @@ return [
 
         'search_ttl' => (int) env('PRODUCT_SEARCH_CACHE_TTL', 300),
 
+        // البحث الموحد: قصير لأن أصناف المحلات ما بتبطّل الكاش لما تتغير
+        'global_search_ttl' => (int) env('GLOBAL_SEARCH_CACHE_TTL', 60),
+
         'market_ttl' => (int) env('MARKET_FEED_CACHE_TTL', 120),
 
         'market_detail_ttl' => (int) env('MARKET_DETAIL_CACHE_TTL', 120),

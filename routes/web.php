@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Api\AppointmentController as ApiAppointmentController;
+use App\Http\Controllers\Api\GlobalSearchController as ApiGlobalSearchController;
 use App\Http\Controllers\Api\HeroSectionController as ApiHeroSectionController;
 use App\Http\Controllers\Api\MarketController as ApiMarketController;
 use App\Http\Controllers\Api\MyPriceController as ApiMyPriceController;
@@ -185,6 +186,10 @@ Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, Pr
             ->where('slug', 'p-[a-z0-9]{12}')
             ->middleware('throttle:place-detail')
             ->name('places.show');
+
+        Route::get('api/search', ApiGlobalSearchController::class)
+            ->middleware('throttle:search-global')
+            ->name('search.global');
 
         Route::get('api/products/search', [ApiProductController::class, 'search'])
             ->middleware('throttle:search-product')
