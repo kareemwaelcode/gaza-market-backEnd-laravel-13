@@ -10,23 +10,23 @@
 <meta name="description" content="اختر منطقتك في قطاع غزة وتابع أسعار المواد الغذائية والسلع الأساسية اليوم، وقارن الأسعار بين المتاجر والأسواق. منصة مجتمعية من الناس وللناس." />
 <meta name="keywords" content="سوق غزة, أسعار غزة, أسعار السلع في غزة, أسعار المواد الغذائية في غزة, مقارنة الأسعار, أسعار اليوم, أسعار الخضار والفواكه, أسعار اللحوم والدواجن, أسعار الدقيق والزيت والسكر, متاجر غزة, أسعار شمال غزة, أسعار وسط غزة, أسعار جنوب غزة" />
 <meta name="robots" content="index, follow, max-image-preview:large" />
-<link rel="canonical" href="https://gazaprice.com/" />
+<link rel="canonical" href="https://gazamarkets.com/" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="سوق غزة" />
 <meta property="og:locale" content="ar_AR" />
 <meta property="og:locale:alternate" content="en_US" />
 <meta property="og:title" content="سوق غزة | أسعار السلع والمنتجات في غزة حسب منطقتك" />
 <meta property="og:description" content="اختر منطقتك في قطاع غزة وتابع أسعار المواد الغذائية والسلع الأساسية اليوم، وقارن الأسعار بين المتاجر والأسواق. منصة مجتمعية من الناس وللناس." />
-<meta property="og:url" content="https://gazaprice.com/" />
-<meta property="og:image" content="https://gazaprice.com/assets/img/logo.gazamarket.png" />
+<meta property="og:url" content="https://gazamarkets.com" />
+<meta property="og:image" content="https://gazamarkets.com/gazamarket/assets/img/gazamarkets.shop.jpeg" />
 <meta property="og:image:width" content="501" />
 <meta property="og:image:height" content="498" />
 <meta property="og:image:alt" content="شعار سوق غزة" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="سوق غزة | أسعار السلع والمنتجات في غزة حسب منطقتك" />
 <meta name="twitter:description" content="اختر منطقتك في قطاع غزة وتابع أسعار المواد الغذائية والسلع الأساسية اليوم، وقارن الأسعار بين المتاجر والأسواق. منصة مجتمعية من الناس وللناس." />
-<meta name="twitter:image" content="https://gazaprice.com/assets/img/logo.gazamarket.png" />
-<link rel="icon" href="{{ asset('gazaMarket/assets/img/logo.gazamarket.png') }}" />
+<meta name="twitter:image" content="https://gazamarkets.com/assets/img/gazamarkets.shop.jpeg" />
+<link href="{{ asset('gazamarket/assets/img/fevicons.png') }}" type="image/x-icon" rel="icon"/>
 <script type="application/ld+json">{"@@context":"https://schema.org","@graph":[ ... ]}</script>
   <link href="{{ asset('gazaMarket/css/vendor/bootstrap.min.css') }}" rel="stylesheet" />
   <link rel="stylesheet" href="{{ asset('gazaMarket/css/main.css') }}" />
@@ -44,6 +44,13 @@
     <a class="navbar-brand" href="{{ route('gazamarket.home') }}">
       <img src="{{ asset('gazaMarket/assets/img/logo.gazamarket.png') }}" alt="Gaza Market">
     </a>
+<div class="gm-nav-tools d-flex align-items-center d-lg-none">
+      <button class="gm-msearch-btn" type="button" id="gmMobileSearchBtn"
+        style="border:0;background:transparent;padding:0"
+        aria-controls="gmMobileSearch" aria-expanded="false" aria-label="بحث / Search">
+        <svg class="gm-ms-open" width="22" height="22" aria-hidden="true" focusable="false"><use href="#gm-i-search"/></svg>
+        <svg class="gm-ms-close" style="display:none" width="22" height="22" aria-hidden="true" focusable="false"><use href="#gm-i-x"/></svg>
+      </button>
 <button class="navbar-toggler" type="button"
       data-bs-toggle="collapse" data-bs-target="#navbarContent"
       aria-controls="navbarContent" aria-expanded="false"
@@ -56,6 +63,17 @@
         <path d="M3 19h18"/>
       </svg>
 </button>
+    </div>
+    <div class="gm-msearch d-lg-none" id="gmMobileSearch" hidden>
+      <form class="gm-msearch-form" role="search">
+        <div class="position-relative">
+          <input class="form-control search-input" type="search"
+            data-i18n-ph="Search" placeholder="Search products, places, prices, ads..." aria-label="Search"
+            autocomplete="off" />
+          <svg class="search-icon" width="16" height="16" aria-hidden="true" focusable="false"><use href="#gm-i-search"/></svg>
+        </div>
+      </form>
+    </div>
     <div class="collapse navbar-collapse" id="navbarContent">
       <div class="d-flex align-items-center gap-2 me-auto ms-3">
         <form class="search-form" role="search">

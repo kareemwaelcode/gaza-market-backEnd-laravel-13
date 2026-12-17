@@ -95,6 +95,7 @@ class GlobalSearchController extends Controller
             ->map(fn (Place $place) => [
                 'id' => $place->id,
                 'title' => $place->place_name,
+                'address' => $place->place_address,
                 'place_type' => $place->place_type,
                 'area' => $place->area ? [
                     'name_ar' => $place->area->area_name_ar,
@@ -203,6 +204,7 @@ class GlobalSearchController extends Controller
                 'price' => $item->price !== null ? (float) $item->price : null,
                 'price_from' => $kind === 'service' ? (bool) $item->price_from : false,
                 'place_name' => $place->place_name,
+                'place_address' => $place->place_address,
                 'url' => $this->placeUrl($place, $kind === 'service' ? null : 'menu'),
             ];
         }

@@ -2,7 +2,9 @@
 /*
  * بحث الناف بار الموحد: محلات، أصناف وخدمات، أسعار السوق، وإعلانات.
  * البيانات من GET /api/search، والروابط جاهزة من السيرفر. كل النصوص بتنعرض بـ textContent.
- * الضغط على سعر بيفتح نافذة فيها أسعار المنتج بكل المتاجر (GET /api/products/{id}/prices).
+ * الضغط على سعر بيفتح نافذة فيها أسعار المنتج بكل المتاجر (GET /api/products/{id}/prices?sort=cheapest):
+ * الأرخص أولاً من كل الأسعار المعتمدة، مع عنوان المتجر، ورابط صفحة المحل لو السعر مربوط بمحل مسجّل.
+ * على الجوال: أيقونة بحث بالناف بار بجانب زر القائمة، بتفتح شريط بحث بعرض الشاشة.
  */
 (function () {
 var CONFIG = Object.assign({ API_BASE: '/api', TIMEOUT_MS: 15000, CREDENTIALS: 'same-origin' }, window.GM_CONFIG || {});
@@ -144,6 +146,17 @@ style.textContent =
     '.gm-ss-row.is-best .gm-ss-price{color:#16794c}' +
     '.gm-ss-badge{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;font-size:.68rem;font-weight:700;background:rgba(22,121,76,.12);color:#16794c}' +
     '.gm-ss-note{padding:8px 10px;font-size:.76rem;opacity:.65;text-align:center}' +
+    'a.gm-ss-row-link{color:inherit;text-decoration:none;cursor:pointer}' +
+    'a.gm-ss-row-link:hover,a.gm-ss-row-link:focus-visible{background:rgba(56,102,223,.09);outline:none}' +
+    '.gm-ss-tag{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;font-size:.68rem;font-weight:700;background:rgba(56,102,223,.12);color:var(--blue,#3866df)}' +
+    '.gm-nav-tools{gap:2px;margin-inline-start:auto}' +
+    '.gm-msearch-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer}' +
+    '.gm-msearch-btn:focus-visible{outline:2px solid var(--blue,#3866df);outline-offset:1px}' +
+    '.gm-msearch-btn[aria-expanded="true"] .gm-ms-open{display:none!important}' +
+    '.gm-msearch-btn[aria-expanded="true"] .gm-ms-close{display:block!important}' +
+    '.gm-msearch{flex:0 0 100%;width:100%;padding:8px 0 4px}' +
+    '.gm-msearch[hidden]{display:none}' +
+    '.gm-msearch-form{position:relative;width:100%;margin:0}' +
     'body.dark-mode .gm-ss-panel,body.dark-mode .gm-ss-modal{background:#1f2328;color:#e6e6e6;border-color:rgba(255,255,255,.14)}' +
     'body.dark-mode .gm-ss-item:hover,body.dark-mode .gm-ss-item.is-active{background:rgba(143,176,255,.14)}' +
     'body.dark-mode .gm-ss-ico{background:rgba(143,176,255,.14);color:#8fb0ff}' +
@@ -152,7 +165,9 @@ style.textContent =
     'body.dark-mode .gm-ss-row+.gm-ss-row{border-color:rgba(255,255,255,.08)}' +
     'body.dark-mode .gm-ss-close:hover,body.dark-mode .gm-ss-close:focus-visible{background:rgba(255,255,255,.1)}' +
     'body.dark-mode .gm-ss-row.is-best .gm-ss-price{color:#5fd39a}' +
-    'body.dark-mode .gm-ss-badge{background:rgba(95,211,154,.16);color:#5fd39a}';
+    'body.dark-mode .gm-ss-badge{background:rgba(95,211,154,.16);color:#5fd39a}' +
+    'body.dark-mode a.gm-ss-row-link:hover,body.dark-mode a.gm-ss-row-link:focus-visible{background:rgba(143,176,255,.14)}' +
+    'body.dark-mode .gm-ss-tag{background:rgba(143,176,255,.16);color:#8fb0ff}';
 document.head.appendChild(style);
 }
 
@@ -269,7 +284,7 @@ var SECTIONS = [
     title: ['المحلات والأماكن', 'Places'],
     build: function (p) {
     return linkRow(p.url, 'store', p.logo, p.title,
-        joinMeta([typeLabel(p.place_type), pickLang(p.category, 'name_ar', 'name_en'), pickLang(p.area, 'name_ar', 'name_en')]), '');
+        joinMeta([p.address, pickLang(p.area, 'name_ar', 'name_en'), typeLabel(p.place_type), pickLang(p.category, 'name_ar', 'name_en')]), '');
     }
 },
 {
@@ -278,7 +293,7 @@ var SECTIONS = [
     build: function (i) {
     var pair = KIND_LABELS[i.kind];
     var price = i.price !== null && i.price !== undefined ? (i.price_from ? text('من ', 'From ') : '') + money(i.price) : '';
-    return linkRow(i.url, 'tag', null, i.title, joinMeta([i.place_name, pair ? text(pair[0], pair[1]) : '']), price);
+    return linkRow(i.url, 'tag', null, i.title, joinMeta([i.place_name, i.place_address, pair ? text(pair[0], pair[1]) : '']), price);
     }
 },
 {
@@ -367,9 +382,21 @@ function onKey(e) {
     e.stopPropagation();
     closeModal();
     } else if (e.key === 'Tab') {
-    // الإغلاق هو العنصر القابل للتركيز الوحيد
-    e.preventDefault();
-    close.focus();
+    // التركيز بيدور داخل النافذة فقط (زر الإغلاق + روابط المحلات)
+    var focusables = modal.querySelectorAll('a[href],button:not([disabled])');
+    if (!focusables.length) return;
+    var first = focusables[0];
+    var last = focusables[focusables.length - 1];
+    if (!modal.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+    } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+    }
     }
 }
 
@@ -401,7 +428,7 @@ function showState(message, withRetry) {
 
 function load() {
     showState(null);
-    request('/products/' + encodeURIComponent(price.id) + '/prices?limit=' + MODAL_LIMIT, controller ? controller.signal : undefined).then(
+    request('/products/' + encodeURIComponent(price.id) + '/prices?sort=cheapest&limit=' + MODAL_LIMIT, controller ? controller.signal : undefined).then(
     function (json) {
         if (!modalState || modalState.node !== backdrop) return;
         var rows = json && Array.isArray(json.data) ? json.data.slice() : [];
@@ -415,20 +442,30 @@ function load() {
 
         body.textContent = '';
         rows.forEach(function (row, idx) {
-        var item = el('div', 'gm-ss-row' + (idx === 0 ? ' is-best' : ''));
+        // لو السعر مربوط بمحل مسجّل، الصف كله رابط لصفحة المحل
+        var placeLink = safeUrl(row.place_url);
+        var item;
+        if (placeLink) {
+            item = document.createElement('a');
+            item.href = placeLink;
+            item.className = 'gm-ss-row gm-ss-row-link' + (idx === 0 ? ' is-best' : '');
+        } else {
+            item = el('div', 'gm-ss-row' + (idx === 0 ? ' is-best' : ''));
+        }
         var info = el('div', 'gm-ss-body');
         var name = el('span', 'gm-ss-name', row.store_name || '');
         if (idx === 0) name.appendChild(el('span', 'gm-ss-badge', text('الأرخص', 'Cheapest')));
+        if (placeLink) name.appendChild(el('span', 'gm-ss-tag', text('صفحة المحل', 'Store page')));
         info.appendChild(name);
-        var when = timeAgo(row.created_at);
-        if (when) info.appendChild(el('span', 'gm-ss-meta', when));
+        var meta = joinMeta([row.store_address, timeAgo(row.created_at)]);
+        if (meta) info.appendChild(el('span', 'gm-ss-meta', meta));
         item.appendChild(info);
         item.appendChild(el('span', 'gm-ss-price', money(row.price)));
         body.appendChild(item);
         });
 
         if (json.has_more) {
-        body.appendChild(el('div', 'gm-ss-note', text('عرض آخر ' + rows.length + ' سعر', 'Showing the latest ' + rows.length + ' prices')));
+        body.appendChild(el('div', 'gm-ss-note', text('عرض أرخص ' + rows.length + ' سعر', 'Showing the ' + rows.length + ' cheapest prices')));
         }
     },
     function (err) {
@@ -665,9 +702,36 @@ input.addEventListener('blur', function () {
 });
 }
 
+/* ---------- بحث الجوال: أيقونة بالناف بار بتفتح شريط بحث بعرض الشاشة ---------- */
+function initMobileToggle() {
+var btn = document.getElementById('gmMobileSearchBtn');
+var bar = document.getElementById('gmMobileSearch');
+if (!btn || !bar || btn.dataset.gmBound === '1') return;
+btn.dataset.gmBound = '1';
+var field = bar.querySelector('input');
+
+function setOpen(open) {
+    bar.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && field) field.focus();
+}
+
+btn.addEventListener('click', function () {
+    setOpen(bar.hidden);
+});
+
+bar.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !bar.hidden) {
+    setOpen(false);
+    btn.focus();
+    }
+});
+}
+
 function init() {
 injectStyles();
 Array.prototype.forEach.call(document.querySelectorAll(SELECTOR), attach);
+initMobileToggle();
 }
 
 window.GMSiteSearch = { init: init };

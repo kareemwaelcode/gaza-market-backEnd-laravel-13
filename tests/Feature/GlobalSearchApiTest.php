@@ -175,6 +175,18 @@ class GlobalSearchApiTest extends TestCase
             ->assertJsonPath('data.items.0.url', '/gazamarket/menu?id='.$place->place_slug.'#menu');
     }
 
+    public function test_places_and_items_include_the_place_address(): void
+    {
+        $place = $this->makePlace($this->makeUser(), Place::STATUS_APPROVED, ['name' => 'سوبرماركت الأمل']);
+        $this->menuItem($place, 'حمص بالطحينة');
+
+        $response = $this->search('الأمل')->assertOk();
+        $response->assertJsonPath('data.places.0.address', 'Main street');
+
+        $this->search('حمص')->assertOk()
+            ->assertJsonPath('data.items.0.place_address', 'Main street');
+    }
+
     public function test_items_over_the_plan_limit_are_not_searchable(): void
     {
         config(['dashboard_plan.item_limits.free.menu' => 1]);

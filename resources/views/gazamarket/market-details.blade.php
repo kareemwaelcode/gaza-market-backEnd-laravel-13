@@ -3,7 +3,16 @@
 @section('title', 'Market-details')
 
 @section('styles')
-
+<style>
+.market-confirm{max-width:380px;margin-inline:auto}
+.market-confirm__content{padding:1.75rem 1.5rem 1.5rem;border:0;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.market-confirm__icon{box-sizing:border-box;width:64px;height:64px;padding:16px}
+.market-confirm__title{font-weight:800}
+.market-confirm__desc{font-size:.95rem;line-height:1.7}
+.market-confirm__actions{display:flex;gap:.6rem}
+.market-confirm__actions .btn{flex:1 1 0;min-height:46px;border-radius:12px;font-weight:700}
+@media (max-width:420px){.market-confirm{max-width:calc(100% - 1.5rem)}.market-confirm__actions{flex-direction:column-reverse}}
+</style>
 @endsection
 
 
@@ -199,20 +208,20 @@
 </div>
 
 <div class="modal fade" id="marketConfirmModal" tabindex="-1" aria-labelledby="marketConfirmTitle" aria-hidden="true" role="dialog">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content p-3 text-center">
-      <div class="mb-2">
-        <svg id="marketConfirmIconDelete" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden>
+  <div class="modal-dialog modal-dialog-centered market-confirm">
+    <div class="modal-content market-confirm__content text-center">
+      <div class="d-flex justify-content-center mb-3">
+        <svg id="marketConfirmIconDelete" class="market-confirm__icon market-confirm__icon--danger" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden>
           <path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
         </svg>
-        <svg id="marketConfirmIconSold" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden>
+        <svg id="marketConfirmIconSold" class="market-confirm__icon market-confirm__icon--ok" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden>
           <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
         </svg>
       </div>
-      <h2 class="h5" id="marketConfirmTitle"></h2>
-      <p id="marketConfirmDesc" class="mb-3"></p>
-      <p id="marketConfirmErr" class="text-danger" role="alert" hidden></p>
-      <div class="d-flex gap-2 justify-content-center">
+      <h2 class="h5 market-confirm__title mb-2" id="marketConfirmTitle"></h2>
+      <p id="marketConfirmDesc" class="market-confirm__desc mb-4"></p>
+      <p id="marketConfirmErr" class="market-confirm__err" role="alert" hidden></p>
+      <div class="market-confirm__actions">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-i18n="marketDetails.cancel">إلغاء</button>
         <button type="button" class="btn btn-primary" id="marketConfirmYes"></button>
       </div>
