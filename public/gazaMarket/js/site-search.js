@@ -1,11 +1,4 @@
 'use strict';
-/*
- * بحث الناف بار الموحد: محلات، أصناف وخدمات، أسعار السوق، وإعلانات.
- * البيانات من GET /api/search، والروابط جاهزة من السيرفر. كل النصوص بتنعرض بـ textContent.
- * الضغط على سعر بيفتح نافذة فيها أسعار المنتج بكل المتاجر (GET /api/products/{id}/prices?sort=cheapest):
- * الأرخص أولاً من كل الأسعار المعتمدة، مع عنوان المتجر، ورابط صفحة المحل لو السعر مربوط بمحل مسجّل.
- * على الجوال: أيقونة بحث بالناف بار بجانب زر القائمة، بتفتح شريط بحث بعرض الشاشة.
- */
 (function () {
 var CONFIG = Object.assign({ API_BASE: '/api', TIMEOUT_MS: 15000, CREDENTIALS: 'same-origin' }, window.GM_CONFIG || {});
 var API_BASE = String(CONFIG.API_BASE).replace(/\/+$/, '');
@@ -38,7 +31,6 @@ if (!isFinite(num)) return '';
 return '\u20AA' + (+num.toFixed(2)).toLocaleString('en-US');
 }
 
-// روابط من نفس الموقع فقط (مسار يبدأ بـ / وليس //)
 function safeUrl(url) {
 return typeof url === 'string' && url.charAt(0) === '/' && url.charAt(1) !== '/' ? url : null;
 }
@@ -74,7 +66,6 @@ if (content !== undefined && content !== null) node.textContent = content;
 return node;
 }
 
-/* ---------- أيقونات (Lucide-style، stroke) ---------- */
 var ICON_PATHS = {
 store: ['M3 9h18l-1.5-5h-15z', 'M4 9v11h16V9', 'M9 20v-6h6v6'],
 tag: ['M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z', 'M7.5 7.5h.01'],
@@ -104,7 +95,6 @@ svg.setAttribute('focusable', 'false');
 return svg;
 }
 
-/* ---------- أنماط ---------- */
 function injectStyles() {
 if (document.getElementById('gm-ssearch-style')) return;
 var style = document.createElement('style');
@@ -150,6 +140,7 @@ style.textContent =
     'a.gm-ss-row-link:hover,a.gm-ss-row-link:focus-visible{background:rgba(56,102,223,.09);outline:none}' +
     '.gm-ss-tag{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;font-size:.68rem;font-weight:700;background:rgba(56,102,223,.12);color:var(--blue,#3866df)}' +
     '.gm-nav-tools{gap:2px;margin-inline-start:auto}' +
+    '@media (min-width:992px){.gm-nav-tools,.gm-msearch{display:none!important}}' +
     '.gm-msearch-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer}' +
     '.gm-msearch-btn:focus-visible{outline:2px solid var(--blue,#3866df);outline-offset:1px}' +
     '.gm-msearch-btn[aria-expanded="true"] .gm-ms-open{display:none!important}' +
@@ -171,7 +162,6 @@ style.textContent =
 document.head.appendChild(style);
 }
 
-/* ---------- الطلبات ---------- */
 function request(path, signal) {
 var timeoutController = typeof AbortController === 'function' ? new AbortController() : null;
 var timer = timeoutController ? setTimeout(function () { timeoutController.abort(); }, CONFIG.TIMEOUT_MS) : null;
@@ -200,7 +190,6 @@ return fetch(API_BASE + path, {
     );
 }
 
-/* ---------- نصوص العرض ---------- */
 var TYPE_LABELS = {
 restaurant: ['مطعم', 'Restaurant'],
 cafe: ['كافيه', 'Cafe'],
@@ -239,7 +228,6 @@ function joinMeta(parts) {
 return parts.filter(Boolean).join(' \u00B7 ');
 }
 
-/* ---------- بناء النتائج ---------- */
 function thumb(iconName, imageUrl) {
 var box = el('span', 'gm-ss-ico');
 var src = safeImage(imageUrl);
@@ -319,7 +307,6 @@ var SECTIONS = [
 }
 ];
 
-/* ---------- نافذة أسعار المنتج ---------- */
 var modalState = null;
 
 function closeModal() {
@@ -382,7 +369,6 @@ function onKey(e) {
     e.stopPropagation();
     closeModal();
     } else if (e.key === 'Tab') {
-    // التركيز بيدور داخل النافذة فقط (زر الإغلاق + روابط المحلات)
     var focusables = modal.querySelectorAll('a[href],button:not([disabled])');
     if (!focusables.length) return;
     var first = focusables[0];
@@ -442,7 +428,6 @@ function load() {
 
         body.textContent = '';
         rows.forEach(function (row, idx) {
-        // لو السعر مربوط بمحل مسجّل، الصف كله رابط لصفحة المحل
         var placeLink = safeUrl(row.place_url);
         var item;
         if (placeLink) {
@@ -479,7 +464,6 @@ function load() {
 load();
 }
 
-/* ---------- ربط الحقل ---------- */
 var uid = 0;
 
 function attach(input) {
@@ -526,7 +510,6 @@ function setActive(index) {
 }
 
 function show() {
-    // على الموبايل القائمة fixed بعرض الشاشة، فبنحط أعلاها تحت الحقل
     if (window.innerWidth < 576) panel.style.top = Math.round(host.getBoundingClientRect().bottom + 6) + 'px';
     else panel.style.top = '';
     panel.hidden = false;
@@ -618,7 +601,6 @@ function run() {
     function (err) {
         if (mine !== seq) return;
         controller = null;
-        // أي فشل هون (حتى انتهاء المهلة) خطأ حقيقي، لأن إلغاءنا بيرفع seq قبل ما يوصل
         var message = err && err.status === 429
         ? text('طلبات كثيرة، جرّب بعد شوي', 'Too many requests, try again shortly')
         : text('تعذّر البحث', 'Search failed');
@@ -675,7 +657,6 @@ if (form) {
 }
 
 panel.addEventListener('mousedown', function (e) {
-    // خلّي التركيز بالحقل عشان ما يسكّر blur القائمة قبل الضغطة
     e.preventDefault();
 });
 
@@ -702,7 +683,6 @@ input.addEventListener('blur', function () {
 });
 }
 
-/* ---------- بحث الجوال: أيقونة بالناف بار بتفتح شريط بحث بعرض الشاشة ---------- */
 function initMobileToggle() {
 var btn = document.getElementById('gmMobileSearchBtn');
 var bar = document.getElementById('gmMobileSearch');
