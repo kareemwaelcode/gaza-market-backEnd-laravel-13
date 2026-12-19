@@ -16,6 +16,16 @@ class SecurityHeadersTest extends TestCase
         $response->assertHeader('Permissions-Policy');
     }
 
+    public function test_permissions_policy_allows_geolocation_for_same_origin_only(): void
+    {
+        $policy = $this->get('/up')->headers->get('Permissions-Policy');
+
+        $this->assertStringContainsString('geolocation=(self)', $policy);
+        $this->assertStringContainsString('camera=()', $policy);
+        $this->assertStringContainsString('microphone=()', $policy);
+        $this->assertStringContainsString('payment=()', $policy);
+    }
+
     public function test_hsts_is_only_sent_over_https(): void
     {
         $this->get('/up')->assertHeaderMissing('Strict-Transport-Security');

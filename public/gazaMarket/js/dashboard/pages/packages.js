@@ -174,7 +174,7 @@
                 '<span class="pkg-pay-step-no" aria-hidden="true">2</span>' +
                 '<span>أرسل إشعار التحويل للتأكيد</span>' +
               '</div>' +
-              '<a class="btn pkg-wa-btn" href="https://wa.me/qr/JJQK3CTIZA5YJ1" target="_blank" rel="noopener" data-whatsapp="970567359920" data-message="' + paid.whatsappMessage + '" data-config-price="' + escapeHtml(String(paid.price)) + '" data-entity-name-label="' + (pkgs.entityNameLabel || 'الاسم') + '">' +
+              '<a class="btn pkg-wa-btn" href="https://wa.me/972592194533" target="_blank" rel="noopener" data-whatsapp="972592194533" data-message="' + paid.whatsappMessage + '" data-config-price="' + escapeHtml(String(paid.price)) + '" data-entity-name-label="' + (pkgs.entityNameLabel || 'الاسم') + '">' +
                 '<i data-lucide="message-circle" class="icon"></i> إرسال عبر واتساب' +
               '</a>' +
             '</div>' +

@@ -1378,20 +1378,61 @@ function initHeroLangWatcher() {
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 }
 
+function getHeroTickerLogoSrc() {
+  const logo = document.querySelector('img[src*="logo.gazamarket"]');
+  return (logo && logo.src) || '/gazaMarket/assets/img/logo.gazamarket.png';
+}
+
 function buildHeroTickerPrintArea() {
   const track = document.getElementById('heroTickerTrack');
   const labelEl = document.querySelector('#heroTicker .hero-ticker__label span');
+  const lang = document.documentElement.lang || 'ar';
+  const isAr = lang === 'ar';
 
   const root = document.createElement('div');
   root.id = 'heroTickerPrintArea';
+  root.setAttribute('dir', isAr ? 'rtl' : 'ltr');
+  root.setAttribute('lang', lang);
+
+  // ---------- الترويسة: اسم المنصة + الشعار ----------
+  const header = document.createElement('header');
+  header.className = 'hero-ticker-print__header';
+
+  const brand = document.createElement('div');
+  brand.className = 'hero-ticker-print__brand';
+
+  const logoWrap = document.createElement('span');
+  logoWrap.className = 'hero-ticker-print__logo';
+  const logo = document.createElement('img');
+  logo.alt = '';
+  logo.src = getHeroTickerLogoSrc();
+  logoWrap.appendChild(logo);
+
+  const names = document.createElement('div');
+  names.className = 'hero-ticker-print__names';
+
+  const nameAr = document.createElement('div');
+  nameAr.className = 'hero-ticker-print__name';
+  nameAr.textContent = 'غزة ماركت';
+
+  const nameEn = document.createElement('div');
+  nameEn.className = 'hero-ticker-print__name-en';
+  nameEn.textContent = 'Gaza Market';
+
+  names.append(nameAr, nameEn);
+  brand.append(logoWrap, names);
+  header.appendChild(brand);
+
+  // ---------- العنوان والتاريخ ----------
+  const titleRow = document.createElement('div');
+  titleRow.className = 'hero-ticker-print__title-row';
 
   const heading = document.createElement('h1');
   heading.textContent = labelEl ? labelEl.textContent.trim() : '';
 
   const dateLine = document.createElement('p');
   dateLine.className = 'hero-ticker-print__date';
-  const lang = document.documentElement.lang || 'ar';
-  const locale = lang === 'ar' ? 'ar-EG' : 'en-GB';
+  const locale = isAr ? 'ar-EG' : 'en-GB';
   dateLine.textContent = new Date().toLocaleDateString(locale, {
     weekday: 'long',
     day: 'numeric',
@@ -1399,7 +1440,11 @@ function buildHeroTickerPrintArea() {
     year: 'numeric',
   });
 
+  titleRow.append(heading, dateLine);
+
+  // ---------- قائمة الأسعار ----------
   const list = document.createElement('ul');
+  list.className = 'hero-ticker-print__list';
 
   const items = track
     ? Array.from(track.querySelectorAll('[data-ticker-item]:not([aria-hidden="true"])'))
@@ -1412,6 +1457,7 @@ function buildHeroTickerPrintArea() {
     const li = document.createElement('li');
 
     const name = document.createElement('span');
+    name.className = 'hero-ticker-print__item-name';
     name.textContent = nameEl ? nameEl.textContent.trim() : '';
 
     const count = document.createElement('b');
@@ -1421,16 +1467,45 @@ function buildHeroTickerPrintArea() {
     list.appendChild(li);
   });
 
-  root.append(heading, dateLine, list);
-  return root;
+  // ---------- التذييل ----------
+  const footer = document.createElement('footer');
+  footer.className = 'hero-ticker-print__footer';
+
+  const tagline = document.createElement('span');
+  tagline.textContent = isAr
+    ? 'أسعار الناس، للناس — غزة ماركت'
+    : 'Prices by the people, for the people — Gaza Market';
+
+  const site = document.createElement('span');
+  site.className = 'hero-ticker-print__site';
+  site.textContent = window.location.host;
+
+  footer.append(tagline, site);
+
+  root.append(header, titleRow, list, footer);
+  return { root, logo };
 }
 
-function exportHeroTickerPdf() {
+function waitForImage(img, ms) {
+  return new Promise(resolve => {
+    if (img.complete && img.naturalWidth > 0) return resolve();
+    const done = () => resolve();
+    img.addEventListener('load', done, { once: true });
+    img.addEventListener('error', done, { once: true });
+    setTimeout(done, ms);
+  });
+}
+
+async function exportHeroTickerPdf() {
   const existing = document.getElementById('heroTickerPrintArea');
   if (existing) existing.remove();
 
-  document.body.appendChild(buildHeroTickerPrintArea());
+  const { root, logo } = buildHeroTickerPrintArea();
+  document.body.appendChild(root);
   document.body.classList.add('is-printing-ticker');
+
+  // نستنى الشعار يتحمّل قبل الطباعة حتى ما يطلع الملف بدونه
+  await waitForImage(logo, 1500);
   window.print();
 }
 

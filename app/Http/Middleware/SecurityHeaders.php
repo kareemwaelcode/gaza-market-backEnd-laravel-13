@@ -20,7 +20,8 @@ class SecurityHeaders
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'SAMEORIGIN',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
-            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
+            // geolocation=(self): زر "استخدم موقعي الحالي" بلوحة التحكم بيحتاجه (المتصفح لسا بيطلب إذن المستخدم).
+            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(self), payment=()',
         ];
 
         // HSTS بس على HTTPS (على HTTP المتصفح بيتجاهله، وما بدنا نرسله بالتطوير المحلي).

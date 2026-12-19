@@ -124,7 +124,7 @@
     <section class="place-discover" id="placeDiscover" aria-labelledby="placeDiscoverTitle">
       <h2 class="place-discover__title" id="placeDiscoverTitle" data-i18n="place.discover">Discover more on Gaza Market</h2>
       <div class="place-discover__grid">
-        <a class="place-discover__card" href="#">
+        <a class="place-discover__card" href="{{ route('gazamarket.market') }}">
           <span class="place-discover__icon"><svg class="places-icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#gm-i-shopping-bag"/></svg></span>
           <span class="place-discover__name" data-i18n="place.discoverMarket">Buy &amp; Sell Market</span>
           <span class="place-discover__sub" data-i18n="place.discoverMarketSub">Buy and sell from Gaza locals</span>
