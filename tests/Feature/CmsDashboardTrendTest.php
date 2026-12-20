@@ -117,8 +117,8 @@ class CmsDashboardTrendTest extends TestCase
     public function test_place_visits_are_summed_per_day_across_places(): void
     {
         $owner = $this->makeUser();
-        $a = $this->makePlace($owner);
-        $b = $this->makePlace($owner);
+        $a = $this->makePlace($this->makeUser());
+        $b = $this->makePlace($this->makeUser());
 
         PlaceVisit::create(['place_id' => $a->id, 'visit_date' => '2026-12-16', 'visits_count' => 5]);
         PlaceVisit::create(['place_id' => $b->id, 'visit_date' => '2026-12-16', 'visits_count' => 3]);

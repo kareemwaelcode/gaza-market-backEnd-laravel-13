@@ -391,6 +391,8 @@
         </section>
     </div>
 </div>
+
+@include('cms.partials.dashboard-sections')
 @endif
 
         @yield('content')
