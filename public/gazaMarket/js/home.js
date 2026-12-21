@@ -24,7 +24,9 @@ const GM_API = {
   hero: '/api/hero',
 };
 
-const PRICE_PAGE_SIZE = 5;
+const PRICE_PAGE_SIZE_DESKTOP = 5;
+const PRICE_PAGE_SIZE_MOBILE = 20;
+const PRICE_MOBILE_QUERY = '(max-width: 767px)';
 const PRICE_LOAD_TIMEOUT_MS = 15000;
 const POINTS_LOAD_TIMEOUT_MS = 15000;
 const HERO_LOAD_TIMEOUT_MS = 8000;
@@ -93,8 +95,13 @@ function getPriceQuery() {
   return { region, category };
 }
 
+function getPriceLimit() {
+  const isMobile = typeof window.matchMedia === 'function' && window.matchMedia(PRICE_MOBILE_QUERY).matches;
+  return isMobile ? PRICE_PAGE_SIZE_MOBILE : PRICE_PAGE_SIZE_DESKTOP;
+}
+
 function priceQueryKey(query) {
-  return `${query.region || 'all'}|${query.category || 'all'}`;
+  return `${query.region || 'all'}|${query.category || 'all'}|${getPriceLimit()}`;
 }
 
 function formatRelativeTime(date) {
@@ -473,7 +480,7 @@ async function loadPrices() {
 
   try {
     page = await withTimeout(
-      GMPrices.fetchPage({ region: query.region, category: query.category, page: 1, cursor: null, limit: PRICE_PAGE_SIZE }),
+      GMPrices.fetchPage({ region: query.region, category: query.category, page: 1, cursor: null, limit: getPriceLimit() }),
       PRICE_LOAD_TIMEOUT_MS
     );
   } catch (err) {
@@ -526,7 +533,7 @@ function applyPriceMeta(page, index) {
 
   if (Number.isFinite(page.total)) {
     priceState.total = page.total;
-    priceState.totalPages = Math.max(1, Math.ceil(page.total / PRICE_PAGE_SIZE));
+    priceState.totalPages = Math.max(1, Math.ceil(page.total / getPriceLimit()));
   } else {
     priceState.total = null;
     priceState.totalPages = page.hasMore ? Math.max(priceState.totalPages, index + 2) : index + 1;
@@ -553,7 +560,7 @@ async function goToPricePage(index) {
         category: query.category,
         page: index + 1,
         cursor: null,
-        limit: PRICE_PAGE_SIZE,
+        limit: getPriceLimit(),
       }),
       PRICE_LOAD_TIMEOUT_MS
     );
@@ -652,7 +659,7 @@ function removePriceItem(priceId) {
 
   if (priceState.total !== null) {
     priceState.total = Math.max(0, priceState.total - 1);
-    priceState.totalPages = Math.max(1, Math.ceil(priceState.total / PRICE_PAGE_SIZE));
+    priceState.totalPages = Math.max(1, Math.ceil(priceState.total / getPriceLimit()));
     priceState.hasMore = priceState.pageIndex + 1 < priceState.totalPages;
   }
 
@@ -778,6 +785,13 @@ function setCategory(next) {
 function initPriceListEvents() {
   const list = priceEl('priceList');
   if (!list) return;
+
+  if (typeof window.matchMedia === 'function') {
+    const mobileQuery = window.matchMedia(PRICE_MOBILE_QUERY);
+    const onBreakpointChange = () => loadPrices();
+    if (typeof mobileQuery.addEventListener === 'function') mobileQuery.addEventListener('change', onBreakpointChange);
+    else if (typeof mobileQuery.addListener === 'function') mobileQuery.addListener(onBreakpointChange);
+  }
 
   list.addEventListener('click', e => {
     const confirmBtn = e.target.closest('[data-role="confirm-btn"]');
