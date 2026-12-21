@@ -55,9 +55,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-if (app()->environment('local')) {
-    Route::redirect('/', '/cms/admins');
-}
+Route::get('/', [HomeController::class, 'index']);
 Route::prefix('cms/')->middleware('guest:admins')->group(function () {
     Route::get('{guard}/login', [UserAuthController::class, 'showLogin'])->where('guard', 'admins')->name('view.login');
     Route::post('{guard}/login', [UserAuthController::class, 'login'])->where('guard', 'admins')->middleware('throttle:admin-login');
